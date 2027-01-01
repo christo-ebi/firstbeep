@@ -6,18 +6,18 @@
 |---|---|
 | Flight software | Send a command, see each verification step, read raw packets |
 | Verification and validation | Repeatable procedures, pass or fail with evidence, links to requirements |
-| Subsystem engineers | One unit on a desk, charts, limits, no setup |
+| Subsystem engineers | One subsystem on a desk, charts, limits, no setup |
 | Ground station and operations | Whole-spacecraft health, events, a wall display |
 
 ## What makes it different
 
-1. **Each unit has its own page.** One page answers "how is the power system?":
+1. **Each subsystem has its own page.** One page answers "how is the power system?":
    live value, trend, limits, commands and packets together.
 2. **Commands appear on the charts.** Every command is marked where it was sent,
    so cause and effect are visible without comparing logs.
 3. **The command box shows the exact bytes** before they are sent, and guides you
    from an empty box to a valid command.
-4. **The bench knows what is real.** Each unit is marked as hardware, simulator
+4. **The bench knows what is real.** Each subsystem is marked as hardware, simulator
    or not connected, so nobody mistakes simulated data for a real result.
 5. **Lost packets are always visible** under each chart, because a flat line can
    mean "stable" or "no data".
@@ -27,7 +27,7 @@
 ## Steps
 
 ### Step 1: The screens (done)
-Bench, unit, telemetry, compare, commands, runsheets, events, packets, traffic, tests and recordings.
+Bench, subsystem, telemetry, compare, commands, runsheets, events, packets, traffic, tests and recordings.
 Light, dark, phone, tablet and wall. ECSS PUS, cFS and F´ packets.
 
 Measured on 31 December 2026 in the release build, with the processor slowed 6 times to stand in for a

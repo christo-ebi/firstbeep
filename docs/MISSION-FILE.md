@@ -1,6 +1,6 @@
 # The mission file
 
-A mission file tells FirstBeep what your spacecraft consists of: units, apps, telemetry and
+A mission file tells FirstBeep what your spacecraft consists of: subsystems, apps, telemetry and
 commands. It is written in [KDL](https://kdl.dev), which any text editor can open.
 [missions/demo/mission.kdl](../missions/demo/mission.kdl) is a complete example.
 
@@ -25,9 +25,11 @@ Then add the link, units of measurement and limits, which are not in a dictionar
 ## The shape of a file
 
 ```kdl
-mission "FlatSat" standard="pus"
+mission "FlatSat" standard="pus" {
+    about "The flight model of our first satellite, on the table in lab 2"
+}
 
-unit "EPS" name="Electrical Power" {
+subsystem "EPS" name="Electrical Power" {
     app "PCU" name="Power control" apid=0x101 {
         param "BUS_V" name="Bus voltage" type="u16" scale=0.001 unit="V" { warning 24 32; alarm 22 33.6; }
         param "HEATER" name="Heater" type="u8" { states "OFF" "ON"; }
@@ -43,7 +45,7 @@ unit "EPS" name="Electrical Power" {
 Lines end where they end, or with `;`. Comments start with `//`. Yes and no are `#true` and
 `#false`. Numbers can be written as `0x101`.
 
-People type the names of units, apps, parameters, commands and arguments, so these have only
+People type the names of subsystems, apps, parameters, commands and arguments, so these have only
 letters, digits and `_`.
 
 ## mission
@@ -51,6 +53,7 @@ letters, digits and `_`.
 | Write | Meaning |
 |---|---|
 | `standard="pus"` | Or `"cfs"`, `"fprime"` |
+| `about "…"` | What this spacecraft is, in a sentence or two. The Bench page shows it under the name |
 | `byte-order="little"` | Values start with the lowest byte. The usual is `"big"`. cFS on a PC is little, and so are the numbers in its events |
 | `link "udp" ip="…" tm-port=1235 tc-port=1234` | Where telemetry arrives and commands go |
 | `failure 4 "Not allowed in SAFE"` | What a failure code in the reports of a command means |
@@ -80,17 +83,17 @@ FirstBeep expects no step there.
 | `time "cuc" coarse=4 fine=2 epoch="…"` | Seconds and a binary fraction |
 | `time "count" bytes=4 tick=0.1 epoch="…"` | A count of any length of time, in seconds |
 
-## unit and app
+## subsystem and app
 
 | Write | Meaning |
 |---|---|
 | `origin="hardware"` | Or `"simulator"`, `"absent"` |
 | `hero="BUS_V"` | Parameter shown first. Otherwise the first one |
-| `link`, `model`, `firmware`, `owner`, `about` | Texts for the unit's page, each on its own line |
+| `link`, `model`, `firmware`, `owner`, `about` | Texts for the subsystem's page, each on its own line |
 | `apid=0x101` | PUS. For cFS, write the command message ID instead: `mid=0x1882` |
 | `base=0x10005000` | F´: base ID of the component |
 | `event-name="SAMPLE_APP"` | cFS: the name the app signs its events with |
-| `services 1 3 5 8 17` | PUS services, for the unit's page |
+| `services 1 3 5 8 17` | PUS services, for the subsystem's page |
 | `scheduler=#true` | This app keeps time-tagged commands |
 
 ## param
@@ -164,7 +167,15 @@ page shows every parameter.
 ```kdl
 show "EPS" "BUS_V" "BUS_I" "HEATER"
 show "OBC" "MODE"
+card "OBC" "CPU"
+card "EPS" "BUS_V"
 ```
+
+| Write | Meaning |
+|---|---|
+| `show "EPS" "BUS_V" …` | These parameters of a subsystem have a tile, in this order. Without any `show`, all have one |
+| `card "EPS" "BUS_V"` | A subsystem has a card below the tiles, with this value on it. Without any `card`, all have one, with their `hero` |
+| `no-cards` | No subsystem has a card |
 
 It only chooses what is on that page. Everything is still received, checked and recorded, and a
 parameter that is not shown appears while it is out of limits. Parameters added to the mission later are
@@ -174,7 +185,7 @@ them.
 ## tests/procedures.kdl
 
 ```kdl
-procedure "EPS-T-014" name="Heater switching" requirement="EPS-REQ-0121" unit="EPS" {
+procedure "EPS-T-014" name="Heater switching" requirement="EPS-REQ-0121" subsystem="EPS" {
     step "EPS.SET_HEATER state=ON expect BUS_I > 1.9 in 15s"
 }
 ```

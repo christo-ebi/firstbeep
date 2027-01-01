@@ -14,10 +14,10 @@ const DEMO: &str = include_str!("../../../missions/demo/mission.kdl");
 /// A small spacecraft that uses most of what a file can say.
 const SMALL: &str = r#"
 mission "Bench" standard="pus" {
-    pus report-id-bytes=1 { time "cuc" coarse=4 fine=0 epoch="2020-01-01"; }
+    about "A bench with one box"; pus report-id-bytes=1 { time "cuc" coarse=4 fine=0 epoch="2020-01-01"; }
     link "udp" ip="192.168.1.10" tm-port=1235 tc-port=1234 { on-start raw="18 80 C0 00"; }
 }
-unit "EPS" name="Power" {
+subsystem "EPS" name="Power" {
     app "PCU" apid=0x101 {
         param "BUS_V" type="u16" scale=0.001 unit="V" { warning 24 32; alarm 22 33.6; }
         param "SWITCHES" type="u4" { states OFF=0 ON=9; }
@@ -48,6 +48,7 @@ fn changed(from: &str, to: &str) -> Vec<String> {
 #[test]
 fn values_are_read_as_the_file_says() {
     install(load(SMALL).unwrap());
+    assert_eq!(mission().about, "A bench with one box");
     assert_eq!((mission().name, mission().link.as_ref().unwrap().tm_port), ("Bench", 1235));
     let report = Report::all().next().unwrap();
     // 28.1 V, switches 9 and errors 3 in one byte, a byte skipped, -2 °C.
@@ -94,7 +95,7 @@ fn commands_are_packed_as_the_file_says() {
 #[test]
 fn numbers_of_cfs_and_fprime_are_taken_from_the_file() {
     let cfs = r#"mission "C" standard="cfs" byte-order="little"
-        unit "APP" { app "SAMPLE" mid=0x1882 event-name="SAMPLE_APP" {
+        subsystem "APP" { app "SAMPLE" mid=0x1882 event-name="SAMPLE_APP" {
             param "COUNT" type="u32"
             report mid=0x0883 { values "COUNT"; }
             command "NOOP" code=0 does="ping"
@@ -106,7 +107,7 @@ fn numbers_of_cfs_and_fprime_are_taken_from_the_file() {
     assert_eq!(labels, ["MID 0x1882 FC 0", "MID 0x1882 FC 2"]);
 
     let fprime = r#"mission "F" standard="fprime" { fprime dispatcher=0x10001000; }
-        unit "REF" { app "SIGNAL" base=0x10005000 {
+        subsystem "REF" { app "SIGNAL" base=0x10005000 {
             param "RATE" type="f32"
             report packet=4 { values "RATE"; }
             event 0x10005003 "Overrun" severity="WARNING_HI"
@@ -153,15 +154,24 @@ fn mistakes_are_explained() {
         ("param \"ERRORS\"", "param \"BUS_V\"", "already has a parameter"),
         ("param \"ERRORS\"", "param \"ERR ORS\"", "letters, digits and _"),
         ("event 3", "event", "number and the name of the event"),
-        ("unit \"EPS\"", "units \"EPS\"", "\"units\" is not known here"),
+        ("subsystem \"EPS\"", "subsystems \"EPS\"", "\"subsystems\" is not known here"),
         ("mission \"Bench\"", "mission", "needs a text in quotes"),
     ] {
         let found = changed(from, to);
         assert!(found.iter().any(|p| p.contains(expected)), "{from} → {to}: {found:#?}");
     }
     assert_eq!(problems("").len(), 1);
-    assert!(problems("unit \"A\" {\n  app \"B\"\n")[0].starts_with("line "));
+    assert!(problems("subsystem \"A\" {\n  app \"B\"\n")[0].starts_with("line "));
     assert!(problems(&"a {\n".repeat(5000))[0].contains("nested too deeply"));
+}
+
+#[test]
+fn mission_files_in_old_recordings_can_still_be_read() {
+    let new = format!("{SMALL}procedure \"P\" subsystem=\"EPS\" {{ step \"wait 1s\"; }}\n");
+    let old = new.replace("subsystem", "unit");
+    assert!(old.contains("unit \"EPS\"") && old.contains("unit=\"EPS\""));
+    assert_eq!(problems(&new), Vec::<String>::new());
+    assert_eq!(problems(&old), Vec::<String>::new());
 }
 
 proptest! {
@@ -201,7 +211,8 @@ fn a_failure_code_means_what_the_file_says_and_nothing_else() {
 
 #[test]
 fn events_of_a_little_processor_are_read_its_way() {
-    let text = "mission \"PC\" standard=\"cfs\" byte-order=\"little\"\nunit \"A\" { app \"B\" mid=0x1882 { param \"X\" type=\"u8\"; report mid=0x0883; }; }";
+    let text = "mission \"PC\" standard=\"cfs\" byte-order=\"little\"\n\
+        subsystem \"A\" { app \"B\" mid=0x1882 { param \"X\" type=\"u8\"; report mid=0x0883; }; }";
     install(load(text).unwrap_or_else(|problems| panic!("{problems:?}")));
     // Sent by cFS 7.0.1 on a PC, after a no-op to its sample app.
     let mut packet = vec![0x08, 0x08, 0xC0, 0x03, 0x00, 0xA5, 0x00, 0x0F, 0x46, 0x29, 0x8D, 0x38, 0, 0, 0, 0];

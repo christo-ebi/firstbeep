@@ -2,10 +2,11 @@
 // packets on. The services are those of AcubeSAT's ecss-services.
 //
 // The apps are real flight code. The hardware behind them is simulated, and all of
-// it hangs on one power bus: what a unit draws, the power unit measures. To see
+// it hangs on one power bus: what a subsystem draws, the power subsystem measures. To see
 // things within minutes, the battery is small and an orbit takes five minutes.
 
 mission "cFS with PUS" standard="pus" {
+    about "A small imaging satellite with a real flight computer program: twelve apps that speak ECSS PUS, inside NASA's cFS. The hardware around them is simulated."
     pus report-id-bytes=1 event-id-bytes=2 function-id-bytes=1 step-id-bytes=1 {
         // Tenths of a second, in four bytes.
         time "count" bytes=4 tick=0.1 epoch="2020-01-01"
@@ -31,11 +32,11 @@ mission "cFS with PUS" standard="pus" {
     failure 112 "The battery is too low"
 }
 
-unit "EPS" name="Electrical power" origin="simulator" hero="BUS_V" {
+subsystem "EPS" name="Electrical power" origin="simulator" hero="BUS_V" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS app in cFS"
     firmware "cFS 7.0.1"
-    about "Measures the bus, charges the battery from the solar array, and has a switch for each unit that draws much."
+    about "Measures the bus, charges the battery from the solar array, and has a switch for each subsystem that draws much."
 
     app "PCU" name="Power control" apid=0x101 {
         services 1 3 5 8 17
@@ -100,7 +101,7 @@ unit "EPS" name="Electrical power" origin="simulator" hero="BUS_V" {
     }
 }
 
-unit "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
+subsystem "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS app in cFS"
     firmware "cFS 7.0.1"
@@ -145,11 +146,11 @@ unit "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
     }
 }
 
-unit "COM" name="Communications" origin="simulator" hero="PA_TEMP" {
+subsystem "COM" name="Communications" origin="simulator" hero="PA_TEMP" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS apps in cFS"
     firmware "cFS 7.0.1"
-    about "An X-band transmitter that sends images, and an S-band transceiver for commands. The X-band transmitter draws more than any other unit."
+    about "An X-band transmitter that sends images, and an S-band transceiver for commands. The X-band transmitter draws more than any other subsystem."
 
     app "XBT" name="X-band transmitter" apid=0x102 {
         services 1 3 5 8 17
@@ -191,7 +192,7 @@ unit "COM" name="Communications" origin="simulator" hero="PA_TEMP" {
     }
 }
 
-unit "ADC" name="Attitude control" origin="simulator" hero="POINT_ERR" {
+subsystem "ADC" name="Attitude control" origin="simulator" hero="POINT_ERR" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS apps in cFS"
     firmware "cFS 7.0.1"
@@ -239,7 +240,7 @@ unit "ADC" name="Attitude control" origin="simulator" hero="POINT_ERR" {
     }
 }
 
-unit "THM" name="Thermal" origin="simulator" hero="BAY_TEMP" {
+subsystem "THM" name="Thermal" origin="simulator" hero="BAY_TEMP" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS app in cFS"
     firmware "cFS 7.0.1"
@@ -264,7 +265,7 @@ unit "THM" name="Thermal" origin="simulator" hero="BAY_TEMP" {
     }
 }
 
-unit "PLD" name="Camera" origin="simulator" hero="IMAGES" {
+subsystem "PLD" name="Camera" origin="simulator" hero="IMAGES" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS app in cFS"
     firmware "cFS 7.0.1"
@@ -285,7 +286,7 @@ unit "PLD" name="Camera" origin="simulator" hero="IMAGES" {
     }
 }
 
-unit "SIM" name="Test equipment" origin="simulator" hero="ORBIT" {
+subsystem "SIM" name="Test equipment" origin="simulator" hero="ORBIT" {
     link "UDP, TO_LAB and CI_LAB"
     model "PUS app in cFS"
     about "Not part of the spacecraft. It moves the sun, sets the battery, and breaks things on purpose."

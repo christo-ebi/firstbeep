@@ -111,6 +111,7 @@ fn convert(json: &Value) -> Result<(String, Vec<String>), String> {
     let mut out = Writer { kdl: Kdl::default(), types: &types, left_out: vec![], channels: BTreeMap::new() };
     out.kdl.line("// Made by `firstbeep import-fprime`. docs/MISSION-FILE.md explains what can be added.");
     out.kdl.open(&format!("mission {} standard=\"fprime\"", quoted(name)));
+    out.kdl.line("// about \"What this spacecraft is\"");
     out.kdl.line(&format!("fprime dispatcher=0x{dispatcher:08X} text-length-bytes={}", types.text_length()));
     out.kdl.line("// The address of the spacecraft, and the UDP ports of its driver.");
     out.kdl.line("link \"udp\" ip=\"127.0.0.1\" tm-port=50000 tc-port=50001");
@@ -120,12 +121,12 @@ fn convert(json: &Value) -> Result<(String, Vec<String>), String> {
     let mut modules = sort(json);
     merge_silent(&mut modules);
     for (module, instances) in &modules {
-        out.unit(module, instances, text(metadata, "frameworkVersion"), &packets);
+        out.subsystem(module, instances, text(metadata, "frameworkVersion"), &packets);
     }
     Ok((out.kdl.text, out.left_out))
 }
 
-/// FirstBeep shows a unit by one of its values, so a module without any goes to the
+/// FirstBeep shows a subsystem by one of its values, so a module without any goes to the
 /// one with the most.
 fn merge_silent(modules: &mut Modules) {
     let count = |instances: &BTreeMap<String, Instance>| instances.values().map(|i| i.channels.len()).sum::<usize>();
@@ -151,11 +152,11 @@ struct Writer<'a> {
 }
 
 impl Writer<'_> {
-    fn unit(&mut self, module: &str, instances: &BTreeMap<String, Instance>, version: &str, packets: &[&Value]) {
+    fn subsystem(&mut self, module: &str, instances: &BTreeMap<String, Instance>, version: &str, packets: &[&Value]) {
         self.kdl.line("");
-        self.kdl.open(&format!("unit {} name={}", quoted(module), quoted(&module.replace('_', " "))));
+        self.kdl.open(&format!("subsystem {} name={}", quoted(module), quoted(&module.replace('_', " "))));
         self.kdl.line(&format!("firmware {}", quoted(&format!("F´ {version}"))));
-        // Names have to differ within a unit. The usual case needs no prefix.
+        // Names have to differ within a subsystem. The usual case needs no prefix.
         let mut seen = HashSet::new();
         let items = instances.values().flat_map(|instance| &instance.channels);
         let twice: HashSet<String> = items
@@ -233,8 +234,8 @@ impl Writer<'_> {
             let known: Option<Vec<String>> = members
                 .iter()
                 .map(|member| {
-                    let unit = parts(member).0;
-                    let names = self.channels.get(*member)?.iter().map(|name| quoted(&format!("{unit}.{name}")));
+                    let subsystem = parts(member).0;
+                    let names = self.channels.get(*member)?.iter().map(|name| quoted(&format!("{subsystem}.{name}")));
                     Some(names.collect::<Vec<_>>().join(" "))
                 })
                 .collect();

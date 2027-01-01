@@ -127,27 +127,27 @@ main > .page {
   padding: 0;
 }
 
-.nav.unit {
+.nav.subsystem {
   gap: .625rem;
   padding: 0 .75rem;
 }
 
-.nav.unit b {
+.nav.subsystem b {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.sidebar:not(.open) .nav.unit b {
+.sidebar:not(.open) .nav.subsystem b {
   width: auto;
   max-width: 2.75rem;
 }
 
-.nav.unit b {
+.nav.subsystem b {
   width: 1.9rem;
   font-size: calc(.78rem * var(--fs));
 }
 
-.nav.unit span {
+.nav.subsystem span {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -166,7 +166,7 @@ main > .page {
   white-space: nowrap;
 }
 
-.sidebar:not(.open) .nav.unit {
+.sidebar:not(.open) .nav.subsystem {
   position: relative;
 }
 

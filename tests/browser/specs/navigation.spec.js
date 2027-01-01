@@ -21,20 +21,20 @@ test('search opens parameters and prepares commands', async ({ page }) => {
   await page.keyboard.press('Control+k');
   await page.fill('.palette input', 'battery temp');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/unit\/EPS\?p=BAT_TEMP/);
+  await expect(page).toHaveURL(/\/subsystem\/EPS\?p=BAT_TEMP/);
 });
 
 test('a whole telemetry row can be clicked, and Back returns', async ({ page }) => {
   await open(page, '/telemetry');
   const row = await page.locator('tbody tr').nth(2).boundingBox();
   await page.mouse.click(row.x + row.width - 30, row.y + 8);
-  await expect(page).toHaveURL(/\/unit\//);
+  await expect(page).toHaveURL(/\/subsystem\//);
   await page.click('[aria-label="Back"]');
   await expect(page).toHaveURL(/\/telemetry$/);
 });
 
 test('the scroll buttons reach both ends', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await page.click('[aria-label="Scroll to bottom"]');
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await page.click('[aria-label="Scroll to top"]');

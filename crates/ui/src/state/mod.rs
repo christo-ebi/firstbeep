@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use firstbeep_core::ground::{Ground, Revisions};
 use firstbeep_core::language::{CommandRequest, Entry};
-use firstbeep_core::mission::{Layout, Param, Unit};
+use firstbeep_core::mission::{Layout, Param, Subsystem};
 use firstbeep_core::run::{Action, Alert};
 use leptos::prelude::*;
 
@@ -208,7 +208,7 @@ impl Ctx {
             self.desk.alerts.set(Alert::list_from_text(&text));
         }
         if let Some(text) = link::take_new_bench() {
-            self.bench.set(Layout::of_file(&text));
+            self.bench.set(Layout::read(&text));
         }
         if link::take_new_runsheets() {
             self.sheets.files.sync(self);
@@ -288,17 +288,17 @@ impl Ctx {
     }
 
     /// Does what an entry in the command box says, and remembers it.
-    pub fn run_entry(self, entry: Entry, text: String, unit: Option<Unit>) {
+    pub fn run_entry(self, entry: Entry, text: String, subsystem: Option<Subsystem>) {
         self.desk.remember(text.clone());
         match entry {
             Entry::Command(request) => self.send(request),
             Entry::Queue(_) => {
                 self.desk.last_sent.set(None);
-                self.runs.start_queue(text, unit);
+                self.runs.start_queue(text, subsystem);
             }
             Entry::Note(note) => match link::note_unsent() {
                 Some(why) => self.desk.show_message(why.into()),
-                None => self.update(|ground, now| ground.note(note, unit, now)),
+                None => self.update(|ground, now| ground.note(note, subsystem, now)),
             },
             Entry::Alert(condition) => self.runs.act(Action::AddAlert(condition.source())),
             Entry::Raw(raw) => self.update(|ground, now| {

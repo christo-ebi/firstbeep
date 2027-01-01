@@ -31,7 +31,7 @@ test('a connection that breaks while loading is opened again', async ({ browser,
     if (connection.path === '/link' && connection.number <= 2 && connection.bytes > 500) connection.cut();
   };
   const page = await browser.newPage({ baseURL: link.address, viewport: PHONE });
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await expect(chip(page)).toContainText('Live');
   await expect(page.locator('.chart-head .hero strong')).toHaveText(/\d/);
   await expect(banner(page)).toHaveCount(0);
@@ -40,7 +40,7 @@ test('a connection that breaks while loading is opened again', async ({ browser,
 
 test('late data is not taken for live, and commands are refused', async ({ browser, bench, link }) => {
   const page = await browser.newPage({ baseURL: link.address, viewport: PHONE });
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await expect(chip(page)).toContainText('Live');
   // Falls behind by and by, so that there is never a silence.
   for (let late = 0; late <= 9000; late += 300) {
@@ -68,7 +68,7 @@ test('late data is not taken for live, and commands are refused', async ({ brows
 
 test('a dead connection is replaced, and a slow one is kept', async ({ browser, bench, link }) => {
   const page = await browser.newPage({ baseURL: link.address });
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await expect(chip(page)).toContainText('Live');
   const links = () => link.connections.filter((c) => c.path === '/link');
   // Silent for a while, then it goes on.
@@ -97,7 +97,7 @@ test('live values come first, and the rest is loaded behind them', async ({ brow
   const page = await browser.newPage({ baseURL: link.address });
   // The app itself is quick, what follows is not.
   link.onData = (connection) => { if (connection.path === '/link') link.rate = 7_000; };
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await expect(banner(page)).toContainText('Loading earlier data');
   await expect(chip(page)).toContainText(/Live|Slow network/);
   await expect(page.locator('html')).toHaveAttribute('data-stale', 'false');

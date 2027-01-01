@@ -3,14 +3,14 @@
 use super::condition::condition_words;
 use super::entry::split_expect;
 use super::{after_word, find_param, parse};
-use crate::mission::{ArgDef, ArgKind, Command, Param, Unit, capabilities};
+use crate::mission::{ArgDef, ArgKind, Command, Param, Subsystem, capabilities};
 
 /// What choosing a suggestion does.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Action {
     /// Replaces the text in the box.
     Insert(String),
-    OpenUnit(Unit),
+    OpenSubsystem(Subsystem),
     OpenParam(Param),
 }
 
@@ -46,18 +46,18 @@ const VERBS: [(&str, &str); 3] = [
     ("raw", "Decode or send a packet from hex bytes"),
 ];
 
-/// Suggestions for the text typed so far. `unit` is the page the user is on, so
+/// Suggestions for the text typed so far. `subsystem` is the page the user is on, so
 /// its commands and parameters come first.
-pub fn complete(text: &str, unit: Option<Unit>, favourites: &[String], recent: &[String]) -> Vec<Completion> {
+pub fn complete(text: &str, subsystem: Option<Subsystem>, favourites: &[String], recent: &[String]) -> Vec<Completion> {
     let text = text.trim_start();
     if text.is_empty() {
-        return start(unit, favourites, recent);
+        return start(subsystem, favourites, recent);
     }
     if after_word(text, "note").is_some() || after_word(text, "raw").is_some() {
         return vec![];
     }
     if let Some((_, condition)) = text.split_at_checked(6).filter(|(word, _)| word.eq_ignore_ascii_case("alert ")) {
-        return conditions(condition, "alert ", unit);
+        return conditions(condition, "alert ", subsystem);
     }
     // Only the step being typed is completed. Earlier ones are kept.
     let (before, step) = match text.rsplit_once(';') {
@@ -65,7 +65,7 @@ pub fn complete(text: &str, unit: Option<Unit>, favourites: &[String], recent: &
         None => (String::new(), text),
     };
     if let (command, Some(condition)) = split_expect(step) {
-        let own = parse(command).ok().map(|request| request.command.app.unit).or(unit);
+        let own = parse(command).ok().map(|request| request.command.app.subsystem).or(subsystem);
         return conditions(condition.trim_start(), &format!("{before}{command} expect "), own);
     }
     if let Some(options) = option_values(step, &before) {
@@ -75,7 +75,7 @@ pub fn complete(text: &str, unit: Option<Unit>, favourites: &[String], recent: &
         return after_command(step, &before, request.command, request.at.is_some());
     }
     let has_command = step.split_whitespace().next().is_some_and(|word| Command::by_path(word).is_some());
-    let mut found = commands(step, &before, unit);
+    let mut found = commands(step, &before, subsystem);
     if has_command && step.contains(' ') {
         return found;
     }
@@ -91,25 +91,25 @@ pub fn complete(text: &str, unit: Option<Unit>, favourites: &[String], recent: &
     found
 }
 
-fn start(unit: Option<Unit>, favourites: &[String], recent: &[String]) -> Vec<Completion> {
+fn start(subsystem: Option<Subsystem>, favourites: &[String], recent: &[String]) -> Vec<Completion> {
     let again = |text: &String, tag| Completion::insert(text, "", text.clone()).tagged(tag);
     let recent = recent.iter().rev().filter(|r| !favourites.contains(r)).take(RECENT_SHOWN);
     let mut list: Vec<Completion> = favourites.iter().map(|f| again(f, "Favourite")).collect();
     list.extend(recent.map(|r| again(r, "Recent")));
-    list.extend(commands("", "", unit));
+    list.extend(commands("", "", subsystem));
     list
 }
 
-/// Units, parameters and other things to do that match a search.
+/// Subsystems, parameters and other things to do that match a search.
 fn places(search: &str) -> Vec<Completion> {
-    let units = Unit::all().filter(|u| matches(search, &format!("{} {}", u.key, u.name))).take(1);
+    let subsystems = Subsystem::all().filter(|u| matches(search, &format!("{} {}", u.key, u.name))).take(1);
     let params = Param::all().filter(|p| matches(search, &p.search_text())).take(PARAMS_SHOWN);
     let verbs = VERBS.iter().filter(|(word, _)| word.starts_with(&search.to_lowercase()));
-    let units = units.map(|u| Completion {
+    let subsystems = subsystems.map(|u| Completion {
         label: u.name.into(),
-        detail: "Open unit".into(),
-        tag: "Unit",
-        action: Action::OpenUnit(u),
+        detail: "Open subsystem".into(),
+        tag: "Subsystem",
+        action: Action::OpenSubsystem(u),
         param: None,
     });
     let params = params.map(|p| Completion {
@@ -120,7 +120,7 @@ fn places(search: &str) -> Vec<Completion> {
         param: Some(p),
     });
     let verbs = verbs.map(|(word, detail)| Completion::insert(word, detail, format!("{word} ")));
-    units.chain(params).chain(verbs).collect()
+    subsystems.chain(params).chain(verbs).collect()
 }
 
 fn matches(search: &str, text: &str) -> bool {
@@ -173,12 +173,12 @@ fn option_values(step: &str, before: &str) -> Option<Vec<Completion>> {
 }
 
 /// Parameters, then signs or states, for a condition being typed.
-fn conditions(typed: &str, before: &str, unit: Option<Unit>) -> Vec<Completion> {
+fn conditions(typed: &str, before: &str, subsystem: Option<Subsystem>) -> Vec<Completion> {
     let words = condition_words(typed);
     let Some(name) = words.first().filter(|_| words.len() > 1 || typed.ends_with(' ')) else {
-        return condition_params(words.first().map_or("", String::as_str), before, unit);
+        return condition_params(words.first().map_or("", String::as_str), before, subsystem);
     };
-    let Ok(param) = find_param(name, unit) else { return vec![] };
+    let Ok(param) = find_param(name, subsystem) else { return vec![] };
     if !param.is_number() && words.len() <= 2 {
         let states = param.states.iter();
         return states.map(|s| Completion::insert(s, param.name, format!("{before}{name} = {s}"))).collect();
@@ -190,11 +190,11 @@ fn conditions(typed: &str, before: &str, unit: Option<Unit>) -> Vec<Completion> 
     signs.iter().map(|(sign, detail)| Completion::insert(sign, detail, format!("{before}{name} {sign} "))).collect()
 }
 
-fn condition_params(search: &str, before: &str, unit: Option<Unit>) -> Vec<Completion> {
+fn condition_params(search: &str, before: &str, subsystem: Option<Subsystem>) -> Vec<Completion> {
     let mut found: Vec<Param> = Param::all().filter(|p| matches(search, &p.search_text())).collect();
-    found.sort_by_key(|p| Some(p.app.unit) != unit);
+    found.sort_by_key(|p| Some(p.app.subsystem) != subsystem);
     let suggestion = |param: Param| {
-        let name = if Some(param.app.unit) == unit { param.id.to_string() } else { param.path() };
+        let name = if Some(param.app.subsystem) == subsystem { param.id.to_string() } else { param.path() };
         let insert = Completion::insert(&name, param.name, format!("{before}{name} "));
         Completion { param: Some(param), ..insert }
     };
@@ -202,8 +202,8 @@ fn condition_params(search: &str, before: &str, unit: Option<Unit>) -> Vec<Compl
 }
 
 /// Commands, their arguments, or values for an argument.
-fn commands(step: &str, before: &str, unit: Option<Unit>) -> Vec<Completion> {
-    let Some((head, word)) = step.rsplit_once(' ') else { return command_names(step, before, unit) };
+fn commands(step: &str, before: &str, subsystem: Option<Subsystem>) -> Vec<Completion> {
+    let Some((head, word)) = step.rsplit_once(' ') else { return command_names(step, before, subsystem) };
     let Some(command) = head.split_whitespace().next().and_then(Command::by_path) else { return vec![] };
     let Some((name, value)) = word.split_once('=') else {
         let given = |arg: &ArgDef| has_arg(head, arg);
@@ -243,14 +243,14 @@ fn has_arg(text: &str, arg: &ArgDef) -> bool {
     text.split_whitespace().filter_map(|word| word.split_once('=')).any(|(name, _)| name == arg.name)
 }
 
-fn command_names(search: &str, before: &str, unit: Option<Unit>) -> Vec<Completion> {
+fn command_names(search: &str, before: &str, subsystem: Option<Subsystem>) -> Vec<Completion> {
     if Command::by_path(search).is_some_and(|c| c.args.is_empty()) {
         return vec![];
     }
     let lower = search.to_lowercase();
     let mut found: Vec<Command> =
         Command::offered().filter(|c| c.search_text().to_lowercase().contains(&lower)).collect();
-    found.sort_by_key(|c| (Some(c.app.unit) != unit, !c.path().to_lowercase().starts_with(&lower)));
+    found.sort_by_key(|c| (Some(c.app.subsystem) != subsystem, !c.path().to_lowercase().starts_with(&lower)));
     let suggestion = |command: Command| {
         let path = command.path();
         let text = command.args.first().map_or(path.clone(), |a| format!("{path} {}=", a.name));
@@ -263,7 +263,7 @@ fn command_names(search: &str, before: &str, unit: Option<Unit>) -> Vec<Completi
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mission::demo::{params, units};
+    use crate::mission::demo::{params, subsystems};
 
     fn suggestions(text: &str) -> Vec<Completion> {
         complete(text, None, &[], &[])
@@ -300,8 +300,8 @@ mod tests {
     }
 
     #[test]
-    fn the_unit_on_screen_and_favourites_come_first() {
-        assert!(complete("", Some(units::ADC), &[], &[])[0].label.starts_with("ADC."));
+    fn the_subsystem_on_screen_and_favourites_come_first() {
+        assert!(complete("", Some(subsystems::ADC), &[], &[])[0].label.starts_with("ADC."));
         let favourites = ["OBC.PING".to_string()];
         assert_eq!(complete("", None, &favourites, &favourites)[0].tag, "Favourite");
     }

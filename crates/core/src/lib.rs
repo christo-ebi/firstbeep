@@ -1,7 +1,7 @@
 //! What the app knows and does, apart from showing it. Nothing here needs a
 //! browser, so all of it can be tested directly.
 //!
-//! - [`mission`]: the spacecraft. Units, apps, parameters, commands, messages.
+//! - [`mission`]: the spacecraft. Subsystems, apps, parameters, commands, messages.
 //! - [`language`]: what people type: commands, checks, queues, runsheet lines.
 //! - [`ground`]: turns packets into telemetry, events and command results.
 //! - [`run`]: carries out queues, runsheets and test procedures.

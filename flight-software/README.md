@@ -53,7 +53,7 @@ changed, make the mission anew with `firstbeep import-fprime`.
 
 ## The apps and the hardware behind them
 
-| Unit | App | APID | Source |
+| Subsystem | App | APID | Source |
 |---|---|---|---|
 | EPS | Power control, battery manager, power distribution | 0x101, 0x111, 0x121 | `eps`, `battery`, `lines` |
 | OBC | Core software, mass memory | 0x100, 0x120 | `obc`, `store` |

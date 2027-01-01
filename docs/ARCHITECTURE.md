@@ -70,7 +70,7 @@ NASA's sample app. For F´, the dispatcher's base ID (`0x0500` here) comes from 
 An event that cannot be placed is still listed, as "Unknown source". An unknown cFS type or an
 ID missing from the F´ dictionary is shown as Medium. In every standard the ground's own checks
 are called Alarm, Warning and Recovered, are outlined and have their own filters, so that nobody
-takes them for events the spacecraft sent. On charts, units' events are
+takes them for events the spacecraft sent. On charts, subsystems' events are
 an octagon, triangle, ring or dot, and ground checks a diamond with a core, an open diamond or a
 tick. Each kind can be switched on and off by itself. The demo's F´ dictionary is a rule in
 `standards/fprime.rs`. `firstbeep import-fprime` makes a mission file from the dictionary of a real
@@ -217,7 +217,7 @@ flowchart LR
    database can be fixed and the session decoded again.
 2. **Dependencies point inwards.** Protocol code knows nothing about the server,
    and the server knows nothing about the UI.
-3. **The mission lives in data, not code.** No unit, packet or command is compiled in.
+3. **The mission lives in data, not code.** No subsystem, packet or command is compiled in.
 4. **One way in.** The UI has no private access. If it can do something, so can a script.
 5. **Unknown is a state.** Missing data is shown as stale, never as the last good value
    without a mark.
@@ -245,7 +245,7 @@ flowchart LR
    TM transfer frames with virtual channels, or F´.
 3. The packet is recorded, and its sequence count checked for gaps.
    Packets that fail their checksum are kept and counted as damaged, apart from missing
-   ones, and their values are never used. Their header may be damaged too, so the unit
+   ones, and their values are never used. Their header may be damaged too, so the subsystem
    they are counted under is a best guess.
    The good packets on either side of a flaw are kept with it, for comparison. Up to two
    flipped bits within a byte are located from the CRC. That answer is the smallest
@@ -264,7 +264,7 @@ flowchart LR
 4. ST[01] reports are matched by APID and sequence count to the four stages:
    accepted, started, progress, completed. No answer in time is its own outcome.
 5. A command is never resent automatically.
-6. Values are compared with the latest commands to **any** unit, because one unit often
+6. Values are compared with the latest commands to **any** subsystem, because one subsystem often
    affects another. The UI reports timing ("3 s after TC 51") and never claims a cause.
    Commands sent within 10 s of each other are listed together.
 
@@ -275,14 +275,14 @@ what people see. The demo's pretend server uses the same runner.
 Press-and-hold in the UI prevents slips. It is not a security control. From phase E the
 server also enforces roles and who currently holds command authority.
 
-## Units, apps and APIDs
+## Subsystems, apps and APIDs
 
-- A **unit** is hardware with one link. An **app** (PUS application process) is software
-  with its own APID. A unit has one or more apps.
-- Packets, commands, parameters and events belong to an app, and through it to a unit.
+- A **subsystem** is hardware with one link. An **app** (PUS application process) is software
+  with its own APID. A subsystem has one or more apps.
+- Packets, commands, parameters and events belong to an app, and through it to a subsystem.
 - Sequence counts, and the damaged and missing packet counts, are kept per APID. Loss of
-  the link is reported once per unit.
-- Lists filter by unit, then by app where the unit has several. Search accepts an APID.
+  the link is reported once per subsystem.
+- Lists filter by subsystem, then by app where the subsystem has several. Search accepts an APID.
 
 ## Time-tagged commands, ST[11]
 

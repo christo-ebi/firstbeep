@@ -35,13 +35,13 @@ struct Place<'a, 'b> {
     parts: &'b Parts<'a>,
     header: &'b Header,
     app: usize,
-    unit: usize,
+    subsystem: usize,
 }
 
 pub(super) fn read(parts: &Parts, header: &Header) -> Messages {
     let mut messages = Messages::default();
-    for (app, (unit, node)) in parts.app_nodes.iter().enumerate() {
-        let place = Place { parts, header, app, unit: *unit };
+    for (app, (subsystem, node)) in parts.app_nodes.iter().enumerate() {
+        let place = Place { parts, header, app, subsystem: *subsystem };
         for (i, report) in node.all("report").enumerate() {
             messages.reports.extend(place.report(report, i + 1));
         }
@@ -110,7 +110,7 @@ impl Place<'_, '_> {
             part.allow(usize::MAX, &[], &[]);
             let named: Vec<Param> = match part.texts()[..] {
                 ["*"] => self.parts.params_of(self.app).collect(),
-                ref names => names.iter().filter_map(|name| self.parts.param(part, self.unit, name)).collect(),
+                ref names => names.iter().filter_map(|name| self.parts.param(part, self.subsystem, name)).collect(),
             };
             for param in named {
                 let encoding = self.parts.encoding_of(param)?;
@@ -153,7 +153,7 @@ impl Place<'_, '_> {
         let code = |name, highest| node.property_whole(name, 0..=highest).map(|n| n as u32);
         // cFS function codes have seven bits.
         let code = code("code", 0x7F).or(code("opcode", 0xFFFF_FFFF));
-        let shows = node.property_text("shows").and_then(|name| self.parts.param(node, self.unit, name));
+        let shows = node.property_text("shows").and_then(|name| self.parts.param(node, self.subsystem, name));
         let args: Vec<ArgDef> = node.all("arg").filter_map(|arg| self.arg(arg, true)).collect();
         for (i, arg) in args.iter().enumerate() {
             if args.iter().take(i).any(|other| other.name.eq_ignore_ascii_case(arg.name)) {
@@ -169,7 +169,7 @@ impl Place<'_, '_> {
             code,
             args: keep_all(args),
             critical: node.is_set("critical"),
-            shows: shows.unwrap_or_else(|| self.parts.main_param(self.app, self.unit)),
+            shows: shows.unwrap_or_else(|| self.parts.main_param(self.app, self.subsystem)),
         })
     }
 
@@ -245,7 +245,7 @@ impl Place<'_, '_> {
             }
             found
         });
-        let shows = node.property_text("shows").and_then(|name| self.parts.param(node, self.unit, name));
+        let shows = node.property_text("shows").and_then(|name| self.parts.param(node, self.subsystem, name));
         let id = node.as_whole(id, 0..=0xFFFF_FFFF)? as u32;
         let args = keep_all(node.all("arg").filter_map(|arg| self.arg(arg, false)).collect());
         let text = node.property_text("text").map(|text| (keep(text), &*args));

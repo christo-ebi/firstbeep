@@ -2,14 +2,14 @@
 //! once. It is made by the same code that runs live.
 
 use firstbeep_core::language::{CommandRequest, parse};
-use firstbeep_core::mission::demo::units;
+use firstbeep_core::mission::demo::subsystems;
 
 use super::effects::PROBLEMS;
 use super::{Effect, Simulator};
 
 pub const SECONDS: f64 = 3600.0;
 
-/// Seconds before now, and what was sent. Includes a heater test, one to a unit
+/// Seconds before now, and what was sent. Includes a heater test, one to a subsystem
 /// that is not there and one that is refused.
 const COMMANDS: &[(f64, &str)] = &[
     (3300.0, "OBC.PING"),
@@ -41,7 +41,7 @@ pub fn spacecraft(end: f64) -> Simulator {
     for (ago, problem) in TROUBLE {
         PROBLEMS.get(*problem).into_iter().for_each(|problem| simulator.plan(end - ago, problem.effect()));
     }
-    simulator.plan(end - DROPOUT.0, Effect::Silence { unit: units::COM, seconds: DROPOUT.1 });
+    simulator.plan(end - DROPOUT.0, Effect::Silence { subsystem: subsystems::COM, seconds: DROPOUT.1 });
     simulator
 }
 

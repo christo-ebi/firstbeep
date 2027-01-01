@@ -20,7 +20,7 @@ pub use events::{EventPanel, EventRow, event_symbol, severity_class};
 pub use health::{HealthChip, LimitBar, LimitHelp, health_class, health_text_class};
 pub use help::{Help, place_by_id, place_popover};
 pub use icon::icon;
-pub use links::{EventTime, TimeLink, go_to_param, param_at, param_href, unit_href};
+pub use links::{EventTime, TimeLink, go_to_param, param_at, param_href, subsystem_href};
 pub use param_menu::ParamMenu;
 pub use report_link::report_link;
 pub use reports_help::ReportsHelp;

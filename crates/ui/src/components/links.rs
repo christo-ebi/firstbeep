@@ -1,17 +1,17 @@
 use crate::folder::in_folder;
 use firstbeep_core::format;
-use firstbeep_core::mission::{Param, Unit};
+use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
 
-pub fn unit_href(unit: Unit) -> String {
-    format!("/unit/{}", unit.key)
+pub fn subsystem_href(subsystem: Subsystem) -> String {
+    format!("/subsystem/{}", subsystem.key)
 }
 
 /// Address of a parameter's chart.
 pub fn param_href(param: Param) -> String {
-    format!("{}?p={}", unit_href(param.app.unit), param.id)
+    format!("{}?p={}", subsystem_href(param.app.subsystem), param.id)
 }
 
 /// Address of a parameter's chart at one moment.

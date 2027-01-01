@@ -1,6 +1,6 @@
 use firstbeep_core::ground::{Event, EventKind};
 use firstbeep_core::mission::messages::{address, profile};
-use firstbeep_core::mission::{App, Scope, Unit};
+use firstbeep_core::mission::{App, Scope, Subsystem};
 use firstbeep_core::proto::Severity;
 use leptos::prelude::*;
 
@@ -35,7 +35,7 @@ pub fn event_symbol(kind: EventKind) -> &'static str {
 pub fn EventRow(event: Event) -> impl IntoView {
     let symbol = event_symbol(EventKind::of(&event));
     let app = event.app;
-    let unit = app.map_or("?".into(), App::label);
+    let subsystem = app.map_or("?".into(), App::label);
     let about = app.map_or("Unknown source".into(), |app| format!("{}, {}", app.name, address(app)));
     view! {
         <li class="event">
@@ -47,21 +47,21 @@ pub fn EventRow(event: Event) -> impl IntoView {
             >
                 {icon(symbol)}{event.label}
             </span>
-            <span class="unit mono" title=about>{unit}</span>
+            <span class="subsystem mono" title=about>{subsystem}</span>
             <span class="grow">{event.text}</span>
             <small class="faint">{if event.from_ground { "Ground check" } else { "On board" }}</small>
         </li>
     }
 }
 
-/// All events, with filters. On a unit page, only those of its apps.
+/// All events, with filters. On a subsystem page, only those of its apps.
 #[component]
-pub fn EventPanel(#[prop(into)] unit: Signal<Option<Unit>>) -> impl IntoView {
+pub fn EventPanel(#[prop(into)] subsystem: Signal<Option<Subsystem>>) -> impl IntoView {
     let ctx = use_ctx();
     let picked = RwSignal::new(None::<EventKind>);
     let search = RwSignal::new(String::new());
     let chosen = RwSignal::new(Scope::default());
-    let scope = scope_of(unit, chosen);
+    let scope = scope_of(subsystem, chosen);
     let all = ctx.memo(Topic::Activity, move |ground| {
         let scope = scope.get();
         let is_all = scope == Scope::default();
@@ -82,7 +82,7 @@ pub fn EventPanel(#[prop(into)] unit: Signal<Option<Unit>>) -> impl IntoView {
             <header class="event-filters">
                 <div class="places">
                     <SearchField text=search label="Search events"/>
-                    <ScopePills chosen=chosen unit=unit/>
+                    <ScopePills chosen=chosen subsystem=subsystem/>
                 </div>
                 <SeverityFilters picked=picked all=all/>
             </header>
@@ -96,7 +96,7 @@ pub fn EventPanel(#[prop(into)] unit: Signal<Option<Unit>>) -> impl IntoView {
     }
 }
 
-/// The severity buttons with their counts: what units sent, and what the ground
+/// The severity buttons with their counts: what subsystems sent, and what the ground
 /// checked.
 #[component]
 fn SeverityFilters(picked: RwSignal<Option<EventKind>>, all: Memo<Vec<Event>>) -> impl IntoView {
@@ -123,7 +123,7 @@ fn SeverityFilters(picked: RwSignal<Option<EventKind>>, all: Memo<Vec<Event>>) -
         <div class="ranks">
             <div class="levels" role="group" aria-label="Severity">
                 <div class="pills">{button(None)}</div>
-                {group("From units", EventKind::from_units())}
+                {group("On board", EventKind::from_subsystems())}
                 {group("Ground checks", EventKind::ground_checks())}
             </div>
             <EventsHelp/>

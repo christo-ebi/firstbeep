@@ -36,7 +36,7 @@
   min-width: 5.25rem;
 }
 
-.event .unit {
+.event .subsystem {
   min-width: 4.25rem;
   color: var(--ink-2);
 }

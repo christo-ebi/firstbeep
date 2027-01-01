@@ -71,7 +71,7 @@
   font-size: calc(.8125rem * var(--fs));
 }
 
-/* Filled for events of units and outlined for ground checks, like the labels
+/* Filled for events of subsystems and outlined for ground checks, like the labels
    in the list. */
 .event-filters .level {
   width: .5rem;

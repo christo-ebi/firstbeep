@@ -80,7 +80,7 @@ async function measure(browser, address) {
 (async () => {
   const browser = await chromium.launch(config.use.launchOptions);
   const rows = [];
-  for (const address of ['/', '/unit/EPS', '/telemetry', '/compare?p=EPS.BUS_V,COM.RSSI,ADC.WHEEL,THM.OBC_T', '/packets', '/commands']) {
+  for (const address of ['/', '/subsystem/EPS', '/telemetry', '/compare?p=EPS.BUS_V,COM.RSSI,ADC.WHEEL,THM.OBC_T', '/packets', '/commands']) {
     rows.push(await measure(browser, address));
   }
   console.log(`Processor slowed ${slowdown} times`);

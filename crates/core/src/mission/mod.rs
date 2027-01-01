@@ -1,8 +1,8 @@
 //! The mission database: what the spacecraft consists of.
 //!
-//! [`Unit`], [`App`], [`Param`], [`Report`] and [`Command`] are small handles. They can be
+//! [`Subsystem`], [`App`], [`Param`], [`Report`] and [`Command`] are small handles. They can be
 //! copied freely and give direct access to their definition: `param.name`,
-//! `param.app.unit.key`. A handle always points at an existing definition.
+//! `param.app.subsystem.key`. A handle always points at an existing definition.
 //!
 //! The definitions are read from a mission file, see [`file`]. A thread works on
 //! one mission, the demonstration if no other was chosen with [`install`].
@@ -38,10 +38,12 @@ pub use table::Table;
 /// handles and names can be passed around freely.
 pub struct Mission {
     pub name: &'static str,
+    /// What it is, in a sentence or two. Empty if the file does not say.
+    pub about: &'static str,
     pub standard: Standard,
     /// Packets as this mission tailors its standard.
     packets: &'static dyn PacketStandard,
-    units: Vec<UnitDef>,
+    subsystems: Vec<SubsystemDef>,
     apps: Vec<AppDef>,
     params: Vec<ParamDef>,
     reports: Vec<ReportDef>,
@@ -96,7 +98,7 @@ pub struct Procedure {
     pub id: &'static str,
     pub name: &'static str,
     pub requirement: &'static str,
-    pub unit: Unit,
+    pub subsystem: Subsystem,
     pub script: &'static str,
 }
 
@@ -179,7 +181,7 @@ macro_rules! handle {
 }
 use handle;
 
-/// Whether a unit is real. Shown everywhere, so that nobody takes simulated
+/// Whether a subsystem is real. Shown everywhere, so that nobody takes simulated
 /// data for a result.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Origin {
@@ -198,7 +200,7 @@ impl Origin {
     }
 }
 
-pub struct UnitDef {
+pub struct SubsystemDef {
     pub key: &'static str,
     pub name: &'static str,
     pub origin: Origin,
@@ -207,22 +209,22 @@ pub struct UnitDef {
     pub firmware: &'static str,
     pub owner: &'static str,
     pub about: &'static str,
-    /// Parameter shown first on the unit page and on its bench card.
+    /// Parameter shown first on the subsystem page and on its bench card.
     pub hero: Param,
 }
 
 handle! {
     /// Hardware with one link: a subsystem on the bench.
-    Unit for UnitDef in units
+    Subsystem for SubsystemDef in subsystems
 }
 
-impl Unit {
-    pub fn by_key(key: &str) -> Option<Unit> {
-        Unit::all().find(|u| u.key.eq_ignore_ascii_case(key))
+impl Subsystem {
+    pub fn by_key(key: &str) -> Option<Subsystem> {
+        Subsystem::all().find(|u| u.key.eq_ignore_ascii_case(key))
     }
 
     pub fn apps(self) -> impl Iterator<Item = App> {
-        App::all().filter(move |a| a.unit == self)
+        App::all().filter(move |a| a.subsystem == self)
     }
 
     pub fn has_several_apps(self) -> bool {
@@ -230,18 +232,18 @@ impl Unit {
     }
 
     pub fn params(self) -> impl Iterator<Item = Param> {
-        Param::all().filter(move |p| p.app.unit == self)
+        Param::all().filter(move |p| p.app.subsystem == self)
     }
 }
 
-impl std::fmt::Debug for Unit {
+impl std::fmt::Debug for Subsystem {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str(self.key)
     }
 }
 
 pub struct AppDef {
-    pub unit: Unit,
+    pub subsystem: Subsystem,
     pub key: &'static str,
     pub name: &'static str,
     /// PUS: its APID. cFS: the APID of its commands. F´: not used.
@@ -256,49 +258,53 @@ pub struct AppDef {
 
 handle! {
     /// Software that packets, commands, parameters and events belong to. The
-    /// first app listed for a unit is its main one.
+    /// first app listed for a subsystem is its main one.
     App for AppDef in apps
 }
 
 impl App {
-    /// `EPS` for a unit with one app, `EPS PCU` otherwise.
+    /// `EPS` for a subsystem with one app, `EPS PCU` otherwise.
     pub fn label(self) -> String {
-        if self.unit.has_several_apps() { format!("{} {}", self.unit.key, self.key) } else { self.unit.key.into() }
+        if self.subsystem.has_several_apps() {
+            format!("{} {}", self.subsystem.key, self.key)
+        } else {
+            self.subsystem.key.into()
+        }
     }
 
     pub fn params(self) -> impl Iterator<Item = Param> {
         Param::all().filter(move |p| p.app == self)
     }
 
-    /// The unit's leading parameter if this app has it, otherwise its first.
+    /// The subsystem's leading parameter if this app has it, otherwise its first.
     pub fn hero(self) -> Param {
-        let hero = self.unit.hero;
+        let hero = self.subsystem.hero;
         if hero.app == self { hero } else { self.params().next().unwrap_or(hero) }
     }
 }
 
 impl std::fmt::Debug for App {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{}.{}", self.unit.key, self.key)
+        write!(f, "{}.{}", self.subsystem.key, self.key)
     }
 }
 
-/// Which units and apps a list shows.
+/// Which subsystems and apps a list shows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Scope {
-    pub unit: Option<Unit>,
+    pub subsystem: Option<Subsystem>,
     pub app: Option<App>,
 }
 
 impl Scope {
     pub fn of_app(app: App) -> Scope {
-        Scope { unit: Some(app.unit), app: app.unit.has_several_apps().then_some(app) }
+        Scope { subsystem: Some(app.subsystem), app: app.subsystem.has_several_apps().then_some(app) }
     }
 
     pub fn includes(self, app: App) -> bool {
-        match (self.app, self.unit) {
+        match (self.app, self.subsystem) {
             (Some(only), _) => only == app,
-            (None, Some(unit)) => app.unit == unit,
+            (None, Some(subsystem)) => app.subsystem == subsystem,
             (None, None) => true,
         }
     }
@@ -335,26 +341,26 @@ pub fn use_standard(standard: Standard) {
 
 #[cfg(test)]
 mod tests {
-    use super::demo::{apps, units};
+    use super::demo::{apps, subsystems};
     use super::*;
 
     #[test]
-    fn every_unit_has_apps_and_every_app_has_parameters() {
-        assert!(Unit::all().all(|u| u.apps().next().is_some() && u.hero.app.unit == u));
-        assert!(App::all().all(|a| a.params().next().is_some() && a.hero().app.unit == a.unit));
+    fn every_subsystem_has_apps_and_every_app_has_parameters() {
+        assert!(Subsystem::all().all(|u| u.apps().next().is_some() && u.hero.app.subsystem == u));
+        assert!(App::all().all(|a| a.params().next().is_some() && a.hero().app.subsystem == a.subsystem));
         assert_eq!((apps::PCU.label().as_str(), apps::TRX.label().as_str()), ("EPS PCU", "COM"));
     }
 
     #[test]
-    fn parameter_ids_are_unique_within_a_unit() {
+    fn parameter_ids_are_unique_within_a_subsystem() {
         for param in Param::all() {
             assert_eq!(Param::by_path(&param.path()), Some(param));
         }
     }
 
     #[test]
-    fn scopes_narrow_from_unit_to_app() {
-        let eps = Scope { unit: Some(units::EPS), app: None };
+    fn scopes_narrow_from_subsystem_to_app() {
+        let eps = Scope { subsystem: Some(subsystems::EPS), app: None };
         assert_eq!(App::all().filter(|a| eps.includes(*a)).count(), 2);
         assert_eq!(App::all().filter(|a| Scope::of_app(apps::BAT).includes(*a)).collect::<Vec<_>>(), [apps::BAT]);
         assert!(App::all().all(|a| Scope::default().includes(a)) && !eps.includes_any(None));

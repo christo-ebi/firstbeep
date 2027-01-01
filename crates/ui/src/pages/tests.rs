@@ -1,6 +1,6 @@
 use firstbeep_core::ground::Note;
 use firstbeep_core::language::Step;
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use firstbeep_core::run::{Procedure, ProcedureRun, QueueRun, procedures};
 use firstbeep_core::{format, run};
 use leptos::prelude::*;
@@ -65,7 +65,7 @@ fn ProcedureButton(index: usize, procedure: &'static Procedure, selected: RwSign
             on:click=move |_| selected.set(index)
         >
             <span class="row"><b>{procedure.name}</b>{move || verdict_chip(last())}</span>
-            <small class="mono">{format!("{} · {} · {steps} steps", procedure.id, procedure.unit.key)}</small>
+            <small class="mono">{format!("{} · {} · {steps} steps", procedure.id, procedure.subsystem.key)}</small>
         </button>
     }
 }
@@ -226,13 +226,16 @@ fn QueueRecord() -> impl IntoView {
 fn NoteRecord() -> impl IntoView {
     let notes = use_ctx().memo(Topic::Activity, |ground| ground.notes.iter().rev().cloned().collect::<Vec<_>>());
     let row = |note: Note| {
-        // Opens the unit it is about, or the first one for the whole bench.
-        let link = note.unit.or(Unit::all().next()).map(|unit| view! { <TimeLink t=note.t param=unit.hero/> });
+        // Opens the subsystem it is about, or the first one for the whole bench.
+        let link = note
+            .subsystem
+            .or(Subsystem::all().next())
+            .map(|subsystem| view! { <TimeLink t=note.t param=subsystem.hero/> });
         view! {
             <li class="alert-row">
                 {link}<span class="grow wrap">{note.text}</span>
                 <small class="faint">{note.by}</small>
-                <small class="mono faint">{note.unit.map_or("Bench", |unit| unit.key)}</small>
+                <small class="mono faint">{note.subsystem.map_or("Bench", |subsystem| subsystem.key)}</small>
             </li>
         }
     };

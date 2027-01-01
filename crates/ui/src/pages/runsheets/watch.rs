@@ -1,6 +1,6 @@
 use firstbeep_core::ground::Effect as CommandEffect;
 use firstbeep_core::language::Runsheet;
-use firstbeep_core::mission::{Command, Param, Unit};
+use firstbeep_core::mission::{Command, Param, Subsystem};
 use leptos::html::Div;
 use leptos::prelude::*;
 
@@ -16,13 +16,14 @@ const NEWS: f64 = 6.0;
 /// Seconds after which a drift says little about a command.
 const LONG_AFTER: f64 = 30.0;
 
-/// Units that a runsheet has to do with, from its tiles and commands.
-fn units_of(sheet: &Runsheet) -> Vec<Unit> {
+/// Subsystems that a runsheet has to do with, from its tiles and commands.
+fn subsystems_of(sheet: &Runsheet) -> Vec<Subsystem> {
     let commands = sheet.lines.iter().filter_map(|line| Command::by_path(line.split_whitespace().next()?));
-    let mut units: Vec<Unit> = sheet.watch.iter().map(|p| p.app.unit).chain(commands.map(|c| c.app.unit)).collect();
-    units.sort_unstable();
-    units.dedup();
-    units
+    let mut subsystems: Vec<Subsystem> =
+        sheet.watch.iter().map(|p| p.app.subsystem).chain(commands.map(|c| c.app.subsystem)).collect();
+    subsystems.sort_unstable();
+    subsystems.dedup();
+    subsystems
 }
 
 /// Telemetry tiles and live events for the open runsheet.
@@ -106,7 +107,7 @@ fn TilePicker(tiles: Memo<Vec<Param>>, on_toggle: Callback<Param>) -> impl IntoV
             "Add telemetry"
         </button>
         <div node_ref=popover id="watch-pick" popover="auto" class="pop picker-pop">
-            <SearchField text=search label="Search all units"/>
+            <SearchField text=search label="Search all subsystems"/>
             <p class="pop-note">{move || format!("{} of {MAX_TILES} tiles", tiles.with(Vec::len))}</p>
             <div class="scroll">{rows}</div>
         </div>
@@ -115,15 +116,15 @@ fn TilePicker(tiles: Memo<Vec<Param>>, on_toggle: Callback<Param>) -> impl IntoV
 
 #[component]
 fn LiveEvents(sheet: Memo<Option<Runsheet>>) -> impl IntoView {
-    let units = Memo::new(move |_| sheet.with(|s| s.as_ref().map(units_of)).unwrap_or_default());
+    let subsystems = Memo::new(move |_| sheet.with(|s| s.as_ref().map(subsystems_of)).unwrap_or_default());
     let events = use_ctx().memo(Topic::Activity, move |ground| {
-        let units = units.get();
-        let ours = ground.events.iter().rev().filter(|e| e.app.is_some_and(|a| units.contains(&a.unit)));
+        let subsystems = subsystems.get();
+        let ours = ground.events.iter().rev().filter(|e| e.app.is_some_and(|a| subsystems.contains(&a.subsystem)));
         ours.take(EVENTS_SHOWN).cloned().collect::<Vec<_>>()
     });
-    let names = move || units.get().iter().map(|unit| unit.key).collect::<Vec<_>>().join(", ");
+    let names = move || subsystems.get().iter().map(|subsystem| subsystem.key).collect::<Vec<_>>().join(", ");
     view! {
-        <Show when=move || units.with(|u| !u.is_empty())>
+        <Show when=move || subsystems.with(|u| !u.is_empty())>
             <details class="live-events" open>
                 <summary>"Events from "{names}</summary>
                 <ul class="events">
@@ -135,7 +136,7 @@ fn LiveEvents(sheet: Memo<Option<Runsheet>>) -> impl IntoView {
     }
 }
 
-/// Live value with what changed since the latest commands to any unit.
+/// Live value with what changed since the latest commands to any subsystem.
 #[component]
 pub fn ValueTile(param: Param, #[prop(optional)] on_remove: Option<Callback<Param>>) -> impl IntoView {
     let ctx = use_ctx();
@@ -158,7 +159,7 @@ pub fn ValueTile(param: Param, #[prop(optional)] on_remove: Option<Callback<Para
             </button>
         }
     });
-    let caution = "Compares with the latest commands to any unit. This shows timing, not proof that a command caused \
+    let caution = "Compares with the latest commands to any subsystem. This shows timing, not proof that a command caused \
                    the change.";
     view! {
         <div class=move || format!("wtile {}", health_class(health.get())) class:fresh=is_news>
@@ -178,7 +179,7 @@ fn describe(param: Param, value: f64, effect: Option<CommandEffect>) -> String {
     if value.is_nan() {
         return "No data".into();
     }
-    let Some(effect) = effect else { return "No command sent to any unit yet".into() };
+    let Some(effect) = effect else { return "No command sent to any subsystem yet".into() };
     let command = format!("TC {}, {}", effect.count, effect.path);
     let Some(after) = effect.after else { return format!("No change since {command}") };
     let change = if param.is_number() {

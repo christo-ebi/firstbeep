@@ -18,13 +18,13 @@ const SUGGESTIONS: [(&str, &str, &str); 3] = [
     ),
     (
         "Every temperature",
-        "Six sensors from four units on one scale",
+        "Six sensors from four subsystems on one scale",
         "EPS.BAT_TEMP,OBC.CORE_T,COM.PA_T,THM.OBC_T,THM.PANEL_T,THM.RF_T",
     ),
     ("Radio and power", "Does transmitting disturb the bus?", "COM.TX_PWR,COM.PA_T,EPS.BUS_V,EPS.BUS_I"),
 ];
 
-/// Several parameters of any unit on one time axis.
+/// Several parameters of any subsystem on one time axis.
 #[component]
 pub fn ComparePage() -> impl IntoView {
     let compare = use_ctx().compare;
@@ -55,7 +55,7 @@ pub fn ComparePage() -> impl IntoView {
             <div class="row">
                 <PageHead
                     title="Compare"
-                    text="Up to six parameters from any unit on one time axis. Copy the address to share the view \
+                    text="Up to six parameters from any subsystem on one time axis. Copy the address to share the view \
                           and the moment."
                 />
                 <Show when=move || !is_empty.get()>

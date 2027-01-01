@@ -24,7 +24,6 @@ license = "AGPL-3.0-only"
 firstbeep-proto = { path = "crates/proto" }
 firstbeep-core = { path = "crates/core" }
 firstbeep-link = { path = "crates/link", default-features = false }
-firstbeep-script = { path = "crates/script" }
 firstbeep-sim = { path = "crates/sim" }
 firstbeep-users = { path = "crates/users" }
 

@@ -3,7 +3,7 @@ use firstbeep_core::proto::Direction;
 use firstbeep_core::traffic::{Group, Row, rate_text, size_text};
 use leptos::prelude::*;
 
-use super::{Filters, unit_colour};
+use super::{Filters, subsystem_colour};
 use crate::browser;
 use crate::components::{Choice, icon, matches};
 use crate::state::{Snapshot, use_ctx};
@@ -30,7 +30,7 @@ impl Sort {
     }
 }
 
-const GROUPS: [(Group, &str); 3] = [(Group::Unit, "Subsystem"), (Group::App, "App"), (Group::Message, "Message")];
+const GROUPS: [(Group, &str); 3] = [(Group::Subsystem, "Subsystem"), (Group::App, "App"), (Group::Message, "Message")];
 
 /// Who uses the link, as numbers.
 #[component]
@@ -135,7 +135,8 @@ fn Line(row: Memo<Option<Row>>, all: Memo<u64>, filters: Filters, snapshot: Memo
         let row = row.get()?;
         let usage = row.usage;
         let share = usage.bytes as f64 / all.get().max(1) as f64;
-        let colour = row.unit.map(|unit| format!("s{}", unit_colour(unit))).unwrap_or("rest".into());
+        let colour =
+            row.subsystem.map(|subsystem| format!("s{}", subsystem_colour(subsystem))).unwrap_or("rest".into());
         let place = match (row.stream, row.app) {
             (Some(_), Some(app)) => format!("{} · {}", app.label(), row.detail),
             _ => row.detail.clone(),
@@ -209,7 +210,7 @@ fn TableTools(
         // Everything, so that it fits any filter that is chosen later.
         let rows = ctx.peek(|ground| {
             let view = untrack(|| filters.view(ground));
-            [Group::Unit, Group::App, Group::Message].into_iter().flat_map(|g| view.rows(g, |_| true)).collect()
+            [Group::Subsystem, Group::App, Group::Message].into_iter().flat_map(|g| view.rows(g, |_| true)).collect()
         });
         let window = filters.window.get_untracked();
         let name = format!("{}, {}", format::clock(now), window.label());

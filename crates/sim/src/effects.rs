@@ -2,7 +2,7 @@
 //! request, or planned for later.
 
 use firstbeep_core::mission::demo::params;
-use firstbeep_core::mission::{Param, Unit};
+use firstbeep_core::mission::{Param, Subsystem};
 
 use super::Simulator;
 
@@ -13,8 +13,8 @@ pub enum Effect {
     Drift { param: Param, target: f64, tau: f64, seconds: f64 },
     /// A sensor repeats its last value.
     Freeze { param: Param, seconds: f64 },
-    /// A unit sends and receives nothing.
-    Silence { unit: Unit, seconds: f64 },
+    /// A subsystem sends and receives nothing.
+    Silence { subsystem: Subsystem, seconds: f64 },
     /// So many packets get lost or damaged on the way, as shares of 1.
     BadLink { lost: f64, damaged: f64, seconds: f64 },
 }
@@ -56,7 +56,7 @@ pub(super) struct Active {
 impl Simulator {
     pub fn play(&mut self, effect: Effect, now: f64) {
         let seconds = match effect {
-            Effect::Silence { unit, seconds } => return self.switch_off(unit, now + seconds),
+            Effect::Silence { subsystem, seconds } => return self.switch_off(subsystem, now + seconds),
             Effect::Drift { seconds, .. } | Effect::Freeze { seconds, .. } | Effect::BadLink { seconds, .. } => seconds,
         };
         // The newer one of a kind replaces the older.
@@ -73,7 +73,7 @@ impl Simulator {
     pub fn calm_down(&mut self, now: f64) {
         self.active.clear();
         self.planned.clear();
-        Unit::all().for_each(|unit| self.offline_until[unit] = self.offline_until[unit].min(now));
+        Subsystem::all().for_each(|subsystem| self.offline_until[subsystem] = self.offline_until[subsystem].min(now));
     }
 
     /// Starts what is due, and ends what is over.

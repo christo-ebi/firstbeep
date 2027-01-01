@@ -101,7 +101,7 @@ fn damage_note(is_command: bool, is_unreadable: bool) -> impl IntoView {
     let text = if is_unreadable {
         "These bytes are not a packet of the standard in use. The standard can be changed in the settings."
     } else if is_command {
-        "This command was sent with a wrong checksum, so the unit should ignore it."
+        "This command was sent with a wrong checksum, so the subsystem should ignore it."
     } else {
         "The checksum is wrong, so some of these bytes changed on the way. The values were not used, and the header \
          itself may be wrong too."

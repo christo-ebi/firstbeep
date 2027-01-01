@@ -5,7 +5,7 @@ use super::{Action, Alert, ProcedureRun, QueueRun, Raised, Run, RunsheetRun, Tas
 use crate::ground::Ground;
 use crate::language::{Condition, Entry, Runsheet, read_entry, send_steps};
 use crate::limits::ALERTS;
-use crate::mission::Unit;
+use crate::mission::Subsystem;
 
 #[derive(Default)]
 pub struct Runner {
@@ -33,15 +33,15 @@ impl Runner {
     /// Does what is asked. An error says why not.
     pub fn act(&mut self, action: Action, by: &str, now: f64) -> Result<News, String> {
         match action {
-            Action::StartQueue { text, unit } => {
-                let unit = Unit::by_key(&unit);
-                let steps = match read_entry(&text, unit)? {
+            Action::StartQueue { text, subsystem } => {
+                let subsystem = Subsystem::by_key(&subsystem);
+                let steps = match read_entry(&text, subsystem)? {
                     Entry::Queue(steps) => steps,
                     Entry::Command(request) => send_steps(request),
                     _ => return Err("This is no queue".into()),
                 };
                 let mut run = QueueRun::new(text, steps, now);
-                run.unit = unit;
+                run.subsystem = subsystem;
                 self.start(by, Task::Queue(run))
             }
             Action::StartProcedure(id) => {

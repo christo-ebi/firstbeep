@@ -6,7 +6,7 @@
 //! - [`LinkProfile`] adds the frames and coding around the packets.
 //! - [`findings`] points at messages that are worth a look.
 //!
-//! Traffic between units on board does not cross this link and is not counted.
+//! Traffic between subsystems on board does not cross this link and is not counted.
 
 mod findings;
 mod link;

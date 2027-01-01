@@ -98,10 +98,12 @@ fn unknown(message: &MessageTraffic) -> Option<Finding> {
     is_unknown.then(|| finding(message, "Not in the mission database.".into(), 0.0))
 }
 
-/// Reports of connected units that have not come even once.
+/// Reports of connected subsystems that have not come even once.
 fn never_seen(meter: &TrafficMeter) -> impl Iterator<Item = Finding> {
     let is_missing = |r: &Report| {
-        !r.is_channel && r.app.unit.origin != Origin::Absent && meter.get(Stream::Message(report_key(*r))).is_none()
+        !r.is_channel
+            && r.app.subsystem.origin != Origin::Absent
+            && meter.get(Stream::Message(report_key(*r))).is_none()
     };
     Report::all().filter(is_missing).map(|report| Finding {
         stream: None,

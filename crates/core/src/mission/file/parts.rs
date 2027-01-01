@@ -1,9 +1,9 @@
-//! Units, their apps, and the parameters of each app.
+//! Subsystems, their apps, and the parameters of each app.
 
 use super::header::{Header, is_little};
 use super::reader::Node;
 use super::{keep, keep_all};
-use crate::mission::{App, AppDef, Encoding, NOT_SET, Origin, Param, ParamDef, Unit, UnitDef};
+use crate::mission::{App, AppDef, Encoding, NOT_SET, Origin, Param, ParamDef, Subsystem, SubsystemDef};
 
 /// Handles count in 16 bits.
 const MOST: usize = 60_000;
@@ -12,25 +12,25 @@ const MOST: usize = 60_000;
 /// they can refer to any parameter.
 #[derive(Default)]
 pub(super) struct Parts<'a> {
-    pub units: Vec<UnitDef>,
+    pub subsystems: Vec<SubsystemDef>,
     pub apps: Vec<AppDef>,
     pub params: Vec<ParamDef>,
     pub scheduler: Option<App>,
-    unit_nodes: Vec<Node<'a>>,
-    /// Each app with its unit.
+    subsystem_nodes: Vec<Node<'a>>,
+    /// Each app with its subsystem.
     pub app_nodes: Vec<(usize, Node<'a>)>,
-    /// Unit, app and name of each parameter. The definitions cannot be asked
+    /// Subsystem, app and name of each parameter. The definitions cannot be asked
     /// yet, because their handles only work in a finished mission.
     names: Vec<(usize, usize, &'static str)>,
 }
 
 impl<'a> Parts<'a> {
-    pub fn add_unit(&mut self, node: Node<'a>, header: &Header) {
+    pub fn add_subsystem(&mut self, node: Node<'a>, header: &Header) {
         let about = ["link", "model", "firmware", "owner", "about"];
         node.allow(1, &["name", "origin", "hero"], &["link", "model", "firmware", "owner", "about", "app"]);
         let Some(key) = read_key(node) else { return };
-        if self.units.iter().any(|unit| unit.key.eq_ignore_ascii_case(key)) {
-            node.complain(format!("There is already a unit \"{key}\""));
+        if self.subsystems.iter().any(|subsystem| subsystem.key.eq_ignore_ascii_case(key)) {
+            node.complain(format!("There is already a subsystem \"{key}\""));
         }
         let [link, model, firmware, owner, about] =
             about.map(|name| node.child(name).and_then(Node::text).map_or("", keep));
@@ -44,26 +44,36 @@ impl<'a> Parts<'a> {
             }
         };
         let name = node.property_text("name").map_or(key, keep);
-        let (unit, first) = (self.units.len(), self.apps.len());
+        let (subsystem, first) = (self.subsystems.len(), self.apps.len());
         // The leading parameter is known once all are read.
-        self.units.push(UnitDef { key, name, origin, link, model, firmware, owner, about, hero: Param::at(0) });
-        self.unit_nodes.push(node);
-        node.all("app").for_each(|app| self.add_app(unit, app, header));
+        self.subsystems.push(SubsystemDef {
+            key,
+            name,
+            origin,
+            link,
+            model,
+            firmware,
+            owner,
+            about,
+            hero: Param::at(0),
+        });
+        self.subsystem_nodes.push(node);
+        node.all("app").for_each(|app| self.add_app(subsystem, app, header));
         if self.apps.len() == first {
-            node.complain(format!("Unit \"{key}\" has no app"));
+            node.complain(format!("Subsystem \"{key}\" has no app"));
         }
     }
 
-    fn add_app(&mut self, unit: usize, node: Node<'a>, header: &Header) {
+    fn add_app(&mut self, subsystem: usize, node: Node<'a>, header: &Header) {
         node.allow(
             1,
             &["name", "apid", "mid", "base", "event-name", "scheduler"],
             &["services", "param", "report", "command", "event"],
         );
         let Some(key) = read_key(node) else { return };
-        let siblings = self.app_nodes.iter().zip(&self.apps).filter(|((of, _), _)| *of == unit);
+        let siblings = self.app_nodes.iter().zip(&self.apps).filter(|((of, _), _)| *of == subsystem);
         if siblings.map(|(_, app)| app.key).any(|k| k.eq_ignore_ascii_case(key)) {
-            node.complain(format!("This unit already has an app \"{key}\""));
+            node.complain(format!("This subsystem already has an app \"{key}\""));
         }
         if self.apps.len() >= MOST {
             return node.complain("The mission has too many apps");
@@ -76,7 +86,7 @@ impl<'a> Parts<'a> {
         let mid = node.property_whole("mid", 0..=0xFFFF).map(|mid| mid & 0x7FF);
         let app = self.apps.len();
         self.apps.push(AppDef {
-            unit: Unit::at(unit as u16),
+            subsystem: Subsystem::at(subsystem as u16),
             key,
             name: node.property_text("name").map_or(key, keep),
             apid: node.property_whole("apid", 0..=0x7FF).or(mid).unwrap_or(0) as u16,
@@ -84,22 +94,22 @@ impl<'a> Parts<'a> {
             base: node.property_whole("base", 0..=0xFFFF_FFFF).map(|n| n as u32),
             event_name: node.property_text("event-name").map(keep),
         });
-        self.app_nodes.push((unit, node));
+        self.app_nodes.push((subsystem, node));
         if node.is_set("scheduler") && self.scheduler.replace(App::at(app as u16)).is_some() {
             node.complain("Only one app can be the scheduler");
         }
-        node.all("param").for_each(|param| self.add_param(unit, app, param, header));
+        node.all("param").for_each(|param| self.add_param(subsystem, app, param, header));
     }
 
-    fn add_param(&mut self, unit: usize, app: usize, node: Node, header: &Header) {
+    fn add_param(&mut self, subsystem: usize, app: usize, node: Node, header: &Header) {
         node.allow(
             1,
             &["name", "type", "unit", "decimals", "scale", "offset", "byte-order"],
             &["states", "warning", "alarm", "simulate"],
         );
         let Some(id) = read_key(node) else { return };
-        if self.names.iter().any(|(u, _, name)| *u == unit && name.eq_ignore_ascii_case(id)) {
-            node.complain(format!("This unit already has a parameter \"{id}\""));
+        if self.names.iter().any(|(u, _, name)| *u == subsystem && name.eq_ignore_ascii_case(id)) {
+            node.complain(format!("This subsystem already has a parameter \"{id}\""));
         }
         if self.params.len() >= MOST {
             return node.complain("The mission has too many parameters");
@@ -125,29 +135,29 @@ impl<'a> Parts<'a> {
             noise: simulated("noise"),
             tau: simulated("follow"),
         });
-        self.names.push((unit, app, id));
+        self.names.push((subsystem, app, id));
     }
 
-    /// Settles which parameter leads each unit.
+    /// Settles which parameter leads each subsystem.
     pub fn choose_heroes(&mut self) {
-        for (unit, node) in self.unit_nodes.clone().into_iter().enumerate() {
-            let first = self.names.iter().position(|(of, ..)| *of == unit).map(|i| Param::at(i as u16));
-            let chosen = node.property_text("hero").and_then(|name| self.param(node, unit, name));
-            match (chosen.or(first), self.units.get_mut(unit)) {
-                (Some(hero), Some(unit)) => unit.hero = hero,
-                _ => node.complain("The unit has no parameter"),
+        for (subsystem, node) in self.subsystem_nodes.clone().into_iter().enumerate() {
+            let first = self.names.iter().position(|(of, ..)| *of == subsystem).map(|i| Param::at(i as u16));
+            let chosen = node.property_text("hero").and_then(|name| self.param(node, subsystem, name));
+            match (chosen.or(first), self.subsystems.get_mut(subsystem)) {
+                (Some(hero), Some(subsystem)) => subsystem.hero = hero,
+                _ => node.complain("The subsystem has no parameter"),
             }
         }
     }
 
-    /// Finds a parameter by its name, or by `UNIT.NAME` for one of another unit.
+    /// Finds a parameter by its name, or by `SUBSYSTEM.NAME` for one of another subsystem.
     /// Complains if there is none.
-    pub fn param(&self, node: Node, unit: usize, name: &str) -> Option<Param> {
-        let (unit, id) = match name.split_once('.') {
-            Some((key, id)) => (self.units.iter().position(|unit| unit.key == key), id),
-            None => (Some(unit), name),
+    pub fn param(&self, node: Node, subsystem: usize, name: &str) -> Option<Param> {
+        let (subsystem, id) = match name.split_once('.') {
+            Some((key, id)) => (self.subsystems.iter().position(|subsystem| subsystem.key == key), id),
+            None => (Some(subsystem), name),
         };
-        let found = self.names.iter().position(|(of, _, known)| Some(*of) == unit && *known == id);
+        let found = self.names.iter().position(|(of, _, known)| Some(*of) == subsystem && *known == id);
         if found.is_none() {
             node.complain(format!("There is no parameter \"{name}\""));
         }
@@ -163,9 +173,9 @@ impl<'a> Parts<'a> {
         self.params.get(crate::mission::table::Key::index(param)).map(|def| def.encoding)
     }
 
-    /// The first parameter of an app, or the one that leads its unit.
-    pub fn main_param(&self, app: usize, unit: usize) -> Param {
-        let hero = || self.units.get(unit).map_or(Param::at(0), |unit| unit.hero);
+    /// The first parameter of an app, or the one that leads its subsystem.
+    pub fn main_param(&self, app: usize, subsystem: usize) -> Param {
+        let hero = || self.subsystems.get(subsystem).map_or(Param::at(0), |subsystem| subsystem.hero);
         self.params_of(app).next().unwrap_or_else(hero)
     }
 }

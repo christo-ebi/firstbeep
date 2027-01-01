@@ -88,13 +88,14 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("firstbeep-mission-{}", std::process::id()));
         std::fs::create_dir_all(folder.join(TESTS)).unwrap();
         let mission = mission_file(&folder);
-        let unit = "unit \"EPS\" { app \"A\" apid=1 { param \"T\" type=\"u8\"; }; }";
-        std::fs::write(&mission, format!("mission \"M\" standard=\"pus\"\n{unit}")).unwrap();
+        let subsystem = "subsystem \"EPS\" { app \"A\" apid=1 { param \"T\" type=\"u8\"; }; }";
+        std::fs::write(&mission, format!("mission \"M\" standard=\"pus\"\n{subsystem}")).unwrap();
         assert_eq!(Files::read(&mission).unwrap().load().unwrap().name, "M");
-        std::fs::write(folder.join(PROCEDURES), "// one\nprocedure \"P\" unit=\"NO\" { step \"wait 1s\"; }\n").unwrap();
+        std::fs::write(folder.join(PROCEDURES), "// one\nprocedure \"P\" subsystem=\"NO\" { step \"wait 1s\"; }\n")
+            .unwrap();
         let mistakes = Files::read(&mission).unwrap().load().err().unwrap();
-        assert!(mistakes.contains("procedures.kdl:2:1: There is no unit \"NO\""), "{mistakes}");
-        std::fs::write(&mission, format!("mission \"M\" standard=\"no\"\n{unit}")).unwrap();
+        assert!(mistakes.contains("procedures.kdl:2:1: There is no subsystem \"NO\""), "{mistakes}");
+        std::fs::write(&mission, format!("mission \"M\" standard=\"no\"\n{subsystem}")).unwrap();
         assert!(Files::read(&mission).unwrap().load().err().unwrap().contains("mission.kdl:1:"));
         std::fs::remove_dir_all(&folder).unwrap();
         assert!(Files::read(&mission).is_err());

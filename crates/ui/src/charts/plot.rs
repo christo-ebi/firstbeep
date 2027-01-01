@@ -1,5 +1,5 @@
 use firstbeep_core::ground::Ground;
-use firstbeep_core::mission::{Health, Unit};
+use firstbeep_core::mission::{Health, Subsystem};
 use web_sys::CanvasRenderingContext2d;
 
 use super::lines::{Curve, height_at};
@@ -141,14 +141,14 @@ impl Plot<'_> {
         self.blend("source-over");
         self.draw_values(&ticks, first, single.is_some());
 
-        let units: Vec<Unit> = lines.iter().map(|l| l.line.param.app.unit).collect();
+        let subsystems: Vec<Subsystem> = lines.iter().map(|l| l.line.param.app.subsystem).collect();
         if self.has_packet_bars {
             let apps = super::packet_bars::apps_of(lines.iter().map(|l| l.line));
             self.draw_packet_bars(&ground.history, &apps);
         }
-        self.draw_events(ground, &units);
-        self.draw_notes(ground, &units);
-        self.draw_commands(ground, &units);
+        self.draw_events(ground, &subsystems);
+        self.draw_notes(ground, &subsystems);
+        self.draw_commands(ground, &subsystems);
         self.draw_moment();
         if let Some(t) = hover.filter(|t| *t >= self.time.t0 && *t <= self.time.t1) {
             self.draw_reading(t, lines, &curves);

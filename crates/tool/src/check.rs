@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use firstbeep_core::language::Runsheet;
-use firstbeep_core::mission::{App, Command, Layout, Mission, Param, Report, Unit, file, folder, install};
+use firstbeep_core::mission::{App, Command, Layout, Mission, Param, Report, Subsystem, file, folder, install};
 
 pub fn run(path: &str) -> Result<(), String> {
     let file = folder::mission_file(Path::new(path));
@@ -11,8 +11,8 @@ pub fn run(path: &str) -> Result<(), String> {
     install(mission);
     println!("{} ({}): no mistakes", mission.name, mission.standard.label());
     println!(
-        "{} units, {} apps, {} parameters, {} reports, {} commands",
-        Unit::all().count(),
+        "{} subsystems, {} apps, {} parameters, {} reports, {} commands",
+        Subsystem::all().count(),
         App::all().count(),
         Param::all().count(),
         Report::all().count(),

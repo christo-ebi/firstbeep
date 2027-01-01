@@ -3,10 +3,10 @@
 /// Starts, steers or ends what is being carried out.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Action {
-    /// Steps as typed. Short names are looked for on `unit` first.
+    /// Steps as typed. Short names are looked for on `subsystem` first.
     StartQueue {
         text: String,
-        unit: String,
+        subsystem: String,
     },
     /// By its ID.
     StartProcedure(String),
@@ -33,7 +33,9 @@ impl Action {
     pub fn to_text(&self) -> String {
         let single = |is_single: &bool| if *is_single { "single" } else { "all" };
         match self {
-            Action::StartQueue { text, unit } => format!("queue\t{unit}\t{}", text.replace(['\t', '\n'], " ")),
+            Action::StartQueue { text, subsystem } => {
+                format!("queue\t{subsystem}\t{}", text.replace(['\t', '\n'], " "))
+            }
             Action::StartProcedure(id) => format!("procedure\t{id}"),
             Action::StartSheet { key, lines, is_single, text } => {
                 let lines: Vec<String> = lines.iter().map(usize::to_string).collect();
@@ -52,7 +54,7 @@ impl Action {
         let (head, rest) = text.split_once('\n').unwrap_or((text, ""));
         let words: Vec<&str> = head.split('\t').collect();
         Some(match words[..] {
-            ["queue", unit, text] => Action::StartQueue { text: text.into(), unit: unit.into() },
+            ["queue", subsystem, text] => Action::StartQueue { text: text.into(), subsystem: subsystem.into() },
             ["procedure", id] => Action::StartProcedure(id.into()),
             ["sheet", key, single, lines] => Action::StartSheet {
                 key: key.into(),
@@ -83,7 +85,7 @@ mod tests {
             is_single: true,
             text: "runsheet: A\nwait 1s\n".into(),
         };
-        let queue = Action::StartQueue { text: "OBC.PING; wait 1s".into(), unit: String::new() };
+        let queue = Action::StartQueue { text: "OBC.PING; wait 1s".into(), subsystem: String::new() };
         let more = [Action::Stop, Action::Pause, Action::GoOn { is_single: false }, Action::Skip];
         let alerts = [Action::AddAlert("EPS.BUS_V < 27".into()), Action::RemoveAlert("X".into())];
         for action in [sheet, queue, Action::StartProcedure("P".into())].into_iter().chain(more).chain(alerts) {

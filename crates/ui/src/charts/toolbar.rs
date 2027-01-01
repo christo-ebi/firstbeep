@@ -1,4 +1,4 @@
-use firstbeep_core::mission::{Param, Unit};
+use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
 
 use super::go_to_time::GoToTime;
@@ -13,7 +13,7 @@ const RANGES: [(f64, &str); 5] = [(60.0, "1m"), (300.0, "5m"), (900.0, "15m"), (
 #[component]
 pub fn Toolbar(
     view: ChartView,
-    #[prop(into)] units: Signal<Vec<Unit>>,
+    #[prop(into)] subsystems: Signal<Vec<Subsystem>>,
     lead: Signal<Option<Param>>,
     extras: RwSignal<Vec<ChartLine>>,
     shows_table: RwSignal<bool>,
@@ -86,10 +86,10 @@ pub fn Toolbar(
                     "Table"
                 </Choice>
             </div>
-            <MarksMenu units=units view=view/>
+            <MarksMenu subsystems=subsystems view=view/>
             <Show
                 when=move || has_lead.get()
-                fallback=move || view! { <GoToTime units=units on_go=Callback::new(move |t| view.jump_to(t)) is_link=false/> }
+                fallback=move || view! { <GoToTime subsystems=subsystems on_go=Callback::new(move |t| view.jump_to(t)) is_link=false/> }
             >
                 <ComparePicker lines=extras lead=lead is_wide=false/>
             </Show>

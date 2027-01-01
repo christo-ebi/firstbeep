@@ -105,7 +105,7 @@ pub fn has_network() -> bool {
     window().navigator().on_line()
 }
 
-/// Path in the app and query of the page, such as `/unit/EPS` and `?t=1`.
+/// Path in the app and query of the page, such as `/subsystem/EPS` and `?t=1`.
 pub fn address() -> (String, String) {
     let location = window().location();
     (folder::in_app(&location.pathname().unwrap_or_default()), location.search().unwrap_or_default())

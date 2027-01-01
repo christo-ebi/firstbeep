@@ -3,6 +3,9 @@
 **The open ground segment.** A modern, friendly ground system for testing and operating spacecraft, from a single
 subsystem on a desk to a FlatSat, and later to orbit.
 
+**Live demo: <https://christo-ebi.github.io/firstbeep/>** It runs in your browser with a small simulated
+satellite. Nothing to install.
+
 > [!WARNING]
 > **Work in progress.** FirstBeep is young and changes often, also in ways that break mission files or recordings. It
 > has not been used with real hardware yet. Try it, and tell us what is missing, but do not rely on it. See
@@ -12,9 +15,6 @@ subsystem on a desk to a FlatSat, and later to orbit.
 
 In October 1957 a small metal ball went *beep*, and radio amateurs everywhere could listen. The first packet from a
 spacecraft is still that moment. FirstBeep is for hearing it, and for everything after.
-
-**[Try the demo in your browser](https://christo-ebi.github.io/firstbeep/)**, with a small simulated satellite. Nothing to
-install.
 
 [Features](#features) · [Quick start](#quick-start) · [Your own spacecraft](#your-own-spacecraft) ·
 [Documentation](#documentation) · [Status](#status) · [Licence](#licence)
@@ -74,10 +74,14 @@ flight-software/demo.sh stop
 
 ## Your own spacecraft
 
-A spacecraft is described in a text file: units, parameters, limits, commands and the link.
+A spacecraft is described in a text file: subsystems, parameters, limits, commands and the link.
 
 ```kdl
-unit "EPS" name="Electrical Power" {
+mission "FlatSat" standard="pus" {
+    about "The flight model of our first satellite, on the table in lab 2"
+    link "udp" ip="192.168.1.10" tm-port=1235 tc-port=1234
+}
+subsystem "EPS" name="Electrical Power" {
     app "PCU" apid=0x101 {
         param "BUS_V" name="Bus voltage" type="f32" unit="V" { warning 24 32; alarm 22 33.6; }
         report 1 name="Housekeeping" period=1 { values "*"; }

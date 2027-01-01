@@ -16,7 +16,7 @@ pub fn PacketsPage() -> impl IntoView {
     view! {
         <div class="page">
             <PageHead title="Packets" text="Raw CCSDS packets, decoded field by field."/>
-            <PacketPanel unit=None/>
+            <PacketPanel subsystem=None/>
         </div>
     }
 }

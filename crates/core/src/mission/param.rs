@@ -55,17 +55,17 @@ handle! {
 }
 
 impl Param {
-    /// `EPS.BUS_V`. IDs are unique within a unit.
+    /// `EPS.BUS_V`. IDs are unique within a subsystem.
     pub fn path(self) -> String {
-        format!("{}.{}", self.app.unit.key, self.id)
+        format!("{}.{}", self.app.subsystem.key, self.id)
     }
 
-    /// Finds `UNIT.ID` or `UNIT.APP.ID`.
+    /// Finds `SUBSYSTEM.ID` or `SUBSYSTEM.APP.ID`.
     pub fn by_path(path: &str) -> Option<Param> {
-        let (unit, rest) = path.split_once('.')?;
+        let (subsystem, rest) = path.split_once('.')?;
         let (app, id) = rest.split_once('.').map_or((None, rest), |(app, id)| (Some(app), id));
         Param::all().find(|p| {
-            p.app.unit.key.eq_ignore_ascii_case(unit)
+            p.app.subsystem.key.eq_ignore_ascii_case(subsystem)
                 && p.id.eq_ignore_ascii_case(id)
                 && app.is_none_or(|a| p.app.key.eq_ignore_ascii_case(a))
         })
@@ -73,15 +73,15 @@ impl Param {
 
     /// Text that searches look through.
     pub fn search_text(self) -> String {
-        let (app, unit) = (self.app, self.app.unit);
+        let (app, subsystem) = (self.app, self.app.subsystem);
         format!(
             "{} {}.{}.{} {} {} {} 0x{:x}",
             self.path(),
-            unit.key,
+            subsystem.key,
             app.key,
             self.id,
             self.name,
-            unit.name,
+            subsystem.name,
             app.name,
             app.apid
         )

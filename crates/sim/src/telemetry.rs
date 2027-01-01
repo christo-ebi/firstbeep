@@ -1,4 +1,4 @@
-use firstbeep_core::mission::{App, Contents, Origin, Param, Report, Unit, messages, packets};
+use firstbeep_core::mission::{App, Contents, Origin, Param, Report, Subsystem, messages, packets};
 use firstbeep_core::proto::TelemetryPacket;
 use firstbeep_core::source::{Crossing, Received};
 use firstbeep_core::wire;
@@ -6,8 +6,8 @@ use firstbeep_core::wire;
 use super::Simulator;
 
 impl Simulator {
-    pub(super) fn is_online(&self, unit: Unit, t: f64) -> bool {
-        unit.origin != Origin::Absent && t >= self.offline_until[unit]
+    pub(super) fn is_online(&self, subsystem: Subsystem, t: f64) -> bool {
+        subsystem.origin != Origin::Absent && t >= self.offline_until[subsystem]
     }
 
     /// Makes the values of one second and sends the reports that are due.
@@ -19,7 +19,7 @@ impl Simulator {
         }
         let values = self.values.clone();
         for (i, app) in App::all().enumerate() {
-            if !self.is_online(app.unit, t) {
+            if !self.is_online(app.subsystem, t) {
                 continue;
             }
             for report in Report::all().filter(|r| r.app == app) {

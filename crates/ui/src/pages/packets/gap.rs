@@ -54,12 +54,12 @@ fn explain(gap: &Gap) -> String {
              it."
         ),
         (None, Some(until)) => format!(
-            "Nothing arrived for {}, and no sequence count is missing. The unit or its link was down, or the app sent \
+            "Nothing arrived for {}, and no sequence count is missing. The subsystem or its link was down, or the app sent \
              nothing.",
             format::span(until - gap.t)
         ),
         (None, None) => {
-            "Nothing has arrived since. The unit or its link is down, so this is not a single lost packet.".into()
+            "Nothing has arrived since. The subsystem or its link is down, so this is not a single lost packet.".into()
         }
     }
 }

@@ -8,9 +8,9 @@ def test_no_operation():
 def test_values_arrive():
     "Numbers and texts arrive as they were sent"
     send("LAB.SAMPLE.SHOW_VALUES", number=70000, small=-5, text="hello")
-    event("ValU32=70000, ValI16=-5, ValStr=hello", unit="LAB")
+    event("ValU32=70000, ValI16=-5, ValStr=hello", subsystem="LAB")
 
 def test_refusal():
     "TO_LAB counts a function that it does not know as refused"
     send("LAB.TO.UNKNOWN", refused=True)
-    event("Invalid Function Code", unit="LAB")
+    event("Invalid Function Code", subsystem="LAB")

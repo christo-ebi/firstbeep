@@ -11,7 +11,7 @@ const CHANGES = 100;
 /** New data of the session may take some room. */
 const MOST_GROWTH_MB = 1;
 const PAGES = ['/telemetry', '/compare', '/commands', '/events', '/runsheets', '/packets', '/traffic', '/tests',
-  '/unit/EPS', '/unit/OBC', '/unit/COM', '/unit/ADC', '/'];
+  '/subsystem/EPS', '/subsystem/OBC', '/subsystem/COM', '/subsystem/ADC', '/'];
 
 (async () => {
   const browser = await chromium.launch(config.use.launchOptions);

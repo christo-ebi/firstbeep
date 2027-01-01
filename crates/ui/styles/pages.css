@@ -29,6 +29,16 @@
   margin-top: .25rem;
 }
 
+/* What the mission is, above how it is. */
+.page-head .about {
+  max-width: 60rem;
+  color: var(--ink);
+}
+
+.page-head .about + p {
+  font-size: calc(.875rem * var(--fs));
+}
+
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -79,13 +89,13 @@
   color: var(--ink-2);
 }
 
-.unit-head {
+.subsystem-head {
   display: flex;
   align-items: center;
   gap: .875rem;
 }
 
-.unit-head p {
+.subsystem-head p {
   color: var(--ink-2);
   margin-top: .125rem;
 }

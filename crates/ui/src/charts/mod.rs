@@ -36,7 +36,7 @@ pub use go_to_time::GoToTime;
 pub use picker::ComparePicker;
 
 use firstbeep_core::ground::{Event, EventKind};
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 
 use crate::browser;
 use crate::state::Marks;
@@ -47,8 +47,8 @@ fn live_edge() -> f64 {
     browser::now() - 1.0
 }
 
-/// Whether an event is marked on a chart of these units.
-fn is_marked(event: &Event, marks: Marks, units: &[Unit]) -> bool {
+/// Whether an event is marked on a chart of these subsystems.
+fn is_marked(event: &Event, marks: Marks, subsystems: &[Subsystem]) -> bool {
     marks.shows(Marks::of(EventKind::of(event)))
-        && (marks.shows(Marks::EVERY_UNIT) || event.app.is_some_and(|a| units.contains(&a.unit)))
+        && (marks.shows(Marks::EVERY_SUBSYSTEM) || event.app.is_some_and(|a| subsystems.contains(&a.subsystem)))
 }

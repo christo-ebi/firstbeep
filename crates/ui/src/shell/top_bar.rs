@@ -1,6 +1,6 @@
 use firstbeep_core::format;
 use firstbeep_core::ground::Outcome;
-use firstbeep_core::mission::{Unit, mission};
+use firstbeep_core::mission::{Subsystem, mission};
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 
@@ -15,8 +15,8 @@ pub fn TopBar() -> impl IntoView {
     let path = use_path();
     let place = move || {
         let path = path.get();
-        if let Some(key) = path.strip_prefix("/unit/") {
-            return Unit::by_key(key).map(|unit| unit.key);
+        if let Some(key) = path.strip_prefix("/subsystem/") {
+            return Subsystem::by_key(key).map(|subsystem| subsystem.key);
         }
         PAGES.iter().skip(1).find(|page| page.address == path).map(|page| page.title)
     };
@@ -25,7 +25,9 @@ pub fn TopBar() -> impl IntoView {
         <header class="top">
             <div class="lead">
                 <HistoryButtons/>
-                <div class="crumbs" class:deep=move || place().is_some()><a href=in_folder("/")>{mission().name}</a>{crumb}</div>
+                <div class="crumbs" class:deep=move || place().is_some()>
+                    <a href=in_folder("/") title=mission().about>{mission().name}</a>{crumb}
+                </div>
             </div>
             <button type="button" class="search-btn" on:click=move |_| ctx.shows_palette.set(true)>
                 {icon("search")}<span>"Search the bench"</span><kbd>"Ctrl K"</kbd>

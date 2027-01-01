@@ -48,7 +48,7 @@ It ends with an error if a test does not pass.
 | `send(…, critical=True)` | Needed for commands that are marked critical |
 | `expect("EPS.BUS_V", above=27, below=29)` | Waits for a value like this. Also `equals=28.1` or `equals="ON"` |
 | `tm("EPS.BUS_V")` | The newest value: a number, or the name of a state |
-| `event("undervoltage", unit="EPS")` | Waits for an event of the spacecraft with this text |
+| `event("undervoltage", subsystem="EPS")` | Waits for an event of the spacecraft with this text |
 | `wait(5)` | Lets 5 seconds pass |
 | `log("Now the hard part")` | Writes into the log |
 | `ask("Is the lamp on?")` | Asks a person. `True` for yes |

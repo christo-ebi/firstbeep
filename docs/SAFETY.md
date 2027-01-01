@@ -17,7 +17,7 @@ when the first real link is added.
 | A sequence goes on after a failure | Queues stop. Runsheets stop and ask a person | `running.rs`: `nothing_is_sent_after_a_failure`, `a_failure_stops_everything_until_someone_decides` |
 | A time-tagged command runs at the wrong time | A time that has passed, or is under 5 s away, is refused. It never becomes tomorrow | `commanding.rs`: `a_bad_release_time_is_stopped_on_the_ground` |
 
-A raw packet with a wrong checksum **can** be sent, on purpose, to test how a unit reacts. The
+A raw packet with a wrong checksum **can** be sent, on purpose, to test how a subsystem reacts. The
 command box says that it is wrong.
 
 ### What cFS and F´ cannot tell
@@ -174,7 +174,7 @@ and compares the values with those the apps wrote into their logs. Commands are 
   mission file. It is then marked "Not in mission file", not "Damaged".
 - **A packet that was overtaken on its way** stays marked as missing on the charts, although it is in the
   list of packets.
-- **F´ units can fall silent unnoticed,** unless one of their channels has `period=`. F´ usually sends a
+- **F´ subsystems can fall silent unnoticed,** unless one of their channels has `period=`. F´ usually sends a
   channel only when it changes, so silence proves nothing.
 - **F´ packets that span two datagrams** are not put together. This is off in F´ by default.
 - **F´ channels with texts inside a structure** are not read, nor what follows them in the same packet.

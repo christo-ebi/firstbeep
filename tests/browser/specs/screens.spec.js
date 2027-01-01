@@ -11,7 +11,7 @@ test('an unknown address leads back to the bench', async ({ page }) => {
 });
 
 test('search works on top of the not-found page', async ({ page }) => {
-  await open(page, '/unit/XYZ');
+  await open(page, '/subsystem/XYZ');
   await page.click('.screen >> text=Search');
   await page.fill('.palette input', 'battery temp');
   await page.keyboard.press('Enter');

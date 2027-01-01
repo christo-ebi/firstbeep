@@ -29,7 +29,7 @@ impl Refusal {
 /// Seconds after which each stage is reached.
 const DUE: [(Stage, f64); 4] =
     [(Stage::Accepted, 0.25), (Stage::Started, 0.6), (Stage::Progress, 1.0), (Stage::Completed, 1.7)];
-/// A command that finds its unit switched off is forgotten after this time.
+/// A command that finds its subsystem switched off is forgotten after this time.
 const FORGET_AFTER: f64 = 10.0;
 /// Commands more overdue than this are not run. The computer was off.
 const LATE: f64 = 3.0;
@@ -94,7 +94,7 @@ impl Simulator {
     pub(super) fn carry_out(&mut self, now: f64) {
         self.release_due(now);
         for mut command in std::mem::take(&mut self.running) {
-            let is_open = if self.is_online(command.app.unit, now) {
+            let is_open = if self.is_online(command.app.subsystem, now) {
                 self.work_on(&mut command, now)
             } else {
                 now - command.received <= FORGET_AFTER
@@ -182,7 +182,7 @@ impl Simulator {
     fn release_due(&mut self, now: f64) {
         // Commands come due while the computer is off, too. They are not made
         // up for afterwards.
-        if !self.is_online(commands::ENABLE_SCHEDULE.app.unit, now) {
+        if !self.is_online(commands::ENABLE_SCHEDULE.app.subsystem, now) {
             return;
         }
         let (due, waiting) = std::mem::take(&mut self.schedule).into_iter().partition(|s| s.release <= now);
@@ -296,7 +296,7 @@ impl Simulator {
             }
             commands::REBOOT => {
                 self.target[params::MODE] = 1.0;
-                self.switch_off(request.command.app.unit, now + REBOOT_SECONDS);
+                self.switch_off(request.command.app.subsystem, now + REBOOT_SECONDS);
                 "Restart requested".into()
             }
             commands::SET_TX => {
@@ -324,7 +324,7 @@ impl Simulator {
         Some(text)
     }
 
-    /// Everything that draws power shows on the bus of the power unit.
+    /// Everything that draws power shows on the bus of the power subsystem.
     fn load_bus(&mut self) {
         let heater = self.target[params::HEATER];
         let payload = self.target[params::PLD_RAIL];

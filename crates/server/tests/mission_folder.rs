@@ -46,7 +46,7 @@ fn what_the_bench_shows_has_a_file_of_its_own() {
     let (mut screen, welcome) = bench.join("", 0);
     assert!(welcome.bench.is_empty() && !file.exists());
 
-    change(&bench, "POST", "/bench", "EPS T\n").unwrap();
+    change(&bench, "POST", "/bench", "show \"EPS\" \"T\"\n").unwrap();
     let saved = read(&file);
     assert!(saved.ends_with("show \"EPS\" \"T\"\n"), "{saved}");
     assert_eq!(told(&mut screen, |m| matches!(m, ToScreen::Bench(_))), ToScreen::Bench(saved.clone()));
@@ -61,12 +61,12 @@ fn what_the_bench_shows_has_a_file_of_its_own() {
     }
 
     std::fs::write(&file, format!("{saved}// by hand\n")).unwrap();
-    assert!(change(&bench, "POST", "/bench", "EPS BUS_V\n").unwrap_err().contains("changed by hand"));
+    assert!(change(&bench, "POST", "/bench", "show \"EPS\" \"BUS_V\"\n").unwrap_err().contains("changed by hand"));
     assert!(read(&file).contains("by hand"));
     end(&mut bench.server);
     bench.start_server();
     bench.join("", 0);
-    assert!(change(&bench, "POST", "/bench", "XYZ \" } unit").is_err());
+    assert!(change(&bench, "POST", "/bench", "XYZ \" } subsystem").is_err());
     // Everything again: no file is needed for that.
     change(&bench, "POST", "/bench", "").unwrap();
     assert!(!file.exists());

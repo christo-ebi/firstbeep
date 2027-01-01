@@ -20,7 +20,7 @@ jobs:
       name: github-pages
       url: ${{ steps.show.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
       - uses: taiki-e/install-action@v2
         with:
@@ -28,10 +28,10 @@ jobs:
       - run: cargo test -p firstbeep-demo
       # Says in which folder of the address the page will be.
       - id: place
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - run: crates/demo/build.sh site "${{ steps.place.outputs.base_path }}"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: show
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

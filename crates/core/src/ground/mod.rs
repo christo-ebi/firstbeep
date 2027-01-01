@@ -27,7 +27,7 @@ use crate::bounded::Bounded;
 use crate::language::CommandRequest;
 use crate::limits;
 use crate::mission::messages::{self, app_of, failure_text, stage_label};
-use crate::mission::{App, Health, Operation, Param, Report, ScheduleOperation, Table, Unit, mission, packets};
+use crate::mission::{App, Health, Operation, Param, Report, ScheduleOperation, Subsystem, Table, mission, packets};
 use crate::run::{Raised, Run, RunLog, TestLine, TestLog};
 use crate::source::{Answer, Crossing, DataSource, Order, Received, note_bytes};
 use crate::traffic::TrafficMeter;
@@ -57,7 +57,7 @@ pub struct Event {
     /// The severity as whoever raised the event calls it.
     pub label: &'static str,
     pub text: String,
-    /// Raised on the ground, for example by a limit, and not sent by the unit.
+    /// Raised on the ground, for example by a limit, and not sent by the subsystem.
     pub from_ground: bool,
     /// Parameter that shows best what happened.
     pub param: Option<Param>,
@@ -68,8 +68,8 @@ pub struct Note {
     pub id: u32,
     pub t: f64,
     pub text: String,
-    /// Unit page it was written on, or none for the whole bench.
-    pub unit: Option<Unit>,
+    /// Subsystem page it was written on, or none for the whole bench.
+    pub subsystem: Option<Subsystem>,
     /// Who wrote it, if that is known.
     pub by: Option<String>,
 }
@@ -210,9 +210,9 @@ impl Ground {
                 self.packets.keep_neighbours(app);
             }
         }
-        for unit in self.links.newly_stopped(second, &self.report_periods) {
-            let text = format!("{} telemetry stopped", unit.name);
-            self.raise(second, unit.hero, Severity::High, text);
+        for subsystem in self.links.newly_stopped(second, &self.report_periods) {
+            let text = format!("{} telemetry stopped", subsystem.name);
+            self.raise(second, subsystem.hero, Severity::High, text);
         }
         for param in Param::all() {
             if self.history.latest(param).is_nan() {
@@ -252,8 +252,8 @@ impl Ground {
         let mut heard: Vec<App> = app.into_iter().chain(reports.iter().map(|(report, _)| report.app)).collect();
         heard.sort_unstable();
         heard.dedup();
-        for unit in heard.iter().filter_map(|app| self.links.hear(*app, t)).collect::<Vec<_>>() {
-            self.raise(t, unit.hero, Severity::Info, format!("{} telemetry is back", unit.name));
+        for subsystem in heard.iter().filter_map(|app| self.links.hear(*app, t)).collect::<Vec<_>>() {
+            self.raise(t, subsystem.hero, Severity::Info, format!("{} telemetry is back", subsystem.name));
         }
         self.traffic.count(t, app, &bytes, &reading);
         let missing = if is_damaged { None } else { self.packets.missing_before(&reading, app) };
@@ -388,7 +388,7 @@ impl Ground {
 
     /// Decides about scheduled commands that came due without any report.
     fn release_scheduled(&mut self, now: f64) {
-        let is_silent = mission().scheduler.is_some_and(|app| self.links.is_silent(app.unit));
+        let is_silent = mission().scheduler.is_some_and(|app| self.links.is_silent(app.subsystem));
         let before = self.schedule.waiting().count();
         let released = self.schedule.decide_overdue(now, is_silent);
         released.into_iter().for_each(|activity| self.log_release(activity));
@@ -613,22 +613,22 @@ impl Ground {
 
     fn observe_note(&mut self, received: &Received) {
         let text = String::from_utf8_lossy(&received.bytes);
-        let (unit, text) = text.split_once('\n').unwrap_or(("", &text));
+        let (subsystem, text) = text.split_once('\n').unwrap_or(("", &text));
         let by = self.next_by.take();
-        self.add_note(text.to_string(), Unit::by_key(unit), by, received.t);
+        self.add_note(text.to_string(), Subsystem::by_key(subsystem), by, received.t);
     }
 
-    pub fn note(&mut self, text: String, unit: Option<Unit>, now: f64) {
-        let order = Order::Note(note_bytes(unit.map(|unit| unit.key), &text));
+    pub fn note(&mut self, text: String, subsystem: Option<Subsystem>, now: f64) {
+        let order = Order::Note(note_bytes(subsystem.map(|subsystem| subsystem.key), &text));
         if !self.source.order(self.ids.peek(), order) {
-            self.add_note(text, unit, None, now);
+            self.add_note(text, subsystem, None, now);
         }
     }
 
-    fn add_note(&mut self, text: String, unit: Option<Unit>, by: Option<String>, t: f64) {
+    fn add_note(&mut self, text: String, subsystem: Option<Subsystem>, by: Option<String>, t: f64) {
         let id = self.ids.next();
         self.revisions.activity += 1;
-        self.notes.push(Note { id, t, text, unit, by });
+        self.notes.push(Note { id, t, text, subsystem, by });
     }
 
     /// Records an alert that the user asked for.
@@ -638,14 +638,14 @@ impl Ground {
 
     // ---- questions
 
-    /// Worst health on a unit. A unit that sends nothing is stale.
-    pub fn unit_health(&self, unit: Unit) -> Health {
+    /// Worst health on a subsystem. A subsystem that sends nothing is stale.
+    pub fn subsystem_health(&self, subsystem: Subsystem) -> Health {
         // A value that is only sent when it changes may never have been sent.
         let is_due = |p: &Param| self.history.usual_pause(*p).is_finite() || self.health.of(*p) != Health::Stale;
-        unit.params().filter(is_due).map(|p| self.health.of(p)).max().unwrap_or(Health::Stale)
+        subsystem.params().filter(is_due).map(|p| self.health.of(p)).max().unwrap_or(Health::Stale)
     }
 
-    /// How a parameter moved since the last commands to any unit.
+    /// How a parameter moved since the last commands to any subsystem.
     pub fn effect_on(&self, param: Param) -> Option<Effect> {
         effect::find(&self.history, &self.commands, param)
     }

@@ -17,7 +17,7 @@ mod planner;
 mod table;
 mod time;
 
-use firstbeep_core::mission::{Scope, Unit};
+use firstbeep_core::mission::{Scope, Subsystem};
 use firstbeep_core::proto::Direction;
 use firstbeep_core::traffic::{Group, MessageTraffic, Stream, TrafficView, Usage, Window, rate_text};
 use leptos::prelude::*;
@@ -128,7 +128,7 @@ fn FilterBar(filters: Filters) -> impl IntoView {
                 {directions.map(direction).into_iter().collect_view()}
             </div>
             <div class="seg" role="group" aria-label="Time">{Window::ALL.map(window).into_iter().collect_view()}</div>
-            <ScopePills chosen=filters.scope unit=None/>
+            <ScopePills chosen=filters.scope subsystem=None/>
         </div>
     }
 }
@@ -149,8 +149,8 @@ fn Totals(filters: Filters) -> impl IntoView {
         }
     };
     let peak_note = move || match filters.window.get() {
-        Window::OneMinute | Window::FiveMinutes | Window::FifteenMinutes => "in the busiest second, all units",
-        Window::OneHour | Window::OneDay => "in the busiest minute, all units",
+        Window::OneMinute | Window::FiveMinutes | Window::FifteenMinutes => "in the busiest second, all subsystems",
+        Window::OneHour | Window::OneDay => "in the busiest minute, all subsystems",
     };
     let packets = move || format!("{:.1} packets a second", totals.get().0.packet_rate());
     let size = move || format!("{:.0} bytes per packet", totals.get().0.packet_size());
@@ -168,7 +168,7 @@ fn Totals(filters: Filters) -> impl IntoView {
                 <Help id="help-traffic" title="What is counted">
                     <p>"Every packet sent and received, with all its bytes. Overhead is everything except values."</p>
                     <p>
-                        "Traffic between units on board does not cross this link, so it cannot be seen here. Frames \
+                        "Traffic between subsystems on board does not cross this link, so it cannot be seen here. Frames \
                         and coding of the radio link can be added under “Plan the downlink”."
                     </p>
                     <p>
@@ -193,6 +193,6 @@ fn Figure(label: &'static str, note: Signal<String>, children: Children) -> impl
 }
 
 /// Colour of a subsystem, the same everywhere on this page.
-fn unit_colour(unit: Unit) -> usize {
-    Unit::all().position(|u| u == unit).unwrap_or(0)
+fn subsystem_colour(subsystem: Subsystem) -> usize {
+    Subsystem::all().position(|u| u == subsystem).unwrap_or(0)
 }

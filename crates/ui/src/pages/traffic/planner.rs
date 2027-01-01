@@ -1,5 +1,5 @@
 use firstbeep_core::mission::messages::report_key;
-use firstbeep_core::mission::{Contents, Report, Unit, packets};
+use firstbeep_core::mission::{Contents, Report, Subsystem, packets};
 use firstbeep_core::traffic::{DownlinkPlan, PlanTotals, Route, rate_text, size_text};
 use leptos::prelude::*;
 
@@ -29,7 +29,8 @@ pub fn Planner() -> impl IntoView {
         changed.set(Some(new));
     });
     let file = move || browser::text_file(&plan.with(DownlinkPlan::to_csv));
-    let units = Unit::all().map(|unit| view! { <UnitReports unit=unit plan=plan on_edit=edit/> });
+    let subsystems =
+        Subsystem::all().map(|subsystem| view! { <SubsystemReports subsystem=subsystem plan=plan on_edit=edit/> });
     view! {
         <p class="muted">
             "Choose for each report whether it is sent live, stored on board or switched off, and how often it is \
@@ -61,7 +62,7 @@ pub fn Planner() -> impl IntoView {
                                     <th class="r">"Rate"</th>
                                 </tr>
                             </thead>
-                            {units.collect_view()}
+                            {subsystems.collect_view()}
                         </table>
                     </div>
                 </section>
@@ -78,16 +79,16 @@ enum Edit {
 }
 
 #[component]
-fn UnitReports(unit: Unit, plan: Memo<DownlinkPlan>, on_edit: Callback<Edit>) -> impl IntoView {
-    let reports = move || Report::all().filter(move |r| r.app.unit == unit);
+fn SubsystemReports(subsystem: Subsystem, plan: Memo<DownlinkPlan>, on_edit: Callback<Edit>) -> impl IntoView {
+    let reports = move || Report::all().filter(move |r| r.app.subsystem == subsystem);
     let sum = move || {
         let live = reports().filter(|r| plan.with(|p| p.get(*r).route) == Route::Downlink);
         plan.with(|p| live.map(|r| p.rate(r)).sum::<f64>())
     };
     view! {
         <tbody>
-            <tr class="plan-unit">
-                <th colspan="3">{unit.name}" "<small class="faint">{unit.origin.label()}</small></th>
+            <tr class="plan-subsystem">
+                <th colspan="3">{subsystem.name}" "<small class="faint">{subsystem.origin.label()}</small></th>
                 <th class="r num">{move || rate_text(sum())}</th>
             </tr>
             {reports().map(|report| view! { <ReportRow report=report plan=plan on_edit=on_edit/> }).collect_view()}

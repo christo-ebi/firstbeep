@@ -123,15 +123,15 @@ impl Command {
     }
 
     /// Several apps can offer the same command. The short name means the first
-    /// of them; the others are written `UNIT.APP.NAME`.
+    /// of them; the others are written `SUBSYSTEM.APP.NAME`.
     pub fn path(self) -> String {
-        let unit = self.app.unit;
-        let first = Command::all().find(|c| c.app.unit == unit && c.name == self.name);
-        if first.is_none_or(|c| c == self) { format!("{}.{}", unit.key, self.name) } else { self.full_path() }
+        let subsystem = self.app.subsystem;
+        let first = Command::all().find(|c| c.app.subsystem == subsystem && c.name == self.name);
+        if first.is_none_or(|c| c == self) { format!("{}.{}", subsystem.key, self.name) } else { self.full_path() }
     }
 
     pub fn full_path(self) -> String {
-        format!("{}.{}.{}", self.app.unit.key, self.app.key, self.name)
+        format!("{}.{}.{}", self.app.subsystem.key, self.app.key, self.name)
     }
 
     pub fn by_path(path: &str) -> Option<Command> {
@@ -141,8 +141,8 @@ impl Command {
 
     /// Text that searches look through.
     pub fn search_text(self) -> String {
-        let (app, unit) = (self.app, self.app.unit);
-        format!("{} {} {} {} {} 0x{:x}", self.path(), self.full_path(), self.title, unit.name, app.name, app.apid)
+        let (app, subsystem) = (self.app, self.app.subsystem);
+        format!("{} {} {} {} {} 0x{:x}", self.path(), self.full_path(), self.title, subsystem.name, app.name, app.apid)
     }
 
     pub fn manages_schedule(self) -> bool {
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn commands_are_well_formed() {
         for command in Command::all() {
-            assert_eq!(command.shows.app.unit, command.app.unit, "{command:?}");
+            assert_eq!(command.shows.app.subsystem, command.app.subsystem, "{command:?}");
             for arg in command.args {
                 assert!(arg.check(arg.default).is_ok(), "{command:?} {}", arg.name);
                 // Options that every command takes.

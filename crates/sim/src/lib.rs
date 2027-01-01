@@ -16,7 +16,7 @@ mod telemetry;
 
 use std::collections::HashMap;
 
-use firstbeep_core::mission::{App, Param, Report, Table, Unit, messages, packets};
+use firstbeep_core::mission::{App, Param, Report, Subsystem, Table, messages, packets};
 use firstbeep_core::proto::packet::next_count;
 use firstbeep_core::proto::{EncodeError, EventReport, Severity};
 use firstbeep_core::source::{Crossing, DataSource, Received};
@@ -46,8 +46,8 @@ pub struct Simulator {
     active: Vec<Active>,
     /// Effects that are still to come, and when.
     planned: Vec<(f64, Effect)>,
-    /// A unit sends and receives nothing before this time.
-    offline_until: Table<Unit, f64>,
+    /// A subsystem sends and receives nothing before this time.
+    offline_until: Table<Subsystem, f64>,
     /// Seconds between two reports.
     periods: Table<Report, u32>,
 
@@ -88,9 +88,9 @@ impl Simulator {
         self.clock
     }
 
-    /// Turns a unit off for a while.
-    fn switch_off(&mut self, unit: Unit, until: f64) {
-        self.offline_until[unit] = until;
+    /// Turns a subsystem off for a while.
+    fn switch_off(&mut self, subsystem: Subsystem, until: f64) {
+        self.offline_until[subsystem] = until;
     }
 
     /// Sends a packet with the next sequence count of its APID. The count is

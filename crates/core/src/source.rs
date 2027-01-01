@@ -43,9 +43,9 @@ pub struct Answer {
     pub result: Result<Vec<u8>, String>,
 }
 
-/// A note as bytes: the unit it was written for, if any, then the text.
-pub fn note_bytes(unit: Option<&str>, text: &str) -> Vec<u8> {
-    format!("{}\n{text}", unit.unwrap_or_default()).into_bytes()
+/// A note as bytes: the subsystem it was written for, if any, then the text.
+pub fn note_bytes(subsystem: Option<&str>, text: &str) -> Vec<u8> {
+    format!("{}\n{text}", subsystem.unwrap_or_default()).into_bytes()
 }
 
 /// A link to a spacecraft, real or simulated. It only exchanges bytes: what

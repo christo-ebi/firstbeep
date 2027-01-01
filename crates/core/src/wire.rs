@@ -247,7 +247,7 @@ impl RawPacket {
     }
 
     /// Telemetry can only be decoded. A wrong checksum may be sent on purpose,
-    /// to test how the unit handles it.
+    /// to test how the subsystem handles it.
     pub fn sendable(&self) -> bool {
         self.direction == Direction::Command && self.app.is_some()
     }

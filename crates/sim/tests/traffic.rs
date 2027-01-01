@@ -59,7 +59,7 @@ fn groups_add_up_to_the_same_total() {
     let bench = Bench::new();
     let view = TrafficView::new(&bench.ground.traffic, Window::OneHour, bench.now);
     let total = view.total(TM);
-    for group in [Group::Unit, Group::App, Group::Message] {
+    for group in [Group::Subsystem, Group::App, Group::Message] {
         let rows = view.rows(group, |m| m.stream.direction() == TM);
         let sum = rows.iter().map(|r| r.usage).fold(Usage::default(), Usage::plus);
         assert_eq!((sum.bytes, sum.packets, sum.overhead), (total.bytes, total.packets, total.overhead));

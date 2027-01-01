@@ -2,11 +2,12 @@
 // `firstbeep import-fprime`. Added by hand: the link, names, units of measurement,
 // limits, and period=1 for channels that always come.
 mission "Target" standard="fprime" {
+    about "NASA's F´ as it comes, with one component of our own that switches a simulated battery heater."
     fprime dispatcher=0x01000000 text-length-bytes=8
     link "udp" ip="127.0.0.1" tm-port=2245 tc-port=1245
 }
 
-unit "CdhCore" name="Command and data handling" origin="simulator" {
+subsystem "CdhCore" name="Command and data handling" origin="simulator" {
     firmware "F´ v4.4.2"
 
     app "cmdDisp" base=0x01000000 {
@@ -266,7 +267,7 @@ unit "CdhCore" name="Command and data handling" origin="simulator" {
     }
 }
 
-unit "ComCcsds" name="Communication" origin="simulator" {
+subsystem "ComCcsds" name="Communication" origin="simulator" {
     firmware "F´ v4.4.2"
 
     app "apidManager" base=0x02009000 {
@@ -357,7 +358,7 @@ unit "ComCcsds" name="Communication" origin="simulator" {
     }
 }
 
-unit "Target" name="Heater and computer" origin="simulator" hero="Temperature" {
+subsystem "Target" name="Heater and computer" origin="simulator" hero="Temperature" {
     firmware "F´ v4.4.2"
 
     app "heater" base=0x10003000 {

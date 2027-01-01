@@ -9,7 +9,7 @@ use crate::mission::messages::profile;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct EventKind {
     pub level: Severity,
-    /// A check made here, not an event that a unit sent.
+    /// A check made here, not an event that a subsystem sent.
     pub from_ground: bool,
 }
 
@@ -18,8 +18,8 @@ impl EventKind {
         EventKind { level: event.severity, from_ground: event.from_ground }
     }
 
-    /// Kinds of events that units send in the standard in use, most severe first.
-    pub fn from_units() -> Vec<EventKind> {
+    /// Kinds of events that subsystems send in the standard in use, most severe first.
+    pub fn from_subsystems() -> Vec<EventKind> {
         profile().severities().iter().map(|&level| EventKind { level, from_ground: false }).collect()
     }
 

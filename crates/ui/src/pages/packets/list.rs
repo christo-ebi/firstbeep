@@ -1,6 +1,6 @@
 use firstbeep_core::ground::{Packet, direction_label};
 use firstbeep_core::mission::messages::address;
-use firstbeep_core::mission::{App, Param, Unit, packets};
+use firstbeep_core::mission::{App, Param, Subsystem, packets};
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 
@@ -11,8 +11,8 @@ use crate::components::{Choice, ScopePills, TimeLink, icon};
 use crate::state::use_ctx;
 
 #[component]
-pub fn PacketPanel(#[prop(into)] unit: Signal<Option<Unit>>) -> impl IntoView {
-    let state = ListState::new(use_ctx(), unit);
+pub fn PacketPanel(#[prop(into)] subsystem: Signal<Option<Subsystem>>) -> impl IntoView {
+    let state = ListState::new(use_ctx(), subsystem);
     let shown = Memo::new(move |_| state.chosen.get().filter(|_| state.gap.with(Option::is_none)));
     let query = use_query_map();
     Effect::new(move |_| {
@@ -48,7 +48,7 @@ pub fn PacketPanel(#[prop(into)] unit: Signal<Option<Unit>>) -> impl IntoView {
         }),
     };
     view! {
-        <PacketFilters state=state unit=unit/>
+        <PacketFilters state=state subsystem=subsystem/>
         <Show when=move || state.is_gone.get()>
             <p class="damage-note gap">
                 {icon("alarm")}"That packet is no longer stored. These are the latest ones."
@@ -59,7 +59,7 @@ pub fn PacketPanel(#[prop(into)] unit: Signal<Option<Unit>>) -> impl IntoView {
 }
 
 #[component]
-fn PacketFilters(state: ListState, unit: Signal<Option<Unit>>) -> impl IntoView {
+fn PacketFilters(state: ListState, subsystem: Signal<Option<Subsystem>>) -> impl IntoView {
     let choice = move |(filter, label): (Filter, &'static str)| {
         let is_on = Signal::derive(move || state.filter.get() == filter);
         let choose = move || state.set_filter(filter);
@@ -86,7 +86,7 @@ fn PacketFilters(state: ListState, unit: Signal<Option<Unit>>) -> impl IntoView 
     let filters = Filter::ALL.map(|(filter, label)| {
         let is_offered = move || match filter {
             Filter::Damaged => can_check,
-            Filter::Known | Filter::Unknown => has_unknown.get() && unit.get().is_none(),
+            Filter::Known | Filter::Unknown => has_unknown.get() && subsystem.get().is_none(),
             _ => true,
         };
         view! { <Show when=is_offered>{choice((filter, label))}</Show> }
@@ -94,7 +94,7 @@ fn PacketFilters(state: ListState, unit: Signal<Option<Unit>>) -> impl IntoView 
     view! {
         <div class="filters">
             <div class="pills" role="group" aria-label="Packet type">{filters.into_iter().collect_view()}</div>
-            <ScopePills chosen=state.chosen_scope unit=unit/>
+            <ScopePills chosen=state.chosen_scope subsystem=subsystem/>
             <div class="list-buttons">
                 <button
                     type="button"

@@ -27,7 +27,7 @@ pub fn in_app(path: &str) -> String {
     without(folder(), path)
 }
 
-/// Where in the app the user is, such as `/unit/EPS`.
+/// Where in the app the user is, such as `/subsystem/EPS`.
 pub fn use_path() -> Memo<String> {
     let path = use_location().pathname;
     Memo::new(move |_| in_app(&path.get()))
@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn a_path_in_the_app_has_no_folder() {
         assert_eq!(without("", "/events"), "/events");
-        assert_eq!(without("/firstbeep", "/firstbeep/unit/EPS"), "/unit/EPS");
+        assert_eq!(without("/firstbeep", "/firstbeep/subsystem/EPS"), "/subsystem/EPS");
         assert_eq!(without("/firstbeep", "/firstbeep"), "/");
         assert_eq!(without("/firstbeep", "/firstbeep/"), "/");
         assert_eq!(without("/firstbeep", "/firstbeep/recordings/"), "/recordings");

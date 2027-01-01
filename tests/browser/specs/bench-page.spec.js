@@ -7,7 +7,14 @@ const { test, expect, open, expectNoSidewaysScroll, PHONE } = require('../suppor
 const tiles = (page) => page.locator('.map .tile');
 const group = (page, name) => page.locator('.map-group').filter({ has: page.locator('b', { hasText: name }) });
 const choice = (page, path) => page.locator(`[data-param="${path}"]`);
-const names = (page, unit) => group(page, unit).locator('.tile > span').allInnerTexts();
+const names = (page, subsystem) => group(page, subsystem).locator('.tile > span').allInnerTexts();
+
+test('says what the spacecraft is', async ({ page }) => {
+  await open(page, '/');
+  await expect(page.locator('.page-head .about')).toContainText('A small satellite that takes pictures');
+  await open(page, '/commands');
+  await expect(page.locator('.crumbs a')).toHaveAttribute('title', /A small satellite/);
+});
 
 test('parameters are chosen and moved, and stay so', async ({ page }) => {
   await open(page, '/');
@@ -16,7 +23,7 @@ test('parameters are chosen and moved, and stay so', async ({ page }) => {
   await page.getByRole('button', { name: 'Hide everything' }).click();
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
   for (const path of ['EPS.BUS_V', 'EPS.BUS_I', 'EPS.HEATER', 'OBC.MODE']) await choice(page, path).click();
-  await expect(page.locator('.bench-editor footer')).toContainText(`4 of ${all} shown`);
+  await expect(page.locator('.bench-editor footer')).toContainText(`4 of ${all} parameters shown`);
   await choice(page, 'EPS.HEATER').dragTo(choice(page, 'EPS.BUS_V'));
   await choice(page, 'EPS.BUS_I').press('Shift+ArrowLeft');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -30,13 +37,46 @@ test('parameters are chosen and moved, and stay so', async ({ page }) => {
   await page.click('.chip.sim');
   await page.click('.sim-pop summary >> text=Trouble on board');
   await page.click('.sim-pop >> text=Computer board overheats');
-  await page.click('.sidebar a[href="/"]'); // the scenario has opened its unit
+  await page.click('.sidebar a[href="/"]'); // the scenario has opened its subsystem
   await expect(group(page, 'Thermal').locator('.tile')).toContainText(['Computer board'], { timeout: 40000 });
 
   await page.getByRole('button', { name: 'Customize' }).click();
   await page.getByRole('button', { name: 'Show everything' }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.page-head')).toContainText(`Showing 4 of ${all}`);
+});
+
+test('cards of subsystems are chosen, moved and given another value, and stay so', async ({ page }) => {
+  const cards = page.locator('.subsystem-card');
+  const card = (key) => page.locator(`[data-card="${key}"]`);
+  await open(page, '/');
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first()).toContainText('Battery temperature');
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await card('PLD').getByRole('checkbox').click();
+  await card('EPS').locator('select').selectOption({ label: 'Bus voltage' });
+  await card('COM').dragTo(card('EPS'), { sourcePosition: { x: 5, y: 5 }, targetPosition: { x: 5, y: 5 } });
+  await card('THM').getByRole('checkbox').press('Shift+ArrowLeft');
+  await expect(card('THM').getByRole('checkbox')).toBeFocused();
+  await page.getByRole('button', { name: 'Save' }).click();
+  const names = ['Communications', 'Electrical Power', 'On-board Computer', 'Thermal', 'Attitude Control'];
+  await expect(cards.locator('.row > b')).toHaveText(names);
+  await expect(cards.nth(1)).toContainText('Bus voltage');
+  await open(page, '/');
+  await expect(cards.locator('.row > b')).toHaveText(names);
+  // The tiles are chosen apart from the cards.
+  await expect(page.locator('.page-head')).toContainText('Every parameter on the bench');
+
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByRole('button', { name: 'Hide all cards' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(tiles(page).first()).toBeVisible();
+  await expect(cards).toHaveCount(0);
+  await expect(page.locator('.main-col h2')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByRole('button', { name: 'Reset cards' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(cards).toHaveCount(6);
 });
 
 test('the choice can be made on a phone', async ({ browser }) => {

@@ -34,7 +34,7 @@ fn act(screen: &mut Screen, action: &Action) {
 }
 
 fn queue(text: &str) -> Action {
-    Action::StartQueue { text: text.into(), unit: String::new() }
+    Action::StartQueue { text: text.into(), subsystem: String::new() }
 }
 
 fn sheet(text: &str) -> Action {

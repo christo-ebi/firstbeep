@@ -10,7 +10,7 @@ mod common;
 
 use common::{Bench, START};
 use firstbeep_core::ground::{Outcome, Packet, direction_label};
-use firstbeep_core::mission::demo::{params, units};
+use firstbeep_core::mission::demo::{params, subsystems};
 use firstbeep_core::mission::messages::report_of;
 use firstbeep_core::mission::{App, Health, Param, packets};
 use firstbeep_core::proto::checksum::find_damage;
@@ -34,7 +34,7 @@ fn the_history_tells_a_consistent_story() {
     assert!(ground.events.iter().any(|e| e.text == "Communications telemetry stopped"));
     assert!(ground.events.iter().any(|e| e.text == "Communications telemetry is back"));
     assert!(ground.events.iter().any(|e| e.text == "Battery heater switched on" && !e.from_ground));
-    assert_eq!(ground.unit_health(units::PLD), Health::Stale);
+    assert_eq!(ground.subsystem_health(subsystems::PLD), Health::Stale);
     // One of them was released on board and never crossed the link.
     assert_eq!(ground.packets.iter().filter(|p| p.is_command()).count(), 13);
     assert_eq!(ground.schedule.waiting().count(), 1);
@@ -47,7 +47,7 @@ fn every_standard_shows_the_same_spacecraft() {
     for standard in Standard::ALL {
         let bench = Bench::with(standard);
         let ground = &bench.ground;
-        for param in Param::all().filter(|p| p.app.unit != units::PLD) {
+        for param in Param::all().filter(|p| p.app.subsystem != subsystems::PLD) {
             assert!(!bench.latest(param).is_nan(), "{standard:?} {param:?}");
         }
         assert!(ground.packets.iter().all(|p| p.app.is_some()), "{standard:?}: every packet has an app");
@@ -56,7 +56,7 @@ fn every_standard_shows_the_same_spacecraft() {
         assert_eq!(puzzling, None, "{standard:?}: the fields agree with the app");
         let text = "Battery heater switched on";
         let event = ground.events.iter().find(|e| e.text == text).unwrap();
-        assert_eq!(event.app.map(|a| a.unit), Some(units::EPS));
+        assert_eq!(event.app.map(|a| a.subsystem), Some(subsystems::EPS));
         let refused = ground.commands.iter().find(|c| c.outcome == Outcome::Failed).unwrap();
         assert_eq!(refused.path(), "ADC.SET_WHEEL_SPEED", "{standard:?}");
         assert!(ground.events.iter().any(|e| e.severity == Severity::High), "{standard:?}");
@@ -134,16 +134,16 @@ fn every_fault_raises_an_alarm_and_recovers() {
 }
 
 #[test]
-fn a_frozen_sensor_and_a_silent_unit_can_be_told_apart() {
+fn a_frozen_sensor_and_a_silent_subsystem_can_be_told_apart() {
     let mut bench = Bench::new();
     bench.play(Effect::Freeze { param: params::BUS_V, seconds: 20.0 });
-    bench.play(Effect::Silence { unit: units::THM, seconds: 20.0 });
+    bench.play(Effect::Silence { subsystem: subsystems::THM, seconds: 20.0 });
     bench.run(15);
     let values: Vec<f32> = bench.ground.history.since(params::BUS_V, START + 5.0).to_vec();
     assert!(values.len() > 5 && values.windows(2).all(|pair| pair[0] == pair[1]), "{values:?}");
-    assert_eq!(bench.ground.unit_health(units::THM), Health::Stale);
+    assert_eq!(bench.ground.subsystem_health(subsystems::THM), Health::Stale);
     bench.run(30);
-    assert_eq!(bench.ground.unit_health(units::THM), Health::Nominal);
+    assert_eq!(bench.ground.subsystem_health(subsystems::THM), Health::Nominal);
 }
 
 #[test]

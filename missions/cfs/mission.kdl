@@ -4,13 +4,14 @@
 // memory, so values are little endian, and `skip` stands for unused bytes.
 
 mission "cFS sample" standard="cfs" byte-order="little" {
+    about "NASA's cFS as it comes, with its lab and sample apps. There is no spacecraft around it."
     link "udp" ip="127.0.0.1" tm-port=2234 tc-port=1234 {
         // TO_LAB sends nothing until it is told where to: function 6, "127.0.0.1".
         on-start raw="18 80 C0 00 00 11 06 9B 31 32 37 2E 30 2E 30 2E 31 00 00 00 00 00 00 00"
     }
 }
 
-unit "CFE" name="cFE services" origin="simulator" hero="SYSLOG_USED" {
+subsystem "CFE" name="cFE services" origin="simulator" hero="SYSLOG_USED" {
     link "UDP, TO_LAB and CI_LAB"
     model "PC, Linux"
     firmware "cFS 7.0.1"
@@ -68,7 +69,7 @@ unit "CFE" name="cFE services" origin="simulator" hero="SYSLOG_USED" {
     }
 }
 
-unit "LAB" name="Lab and sample apps" origin="simulator" hero="PACKETS_IN" {
+subsystem "LAB" name="Lab and sample apps" origin="simulator" hero="PACKETS_IN" {
     link "UDP, TO_LAB and CI_LAB"
     model "PC, Linux"
     firmware "cFS 7.0.1"

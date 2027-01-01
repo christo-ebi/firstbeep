@@ -1,6 +1,6 @@
 //! The way between the spacecraft and the ground is bad.
 
-use firstbeep_core::mission::demo::{params, units};
+use firstbeep_core::mission::demo::{params, subsystems};
 use firstbeep_sim::Effect;
 
 use super::{Scenario, Step, drift, look};
@@ -12,7 +12,7 @@ pub const ALL: &[Scenario] = &[
         about: "Every fifth packet has wrong bits. Their checksums give them away.",
         look: &[
             look("/packets", "Damaged packets are marked. Open one: FirstBeep even says which bits are wrong"),
-            look("/unit/EPS?p=BUS_V", "Wrong values are never drawn. Marks at the foot show where they were"),
+            look("/subsystem/EPS?p=BUS_V", "Wrong values are never drawn. Marks at the foot show where they were"),
         ],
         steps: &[(0.0, Step::Play(Effect::BadLink { lost: 0.0, damaged: 0.2, seconds: 40.0 }))],
         seconds: 50.0,
@@ -33,7 +33,7 @@ pub const ALL: &[Scenario] = &[
         title: "Signal fades",
         about: "The signal gets too weak, and packets begin to suffer.",
         look: &[
-            look("/unit/COM?p=RSSI", "The signal falls below its limit"),
+            look("/subsystem/COM?p=RSSI", "The signal falls below its limit"),
             look("/packets", "Damage and losses begin a little later. One thing leads to another"),
         ],
         steps: &[
@@ -45,17 +45,17 @@ pub const ALL: &[Scenario] = &[
     Scenario {
         id: "silence",
         title: "Everything goes silent",
-        about: "For 25 seconds nothing arrives from any unit, as behind the Earth.",
+        about: "For 25 seconds nothing arrives from any subsystem, as behind the Earth.",
         look: &[
-            look("/", "All units turn grey. Old values are never shown as if they were new"),
+            look("/", "All subsystems turn grey. Old values are never shown as if they were new"),
             look("/commands", "Send a command now, and see what becomes of it"),
         ],
         steps: &[
-            (1.0, Step::Play(Effect::Silence { unit: units::EPS, seconds: 25.0 })),
-            (1.0, Step::Play(Effect::Silence { unit: units::OBC, seconds: 25.0 })),
-            (1.0, Step::Play(Effect::Silence { unit: units::COM, seconds: 25.0 })),
-            (1.0, Step::Play(Effect::Silence { unit: units::ADC, seconds: 25.0 })),
-            (1.0, Step::Play(Effect::Silence { unit: units::THM, seconds: 25.0 })),
+            (1.0, Step::Play(Effect::Silence { subsystem: subsystems::EPS, seconds: 25.0 })),
+            (1.0, Step::Play(Effect::Silence { subsystem: subsystems::OBC, seconds: 25.0 })),
+            (1.0, Step::Play(Effect::Silence { subsystem: subsystems::COM, seconds: 25.0 })),
+            (1.0, Step::Play(Effect::Silence { subsystem: subsystems::ADC, seconds: 25.0 })),
+            (1.0, Step::Play(Effect::Silence { subsystem: subsystems::THM, seconds: 25.0 })),
         ],
         seconds: 40.0,
     },

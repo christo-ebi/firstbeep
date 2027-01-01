@@ -16,7 +16,7 @@ async function play(page, group, title) {
 test('says on every page that the data is simulated', async ({ page }) => {
   for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await page.setViewportSize(size);
-    for (const address of ['/', '/commands', '/recordings', '/interfaces', '/unit/EPS']) {
+    for (const address of ['/', '/commands', '/recordings', '/interfaces', '/subsystem/EPS']) {
       await open(page, address);
       await expect(chip(page)).toBeInViewport({ ratio: 1 });
       await expectNoSidewaysScroll(page);
@@ -42,7 +42,7 @@ test('a scenario plays, says where to look, and can be stopped', async ({ page }
   await play(page, 'Trouble on board', 'Bus voltage drops');
   await expect(page.locator('.side-col')).toContainText('Bus voltage', { timeout: 15000 });
   await line(page).getByRole('link', { name: 'The line crosses' }).click();
-  await expect(page).toHaveURL(/\/unit\/EPS\?p=BUS_V/);
+  await expect(page).toHaveURL(/\/subsystem\/EPS\?p=BUS_V/);
   await line(page).getByRole('button', { name: 'Stop' }).click();
   await expect(line(page)).toContainText('Scenario is over');
   await line(page).getByRole('button', { name: 'Close' }).click();

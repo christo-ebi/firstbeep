@@ -150,18 +150,18 @@ fn Company(packet: Packet) -> impl IntoView {
     let count = others.len();
     if count == 0 {
         let text = format!(
-            "No other telemetry packet was damaged within {TOGETHER} s, on any unit. That points to a one-off error."
+            "No other telemetry packet was damaged within {TOGETHER} s, on any subsystem. That points to a one-off error."
         );
         return view! { <p>{text}</p> };
     }
     let mut names: Vec<String> = others.iter().map(|app| app.map_or("an unknown app".into(), App::label)).collect();
     names.sort_unstable();
     names.dedup();
-    let unit = packet.app.map(|app| app.unit);
-    let hint = if others.iter().all(|app| app.map(|app| app.unit) == unit) {
-        "All from this unit, so check its link first."
+    let subsystem = packet.app.map(|app| app.subsystem);
+    let hint = if others.iter().all(|app| app.map(|app| app.subsystem) == subsystem) {
+        "All from this subsystem, so check its link first."
     } else {
-        "More than one unit is affected, so check what they share."
+        "More than one subsystem is affected, so check what they share."
     };
     let were = if count == 1 { "other packet was" } else { "other packets were" };
     view! { <p>{format!("{count} {were} damaged within {TOGETHER} s, from {}. {hint}", names.join(", "))}</p> }

@@ -9,9 +9,9 @@ use crate::state::use_ctx;
 pub fn EventsPage() -> impl IntoView {
     view! {
         <div class="page">
-            <PageHead title="Events" text="Reports from the units, and limit checks made on the ground."/>
+            <PageHead title="Events" text="Reports from the subsystems, and limit checks made on the ground."/>
             <AlertCard/>
-            <EventPanel unit=None/>
+            <EventPanel subsystem=None/>
         </div>
     }
 }

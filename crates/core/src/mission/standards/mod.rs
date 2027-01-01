@@ -116,7 +116,7 @@ pub trait Profile: Sync {
     fn event_id(&self, param: Param, severity: Severity) -> u32;
     fn events_help(&self) -> &'static [Explained];
 
-    /// What a level is called in events that units send.
+    /// What a level is called in events that subsystems send.
     fn level_name(&self, level: Severity) -> &'static str {
         level.label()
     }

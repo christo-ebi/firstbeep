@@ -21,7 +21,7 @@ pub struct Effect {
     pub also: Vec<u16>,
 }
 
-/// Looks at the latest commands to *any* unit. One unit often affects another,
+/// Looks at the latest commands to *any* subsystem. One subsystem often affects another,
 /// such as a transmitter that loads the power bus.
 pub(super) fn find(history: &History, commands: &CommandLog, param: Param) -> Option<Effect> {
     let newest = commands.iter().rev().find(|c| c.left_the_ground())?;

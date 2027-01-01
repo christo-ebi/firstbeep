@@ -15,7 +15,7 @@ pub fn NotFound() -> impl IntoView {
                 <h1>"Page not found"</h1>
                 <p>
                     "Nothing answers at "<code>{move || path.get()}</code>
-                    ". The address may be mistyped, or the unit is not on this bench."
+                    ". The address may be mistyped, or the subsystem is not on this bench."
                 </p>
                 <div class="screen-buttons">
                     <a href=in_folder("/") class="btn solid">"Go to the bench"</a>

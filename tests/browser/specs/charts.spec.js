@@ -11,7 +11,7 @@ async function shownSpan(page) {
 }
 
 test('zooms by dragging, wheel and buttons, and returns to live', async ({ page }) => {
-  await open(page, '/unit/COM');
+  await open(page, '/subsystem/COM');
   const box = await chartBox(page);
   const y = box.y + 180;
   await page.mouse.move(box.x + 200, y);
@@ -35,15 +35,15 @@ test('zooms by dragging, wheel and buttons, and returns to live', async ({ page 
 });
 
 test('can be read with the keyboard', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await chartBox(page);
   await page.focus('.plot canvas');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.tip')).toBeVisible();
 });
 
-test('compares parameters of several units, stacked and overlaid', async ({ page }) => {
-  await open(page, '/unit/EPS');
+test('compares parameters of several subsystems, stacked and overlaid', async ({ page }) => {
+  await open(page, '/subsystem/EPS');
   await page.click('button:has-text("Compare"):not(.nav)');
   await page.click('.pick:has-text("Core temperature")');
   await page.click('.pick:has-text("Amplifier")');
@@ -71,13 +71,13 @@ test('jumps to a time that is typed, and the address keeps it', async ({ page })
 test('the time of an event opens the chart at that moment', async ({ page }) => {
   await open(page, '/events');
   await page.locator('.event:has-text("outside its warning") .time-link').first().click();
-  await expect(page).toHaveURL(/\/unit\/\w+\?p=\w+&t=\d+/);
+  await expect(page).toHaveURL(/\/subsystem\/\w+\?p=\w+&t=\d+/);
   await page.click('[aria-label="Back"]');
   await expect(page).toHaveURL(/\/events$/);
 });
 
 test('event marks can be chosen and the choice is kept', async ({ page }) => {
-  await open(page, '/unit/EPS?p=BUS_V');
+  await open(page, '/subsystem/EPS?p=BUS_V');
   const menu = page.locator('button[popovertarget=marks-menu]');
   await menu.click();
   await page.click('.marks-pop >> text=None');
@@ -88,12 +88,12 @@ test('event marks can be chosen and the choice is kept', async ({ page }) => {
   await expect(menu).toContainText('off');
 });
 
-test('events of units and ground checks are marked apart', async ({ page }) => {
-  await open(page, '/unit/EPS?p=BUS_V');
+test('events of subsystems and ground checks are marked apart', async ({ page }) => {
+  await open(page, '/subsystem/EPS?p=BUS_V');
   const menu = page.locator('button[popovertarget=marks-menu]');
   const legend = page.locator('.bars-legend');
   await menu.click();
-  await expect(page.locator('.marks-pop [aria-label="From units"] .pick')).toHaveText([/^High/, /^Medium/, /^Low/, /^Info/]);
+  await expect(page.locator('.marks-pop [aria-label="On board"] .pick')).toHaveText([/^High/, /^Medium/, /^Low/, /^Info/]);
   const checks = page.locator('.marks-pop [aria-label="Ground checks"] .pick');
   await expect(checks).toHaveText([/^Alarm/, /^Warning/, /^Recovered/]);
   const symbols = await page.locator('.marks-pop .sev').evaluateAll((all) => all.map((e) => e.innerHTML));
@@ -108,7 +108,7 @@ test('events of units and ground checks are marked apart', async ({ page }) => {
 });
 
 test('a note shows on the chart where it was written', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await page.click('.ranges button');
   await command(page, 'note swapped harness');
   await page.waitForTimeout(6000); // lets the note move away from the edge

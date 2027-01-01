@@ -1,17 +1,17 @@
 use firstbeep_core::format;
-use firstbeep_core::mission::{App, Unit, packets};
+use firstbeep_core::mission::{App, Subsystem, packets};
 use firstbeep_core::traffic::{MessageTraffic, Stream, TrafficView, rate_text};
 use leptos::prelude::*;
 
 use super::time::{Drag, TimeButtons};
-use super::{Filters, unit_colour};
+use super::{Filters, subsystem_colour};
 use crate::state::{Topic, use_ctx};
 
-/// What one colour of the chart stands for. Follows the filter: all units, then
-/// the apps of one unit, then the messages of one app.
+/// What one colour of the chart stands for. Follows the filter: all subsystems, then
+/// the apps of one subsystem, then the messages of one app.
 #[derive(Clone, Copy, PartialEq)]
 enum Layer {
-    Unit(Unit),
+    Subsystem(Subsystem),
     App(App),
     Message(Stream),
     /// Apps that the mission file does not have.
@@ -23,7 +23,7 @@ enum Layer {
 impl Layer {
     fn name(self) -> String {
         match self {
-            Layer::Unit(unit) => unit.name.into(),
+            Layer::Subsystem(subsystem) => subsystem.name.into(),
             Layer::App(app) => app.name.into(),
             Layer::Message(Stream::Message(key)) => packets().label(&key),
             Layer::Foreign => "Not in mission file".into(),
@@ -75,11 +75,11 @@ impl Stack {
 
 fn layer_of(message: &MessageTraffic, filters: Filters) -> Layer {
     let scope = filters.scope.get();
-    let shows_messages = scope.app.is_some() || scope.unit.is_some_and(|unit| !unit.has_several_apps());
+    let shows_messages = scope.app.is_some() || scope.subsystem.is_some_and(|subsystem| !subsystem.has_several_apps());
     match message.app {
         Some(_) if shows_messages => Layer::Message(message.stream),
-        Some(app) if scope.unit.is_some() => Layer::App(app),
-        Some(app) => Layer::Unit(app.unit),
+        Some(app) if scope.subsystem.is_some() => Layer::App(app),
+        Some(app) => Layer::Subsystem(app.subsystem),
         None if matches!(message.stream, Stream::Foreign(..)) => Layer::Foreign,
         None => Layer::Rest,
     }
@@ -96,10 +96,10 @@ fn stack(view: &TrafficView, filters: Filters, messages: &[&MessageTraffic]) -> 
             None => layers.push((layer, rates.collect())),
         }
     }
-    // A colour belongs to a unit, app or message, and does not depend on how
+    // A colour belongs to a subsystem, app or message, and does not depend on how
     // busy it is.
     let order = |layer: &Layer| match layer {
-        Layer::Unit(unit) => (0, unit_colour(*unit), None),
+        Layer::Subsystem(subsystem) => (0, subsystem_colour(*subsystem), None),
         Layer::App(app) => (0, App::all().position(|a| a == *app).unwrap_or(0), None),
         Layer::Message(stream) => (0, 0, Some(*stream)),
         Layer::Foreign => (1, 0, None),
@@ -109,7 +109,7 @@ fn stack(view: &TrafficView, filters: Filters, messages: &[&MessageTraffic]) -> 
     let mut series: Vec<Series> = vec![];
     for (place, (layer, rates)) in layers.into_iter().enumerate() {
         let colour = match layer {
-            Layer::Unit(unit) => Some(unit_colour(unit)),
+            Layer::Subsystem(subsystem) => Some(subsystem_colour(subsystem)),
             Layer::Foreign | Layer::Rest => None,
             _ => Some(place),
         };
@@ -141,7 +141,7 @@ pub fn TrafficChart(filters: Filters) -> impl IntoView {
         let messages: Vec<&MessageTraffic> = ground.traffic.messages().filter(|m| keep(m)).collect();
         stack(&view, filters, &messages)
     });
-    // To any unit: they often explain a change.
+    // To any subsystem: they often explain a change.
     let commands = ctx.memo(Topic::Activity, |ground| {
         ground.commands.iter().filter(|c| c.left_the_ground()).map(|c| (c.t, c.text.clone())).collect::<Vec<_>>()
     });

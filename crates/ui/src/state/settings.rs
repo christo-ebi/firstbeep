@@ -37,11 +37,11 @@ const NARROW: f64 = 47.5;
 pub struct Marks(u16);
 
 impl Marks {
-    /// Severities of units' events use the first four bits.
-    const UNITS: u16 = 0b1111;
+    /// Severities of subsystems' events use the first four bits.
+    const SUBSYSTEMS: u16 = 0b1111;
     pub const COMMANDS: Marks = Marks(1 << 4);
-    /// Events of every unit, not only of those on the chart.
-    pub const EVERY_UNIT: Marks = Marks(1 << 5);
+    /// Events of every subsystem, not only of those on the chart.
+    pub const EVERY_SUBSYSTEM: Marks = Marks(1 << 5);
     /// The ground's checks follow, in the same order of severity.
     const GROUND_AT: u16 = 6;
 
@@ -59,7 +59,7 @@ impl Marks {
     /// were shown together with the events, and still are.
     fn from_shared(bits: u16) -> Marks {
         // The ground makes no checks of low severity.
-        let checks = bits & Marks::UNITS & !(1 << Severity::Low as u16);
+        let checks = bits & Marks::SUBSYSTEMS & !(1 << Severity::Low as u16);
         Marks(bits | checks << Marks::GROUND_AT)
     }
 
@@ -81,11 +81,11 @@ impl Marks {
     }
 
     pub fn hide_events(&mut self) {
-        self.0 &= !(Marks::UNITS | Marks::UNITS << Marks::GROUND_AT);
+        self.0 &= !(Marks::SUBSYSTEMS | Marks::SUBSYSTEMS << Marks::GROUND_AT);
     }
 
     pub fn shows_events(self) -> bool {
-        self.0 & (Marks::UNITS | Marks::UNITS << Marks::GROUND_AT) != 0
+        self.0 & (Marks::SUBSYSTEMS | Marks::SUBSYSTEMS << Marks::GROUND_AT) != 0
     }
 }
 
@@ -214,13 +214,13 @@ mod tests {
             assert!(marks.shows(Marks::of(EventKind { level: Severity::High, from_ground })));
             assert!(!marks.shows(Marks::of(EventKind { level: Severity::Medium, from_ground })));
         }
-        assert!(marks.shows(Marks::COMMANDS) && !marks.shows(Marks::EVERY_UNIT));
+        assert!(marks.shows(Marks::COMMANDS) && !marks.shows(Marks::EVERY_SUBSYSTEM));
     }
 
     #[test]
     fn every_mark_has_a_bit_of_its_own() {
-        let kinds = EventKind::from_units().into_iter().chain(EventKind::ground_checks());
-        let marks: Vec<Marks> = kinds.map(Marks::of).chain([Marks::COMMANDS, Marks::EVERY_UNIT]).collect();
+        let kinds = EventKind::from_subsystems().into_iter().chain(EventKind::ground_checks());
+        let marks: Vec<Marks> = kinds.map(Marks::of).chain([Marks::COMMANDS, Marks::EVERY_SUBSYSTEM]).collect();
         let sum = marks.iter().fold(0, |sum, mark| sum | mark.0);
         assert_eq!(sum.count_ones() as usize, marks.len());
     }

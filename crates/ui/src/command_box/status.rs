@@ -35,7 +35,7 @@ pub fn Status(state: BoxState) -> impl IntoView {
             }
             Ok(Entry::Queue(steps)) => note(format!("{} steps. Stops at the first one that fails.", steps.len())),
             Ok(Entry::Note(_)) => {
-                let place = state.unit.get().map_or("every chart", |unit| unit.name);
+                let place = state.subsystem.get().map_or("every chart", |subsystem| subsystem.name);
                 note(format!("Adds this note at {} UTC, on {place}", format::clock(ctx.now.get())))
             }
             Ok(Entry::Alert(condition)) => alert(ctx, condition),

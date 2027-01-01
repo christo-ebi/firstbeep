@@ -1,4 +1,4 @@
-use crate::mission::{Param, Unit};
+use crate::mission::{Param, Subsystem};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Comparison {
@@ -48,8 +48,8 @@ impl Condition {
     }
 
     /// Reads `BUS_V < 27` from its three words.
-    pub(super) fn read(words: &[String], unit: Option<Unit>) -> Result<Condition, String> {
-        let param = find_param(words.first().ok_or("Name a parameter, such as BUS_V")?, unit)?;
+    pub(super) fn read(words: &[String], subsystem: Option<Subsystem>) -> Result<Condition, String> {
+        let param = find_param(words.first().ok_or("Name a parameter, such as BUS_V")?, subsystem)?;
         let comparison = match words.get(1).map(String::as_str) {
             Some(">") => Comparison::Above,
             Some("<") => Comparison::Below,
@@ -80,20 +80,20 @@ pub(super) fn condition_words(text: &str) -> Vec<String> {
     spaced.split_whitespace().map(str::to_string).collect()
 }
 
-/// Finds a parameter by `UNIT.ID`, `UNIT.APP.ID`, or its ID alone. The last is
-/// looked for on `unit` first and must otherwise be unique.
-pub fn find_param(name: &str, unit: Option<Unit>) -> Result<Param, String> {
+/// Finds a parameter by `SUBSYSTEM.ID`, `SUBSYSTEM.APP.ID`, or its ID alone. The last is
+/// looked for on `subsystem` first and must otherwise be unique.
+pub fn find_param(name: &str, subsystem: Option<Subsystem>) -> Result<Param, String> {
     let unknown = || format!("No parameter called {name}");
     if name.contains('.') {
         return Param::by_path(name).ok_or_else(unknown);
     }
     let found: Vec<Param> = Param::all().filter(|p| p.id.eq_ignore_ascii_case(name)).collect();
-    if let Some(param) = found.iter().find(|p| Some(p.app.unit) == unit) {
+    if let Some(param) = found.iter().find(|p| Some(p.app.subsystem) == subsystem) {
         return Ok(*param);
     }
     match found.as_slice() {
         [param] => Ok(*param),
         [] => Err(unknown()),
-        _ => Err(format!("{name} exists on several units. Write it as UNIT.{name}")),
+        _ => Err(format!("{name} exists on several subsystems. Write it as SUBSYSTEM.{name}")),
     }
 }

@@ -1,5 +1,5 @@
 use firstbeep_core::format;
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use leptos::html::Div;
 use leptos::prelude::*;
 
@@ -12,7 +12,7 @@ const EVENTS_SHOWN: usize = 12;
 /// Button and panel to go to a moment.
 #[component]
 pub fn GoToTime(
-    #[prop(into)] units: Signal<Vec<Unit>>,
+    #[prop(into)] subsystems: Signal<Vec<Subsystem>>,
     on_go: Callback<f64>,
     /// Looks like a link instead of a button.
     is_link: bool,
@@ -38,10 +38,13 @@ pub fn GoToTime(
         }
     };
     let events = ctx.memo(Topic::Activity, move |ground| {
-        let units = units.get();
+        let subsystems = subsystems.get();
         let start = ground.history.first_t();
-        let ours =
-            ground.events.iter().rev().filter(|e| e.app.is_some_and(|a| units.contains(&a.unit)) && e.t >= start);
+        let ours = ground
+            .events
+            .iter()
+            .rev()
+            .filter(|e| e.app.is_some_and(|a| subsystems.contains(&a.subsystem)) && e.t >= start);
         ours.take(EVENTS_SHOWN).cloned().collect::<Vec<_>>()
     });
     let is_wrong = move || mistake.with(Option::is_some);
@@ -56,7 +59,7 @@ pub fn GoToTime(
                 <button type="button" class="moment" on:click=move |_| go(e.t)>
                     <time class="num">{format::clock(e.t)}</time>
                     <span class="grow">{e.text}</span>
-                    <small class="mono faint">{e.app.map(|a| a.unit.key)}</small>
+                    <small class="mono faint">{e.app.map(|a| a.subsystem.key)}</small>
                 </button>
             }
         };
@@ -96,7 +99,7 @@ pub fn GoToTime(
                 </label>
             </form>
             <Show when=move || events.with(|e| !e.is_empty())>
-                <p class="nav-label">"Recent events on these units"</p>
+                <p class="nav-label">"Recent events on these subsystems"</p>
                 <div class="scroll">{rows}</div>
             </Show>
         </div>

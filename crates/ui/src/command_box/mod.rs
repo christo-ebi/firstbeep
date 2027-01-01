@@ -1,5 +1,5 @@
-//! The command box at the foot of every page. On the page of a unit, it is
-//! about that unit.
+//! The command box at the foot of every page. On the page of a subsystem, it is
+//! about that subsystem.
 //!
 //! - this file: the input field, its keys and the send button
 //! - `suggestions`: the list above it, and moving through it
@@ -17,7 +17,7 @@ mod status;
 mod suggestions;
 
 use firstbeep_core::language::{Action, Completion, Entry, complete, read_entry};
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use leptos::ev::KeyboardEvent;
 use leptos::html::Input;
 use leptos::prelude::*;
@@ -25,7 +25,7 @@ use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
 
 use crate::browser;
-use crate::components::{SendButton, icon, param_href, unit_href};
+use crate::components::{SendButton, icon, param_href, subsystem_href};
 use crate::folder::use_path;
 use crate::link::note_unsent;
 use crate::state::{Ctx, use_ctx};
@@ -44,7 +44,7 @@ const MAX_SUGGESTIONS: usize = 8;
 struct BoxState {
     ctx: Ctx,
     fold: Fold,
-    unit: Signal<Option<Unit>>,
+    subsystem: Signal<Option<Subsystem>>,
     input: NodeRef<Input>,
     /// What the text means, or what is wrong with it.
     entry: Memo<Result<Entry, String>>,
@@ -62,12 +62,12 @@ struct BoxState {
 }
 
 impl BoxState {
-    fn new(ctx: Ctx, unit: Signal<Option<Unit>>) -> BoxState {
+    fn new(ctx: Ctx, subsystem: Signal<Option<Subsystem>>) -> BoxState {
         let draft = ctx.desk.draft;
-        let entry = Memo::new(move |_| read_entry(&draft.get(), unit.get()));
+        let entry = Memo::new(move |_| read_entry(&draft.get(), subsystem.get()));
         let suggestions = Memo::new(move |_| {
             let (favourites, recent) = (ctx.desk.favourites.get(), ctx.desk.recent.get());
-            let mut list = complete(&draft.get(), unit.get(), &favourites, &recent);
+            let mut list = complete(&draft.get(), subsystem.get(), &favourites, &recent);
             list.truncate(MAX_SUGGESTIONS);
             list
         });
@@ -85,7 +85,7 @@ impl BoxState {
         let state = BoxState {
             ctx,
             fold: Fold::new(ctx),
-            unit,
+            subsystem,
             input: NodeRef::new(),
             entry,
             suggestions,
@@ -145,7 +145,7 @@ impl BoxState {
             return;
         }
         let text = self.ctx.desk.draft.get_untracked().trim().to_string();
-        self.ctx.run_entry(entry, text, self.unit.get_untracked());
+        self.ctx.run_entry(entry, text, self.subsystem.get_untracked());
         self.clear();
     }
 
@@ -181,7 +181,7 @@ fn take_suggestion(state: BoxState) -> Callback<Completion> {
     Callback::new(move |chosen: Completion| {
         let address = match chosen.action {
             Action::Insert(text) => return state.write(text),
-            Action::OpenUnit(unit) => unit_href(unit),
+            Action::OpenSubsystem(subsystem) => subsystem_href(subsystem),
             Action::OpenParam(param) => param_href(param),
         };
         state.clear();
@@ -235,9 +235,9 @@ fn press_key(state: BoxState, take: Callback<Completion>, e: &KeyboardEvent) {
 pub fn CommandBox() -> impl IntoView {
     let ctx = use_ctx();
     let path = use_path();
-    let unit = Memo::new(move |_| path.with(|path| path.strip_prefix("/unit/").and_then(Unit::by_key)));
-    let unit: Signal<Option<Unit>> = unit.into();
-    let state = BoxState::new(ctx, unit);
+    let subsystem = Memo::new(move |_| path.with(|path| path.strip_prefix("/subsystem/").and_then(Subsystem::by_key)));
+    let subsystem: Signal<Option<Subsystem>> = subsystem.into();
+    let state = BoxState::new(ctx, subsystem);
     let take = take_suggestion(state);
     let fold = state.fold;
     let is_small = Memo::new(move |_| fold.is_small());
@@ -245,7 +245,7 @@ pub fn CommandBox() -> impl IntoView {
     let draft = ctx.desk.draft;
     let is_view_only = Memo::new(move |_| ctx.view_only().is_some());
     let placeholder = move || {
-        let place = unit.get().map_or("the bench", |unit| unit.name);
+        let place = subsystem.get().map_or("the bench", |subsystem| subsystem.name);
         if is_view_only.get() { format!("Search {place}") } else { format!("Command or search {place}") }
     };
     let type_text = move |e| {

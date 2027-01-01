@@ -42,7 +42,7 @@ def test_wheels_draw_power():
     before = tm("EPS.BUS_I")
     send("ADC.SPIN", speed=3000)
     expect("EPS.BUS_I", above=before + 1.2)
-    event("at their speed", unit="ADC", within=20)
+    event("at their speed", subsystem="ADC", within=20)
     expect("EPS.BUS_I", below=before + 0.5)
     expect("ADC.WHEEL1", above=2990, below=3010)
 
@@ -63,14 +63,14 @@ def test_too_much_at_once():
     send("COM.TRANSMIT", state="ON")
     expect("COM.XBT", equals="ON")
     send("ADC.SPIN", speed=4000)
-    event("current above its limit", unit="EPS")
+    event("current above its limit", subsystem="EPS")
 
 def test_short_circuit():
     "Fault: a short circuit in the transmitter is cut off, and the rest goes on"
     quiet()
     send("SIM.BREAK", fault="XBT_SHORT")
     send("COM.TRANSMIT", state="ON")
-    event("drew too much", unit="EPS")
+    event("drew too much", subsystem="EPS")
     expect("EPS.XBT_LINE", equals="TRIPPED")
     expect("COM.XBT", equals="OFF")
     expect("EPS.WHEEL_LINE", equals="ON")
@@ -86,7 +86,7 @@ def test_low_battery():
     quiet()
     send("COM.TRANSMIT", state="ON")
     send("SIM.SET_BATTERY", charge=18)
-    event("Loads cut", unit="EPS")
+    event("Loads cut", subsystem="EPS")
     expect("EPS.XBT_LINE", equals="OFF")
     expect("EPS.WHEEL_LINE", equals="OFF")
     expect("EPS.BUS_I", below=1.2)

@@ -1,6 +1,6 @@
 use firstbeep_core::format;
 use firstbeep_core::ground::{Event, EventKind, Ground, PacketTotals};
-use firstbeep_core::mission::{Param, Unit};
+use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
 
 use super::is_marked;
@@ -105,34 +105,35 @@ fn single_rows(ground: &Ground, param: Param, t: f64, bucket: f64) -> Vec<(&'sta
 
 /// Events, commands and notes near the time being read.
 fn happenings(ground: &Ground, lines: &[ChartLine], time: &TimeScale, t: f64, marks: Marks) -> impl IntoView + use<> {
-    let units: Vec<Unit> = lines.iter().map(|line| line.param.app.unit).collect();
+    let subsystems: Vec<Subsystem> = lines.iter().map(|line| line.param.app.subsystem).collect();
     let near = (time.seconds_per_pixel() * 9.0).max(0.5);
     let is_near = |other: f64| (other - t).abs() <= near.max(time.bucket);
 
-    let events: Vec<&Event> = ground.events.iter().filter(|e| is_near(e.t) && is_marked(e, marks, &units)).collect();
+    let events: Vec<&Event> =
+        ground.events.iter().filter(|e| is_near(e.t) && is_marked(e, marks, &subsystems)).collect();
     let more = events.len().saturating_sub(MAX_EVENTS);
-    let names_unit = marks.shows(Marks::EVERY_UNIT);
-    let rows = events.iter().rev().take(MAX_EVENTS).map(|e| event_line(e, names_unit)).collect_view();
+    let names_subsystem = marks.shows(Marks::EVERY_SUBSYSTEM);
+    let rows = events.iter().rev().take(MAX_EVENTS).map(|e| event_line(e, names_subsystem)).collect_view();
     let more = (more > 0).then(|| view! { <p class="plain">{format!("and {more} more events")}</p> });
 
     let shows_commands = marks.shows(Marks::COMMANDS);
     let commands = ground.commands.iter().filter(|c| shows_commands && (c.t - t).abs() <= near);
     let commands = commands.map(|c| view! { <p>{format!("TC {} {}", c.count, c.text)}</p> }).collect_view();
 
-    let here = |unit: Option<Unit>| unit.is_none_or(|u| units.contains(&u));
-    let notes = ground.notes.iter().filter(|n| here(n.unit) && is_near(n.t));
+    let here = |subsystem: Option<Subsystem>| subsystem.is_none_or(|u| subsystems.contains(&u));
+    let notes = ground.notes.iter().filter(|n| here(n.subsystem) && is_near(n.t));
     let notes = notes.map(|n| view! { <p class="plain">{format!("Note: {}", n.text)}</p> }).collect_view();
     view! { {rows}{more}{commands}{notes} }
 }
 
-fn event_line(event: &Event, names_unit: bool) -> impl IntoView + use<> {
+fn event_line(event: &Event, names_subsystem: bool) -> impl IntoView + use<> {
     let symbol = event_symbol(EventKind::of(event));
-    let named = event.app.filter(|_| names_unit);
-    let unit = named.map_or(String::new(), |app| format!("{}: ", app.unit.key));
+    let named = event.app.filter(|_| names_subsystem);
+    let subsystem = named.map_or(String::new(), |app| format!("{}: ", app.subsystem.key));
     view! {
         <p class="plain event-tip">
             <span class=format!("{}-text", severity_class(event.severity))>{icon(symbol)}</span>
-            <span>{format!("{} {unit}{}", format::clock(event.t), event.text)}</span>
+            <span>{format!("{} {subsystem}{}", format::clock(event.t), event.text)}</span>
         </p>
     }
 }

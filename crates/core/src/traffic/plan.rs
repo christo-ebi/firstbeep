@@ -62,8 +62,8 @@ impl DownlinkPlan {
         let mut reports = Table::filled(|| PlannedReport { route: Route::Downlink, period: 1 });
         for report in Report::all() {
             reports[report].period = periods[report].max(1);
-            // Nothing comes from a unit that is not connected.
-            if report.app.unit.origin == Origin::Absent {
+            // Nothing comes from a subsystem that is not connected.
+            if report.app.subsystem.origin == Origin::Absent {
                 reports[report].route = Route::Off;
             }
         }
@@ -110,7 +110,7 @@ impl DownlinkPlan {
             let bytes = report_length(standard(), report).map_or(0, |sizes| sizes.total());
             csv.push_str(&format!(
                 "{},{},\"{label}\",{},{},{period},{bytes},{:.1}\n",
-                report.app.unit.key,
+                report.app.subsystem.key,
                 report.app.key,
                 report.name,
                 route.label(),

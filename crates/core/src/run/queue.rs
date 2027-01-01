@@ -1,6 +1,6 @@
 use crate::ground::{Ground, Outcome};
 use crate::language::Step;
-use crate::mission::Unit;
+use crate::mission::Subsystem;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct StepResult {
@@ -13,8 +13,8 @@ pub struct StepResult {
 #[derive(Clone, PartialEq, Debug)]
 pub struct QueueRun {
     pub text: String,
-    /// Short names in the text are of this unit.
-    pub unit: Option<Unit>,
+    /// Short names in the text are of this subsystem.
+    pub subsystem: Option<Subsystem>,
     pub steps: Vec<Step>,
     /// One per step done so far.
     pub results: Vec<StepResult>,
@@ -32,7 +32,7 @@ impl QueueRun {
     pub fn new(text: String, steps: Vec<Step>, now: f64) -> Self {
         QueueRun {
             text,
-            unit: None,
+            subsystem: None,
             steps,
             results: vec![],
             started: now,

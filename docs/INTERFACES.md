@@ -29,14 +29,14 @@ link "udp"  name="EGSE"      ip="10.0.0.5"     tm-port=1236 tc-port=1237 on="eth
 link "uart" name="EPS debug" device="/dev/serial/by-id/usb-FTDI-1" baud=115200 framing="kiss"
 link "can"  name="Bus A"     device="can0"
 
-unit "EPS" via="Bus A" { … }
+subsystem "EPS" via="Bus A" { … }
 ```
 
 | Question | Answer |
 |---|---|
 | Who listens? | The recorder. Each link has a thread and a queue of its own, so that a slow or broken one holds up no other. One thread still stores everything, so the order stays clear |
 | Where did a packet come from? | Each record gets the number of its link. Older recordings have only the first |
-| Where does a command go? | To the link that its unit names with `via`, or else to the first one. Never to two |
+| Where does a command go? | To the link that its subsystem names with `via`, or else to the first one. Never to two |
 | The same packet on two links? | It is shown once and the other is listed as "received again", as for doubled datagrams today |
 | A cable is pulled out? | Only that link is "Gone". It is opened again by itself, and the recording notes the gap |
 | Only one network? | `on="eth1"` listens there and nowhere else |
@@ -64,6 +64,6 @@ Each ends with everything working and checked.
 
 ### To decide before step 2 and 3
 
-- Which framing do the units use on UART?
+- Which framing do the subsystems use on UART?
 - Which protocol runs on CAN, and are packets CCSDS there as well?
-- Does a unit answer on the same link that a command came from?
+- Does a subsystem answer on the same link that a command came from?

@@ -5,6 +5,7 @@
 // `firstbeep check mission.kdl` tests a file.
 
 mission "Pip-1" standard="pus" {
+    about "A small satellite that takes pictures of the Earth. It is made up, so nothing here can break."
     // The simulator raises events about parameters, not from a list.
     events numbered-by="parameter"
 
@@ -14,7 +15,7 @@ mission "Pip-1" standard="pus" {
     failure 4 "Not allowed while the computer is in SAFE"
 }
 
-unit "EPS" name="Electrical Power" origin="hardware" hero="BAT_TEMP" {
+subsystem "EPS" name="Electrical Power" origin="hardware" hero="BAT_TEMP" {
     link "CAN 1, 500 kbit/s"
     model "Engineering model 2"
     firmware "1.8.3"
@@ -86,12 +87,12 @@ unit "EPS" name="Electrical Power" origin="hardware" hero="BAT_TEMP" {
     }
 }
 
-unit "OBC" name="On-board Computer" origin="hardware" hero="CPU" {
+subsystem "OBC" name="On-board Computer" origin="hardware" hero="CPU" {
     link "UART 0, 921600 baud"
     model "Engineering model 1"
     firmware "3.2.0-rc4"
     owner "Flight software"
-    about "Runs the flight software. Routes telecommands to the other units and collects their housekeeping."
+    about "Runs the flight software. Routes telecommands to the other subsystems and collects their housekeeping."
 
     app "CORE" name="Core software" apid=0x100 scheduler=#true {
         services 1 3 5 8 11 17
@@ -165,7 +166,7 @@ unit "OBC" name="On-board Computer" origin="hardware" hero="CPU" {
     }
 }
 
-unit "COM" name="Communications" origin="hardware" hero="RSSI" {
+subsystem "COM" name="Communications" origin="hardware" hero="RSSI" {
     link "RS-422, 2 Mbit/s"
     model "Engineering model 1"
     firmware "0.9.7"
@@ -208,7 +209,7 @@ unit "COM" name="Communications" origin="hardware" hero="RSSI" {
     }
 }
 
-unit "ADC" name="Attitude Control" origin="simulator" hero="WHEEL" {
+subsystem "ADC" name="Attitude Control" origin="simulator" hero="WHEEL" {
     link "TCP 127.0.0.1:5010"
     model "Dynamics simulator"
     firmware "2.4.1"
@@ -269,7 +270,7 @@ unit "ADC" name="Attitude Control" origin="simulator" hero="WHEEL" {
     }
 }
 
-unit "THM" name="Thermal" origin="hardware" hero="OBC_T" {
+subsystem "THM" name="Thermal" origin="hardware" hero="OBC_T" {
     link "CAN 1, 500 kbit/s"
     model "Sensor harness"
     firmware "1.1.0"
@@ -307,7 +308,7 @@ unit "THM" name="Thermal" origin="hardware" hero="OBC_T" {
     }
 }
 
-unit "PLD" name="Payload Camera" origin="absent" hero="SENS_T" {
+subsystem "PLD" name="Payload Camera" origin="absent" hero="SENS_T" {
     link "SpaceWire, not cabled"
     model "Flight spare"
     firmware "Unknown"

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use firstbeep_core::mission::messages::address;
-use firstbeep_core::mission::{Command, Param, Unit};
+use firstbeep_core::mission::{Command, Param, Subsystem};
 use leptos::ev::KeyboardEvent;
 use leptos::html::{Input, Li};
 use leptos::prelude::*;
@@ -9,7 +9,7 @@ use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
 
 use super::PAGES;
-use crate::components::{icon, param_href, unit_href};
+use crate::components::{icon, param_href, subsystem_href};
 use crate::folder::use_path;
 use crate::state::use_ctx;
 
@@ -29,12 +29,12 @@ struct Hit {
     target: Target,
 }
 
-/// Pages, units, parameters and commands that match.
+/// Pages, subsystems, parameters and commands that match.
 fn search(text: &str) -> Vec<Hit> {
     let text = text.trim().to_lowercase();
     let fits = |words: &str| text.is_empty() || words.to_lowercase().contains(&text);
     // Without a search, the list shows where one can go, not everything there is.
-    let (units, params, commands) = if text.is_empty() { (usize::MAX, 0, 3) } else { (3, 5, 5) };
+    let (subsystems, params, commands) = if text.is_empty() { (usize::MAX, 0, 3) } else { (3, 5, 5) };
     let pages = PAGES.iter().filter(|page| fits(page.title)).map(|page| Hit {
         group: "Pages",
         symbol: page.symbol,
@@ -42,13 +42,14 @@ fn search(text: &str) -> Vec<Hit> {
         detail: String::new(),
         target: Target::Page(page.address.into()),
     });
-    let units = Unit::all().filter(|unit| fits(&unit_words(*unit))).take(units).map(|unit| Hit {
-        group: "Units",
-        symbol: "bench",
-        title: unit.name.into(),
-        detail: unit.key.into(),
-        target: Target::Page(unit_href(unit)),
-    });
+    let subsystems =
+        Subsystem::all().filter(|subsystem| fits(&subsystem_words(*subsystem))).take(subsystems).map(|subsystem| Hit {
+            group: "Subsystems",
+            symbol: "bench",
+            title: subsystem.name.into(),
+            detail: subsystem.key.into(),
+            target: Target::Page(subsystem_href(subsystem)),
+        });
     let params = Param::all().filter(|param| fits(&param.search_text())).take(params).map(|param| Hit {
         group: "Parameters",
         symbol: "telemetry",
@@ -66,12 +67,12 @@ fn search(text: &str) -> Vec<Hit> {
             None => command.path(),
         }),
     });
-    pages.chain(units).chain(params).chain(commands).collect()
+    pages.chain(subsystems).chain(params).chain(commands).collect()
 }
 
-fn unit_words(unit: Unit) -> String {
-    let apps = unit.apps().map(|app| format!("{} {} 0x{:x}", app.name, address(app), app.apid));
-    std::iter::once(format!("{} {}", unit.name, unit.key)).chain(apps).collect::<Vec<_>>().join(" ")
+fn subsystem_words(subsystem: Subsystem) -> String {
+    let apps = subsystem.apps().map(|app| format!("{} {} 0x{:x}", app.name, address(app), app.apid));
+    std::iter::once(format!("{} {}", subsystem.name, subsystem.key)).chain(apps).collect::<Vec<_>>().join(" ")
 }
 
 /// Search over the whole app, opened with Ctrl K.
@@ -101,9 +102,9 @@ pub fn Palette() -> impl IntoView {
         match target {
             Target::Page(address) => open(&address),
             Target::Compose(line) => {
-                // The command box is on the bench and unit pages.
+                // The command box is on the bench and subsystem pages.
                 let path = path.get_untracked();
-                if path != "/" && !path.starts_with("/unit/") {
+                if path != "/" && !path.starts_with("/subsystem/") {
                     open("/");
                 }
                 set_timeout(move || ctx.desk.compose(line), Duration::from_millis(60));

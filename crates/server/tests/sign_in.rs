@@ -125,8 +125,8 @@ fn without_users_everything_is_as_before() {
     let (_, phone) = join(&bench, &[("x-forwarded-for", "100.1.2.3")]);
     assert!(!phone.can_command);
     assert_eq!(bench.get("/sign-in", "").1, b"open");
-    assert_eq!(ask(&bench, "POST", "/bench", "", "EPS BUS_V\n"), 204);
-    let (head, _) = bench.request("POST", "/bench", "X-Forwarded-For: 100.1.2.3\r\n", b"EPS BUS_V\n");
+    assert_eq!(ask(&bench, "POST", "/bench", "", "show \"EPS\" \"BUS_V\"\n"), 204);
+    let (head, _) = bench.request("POST", "/bench", "X-Forwarded-For: 100.1.2.3\r\n", b"show \"EPS\" \"BUS_V\"\n");
     assert_eq!(code(&head), 403);
     let facts = String::from_utf8(bench.get("/recordings.txt", "").1).unwrap();
     assert!(facts.contains("can-change\t1") && facts.contains("can-move\t1"), "{facts}");
@@ -234,7 +234,7 @@ fn each_role_may_change_what_it_should() {
         for path in ["/recordings.txt", "/runsheets.txt", &format!("/recordings/{}", welcome.session)] {
             assert_eq!(ask("GET", path, ""), 200, "{name} {path}");
         }
-        assert_eq!(ask("POST", "/bench", "EPS BUS_V\n"), allowed(may_command));
+        assert_eq!(ask("POST", "/bench", "show \"EPS\" \"BUS_V\"\n"), allowed(may_command));
         let sheet = format!("/runsheets/{name}.txt");
         assert_eq!(ask("POST", &sheet, "\u{1e}wait 1s\n"), allowed(may_command));
         assert_eq!(ask("DELETE", &sheet, "wait 1s\n"), allowed(may_command));
@@ -280,7 +280,7 @@ fn the_recording_says_who_did_it() {
         assert_eq!((by.kind, by.bytes.as_slice()), (RecordKind::By, &b"otto"[..]), "just before the {kind:?}");
     }
     // A queue is signed with who started it.
-    let action = firstbeep_core::run::Action::StartQueue { text: "EPS.PING; wait 1s".into(), unit: String::new() };
+    let action = firstbeep_core::run::Action::StartQueue { text: "EPS.PING; wait 1s".into(), subsystem: String::new() };
     screen.tell(&FromScreen::Act { tag: 2, at: 0, action: action.to_text() });
     let records = screen.records_after_answers(|record| record.kind == RecordKind::Command);
     let by = records.iter().rfind(|record| record.kind == RecordKind::By).unwrap();

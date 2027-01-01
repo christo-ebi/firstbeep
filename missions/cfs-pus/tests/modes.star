@@ -12,7 +12,7 @@ def test_empty_battery():
     "Fault: an empty battery cuts the loads and brings SAFE, and a person brings all back"
     send("COM.TRANSMIT", state="ON")
     send("SIM.SET_BATTERY", charge=12)
-    event("Mode is SAFE", unit="OBC")
+    event("Mode is SAFE", subsystem="OBC")
     expect("OBC.MODE", equals="SAFE")
     expect("EPS.XBT_LINE", equals="OFF")
     expect("COM.XBT", equals="OFF")
@@ -28,7 +28,7 @@ def test_safe_stops_transmitter():
     send("COM.TRANSMIT", state="ON")
     expect("COM.XBT", equals="ON")
     send("OBC.SET_MODE", mode="SAFE", critical=True)
-    event("Transmitter off in SAFE", unit="COM")
+    event("Transmitter off in SAFE", subsystem="COM")
     send("COM.TRANSMIT", state="ON", refused=True)
 
 def after():

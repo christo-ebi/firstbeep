@@ -179,7 +179,8 @@ impl<'a> Reader<'a> {
                 ("expect", format!("Expect {first} {}", wishes.join(" and ")))
             }
             "event" => {
-                let from = named("unit").map(|unit| format!(" from {}", self.words(unit))).unwrap_or_default();
+                let from =
+                    named("subsystem").map(|subsystem| format!(" from {}", self.words(subsystem))).unwrap_or_default();
                 ("event", format!("Expect the event \"{first}\"{from}"))
             }
             "tm" => ("tm", format!("Read {first}")),
@@ -297,7 +298,7 @@ def test_a():
     warm("XBT")
     expect("EPS.BUS_I", above=before + 0.2, below=3, within=20)
     send("OBC.SET_MODE", mode="SAFE", critical=True, refused=True)
-    event("Mode is", unit="OBC")
+    event("Mode is", subsystem="OBC")
     if ask("Is it warm?"):
         wait(2)
 "#;

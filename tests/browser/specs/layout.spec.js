@@ -1,7 +1,7 @@
 const { test, open, withSettings, expectNoSidewaysScroll, PHONE } = require('../support');
 
-const PAGES = ['/', '/unit/EPS', '/unit/EPS?tab=commands', '/telemetry', '/compare?p=EPS.BUS_V,COM.RSSI',
-  '/commands', '/runsheets', '/events', '/packets', '/traffic', '/traffic?view=plan', '/tests', '/unit/XYZ'];
+const PAGES = ['/', '/subsystem/EPS', '/subsystem/EPS?tab=commands', '/telemetry', '/compare?p=EPS.BUS_V,COM.RSSI',
+  '/commands', '/runsheets', '/events', '/packets', '/traffic', '/traffic?view=plan', '/tests', '/subsystem/XYZ'];
 
 const SCREENS = [
   { name: 'phone', size: PHONE, theme: 'dark' },

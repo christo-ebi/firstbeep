@@ -1,17 +1,17 @@
 // Procedures: tests in the language of the command box, one line a step. Scripts
 // (*.star) can do more. docs/MISSION-FILE.md explains both.
 
-procedure "EPS-T-014" name="Battery heater switching" requirement="EPS-REQ-0121" unit="EPS" {
+procedure "EPS-T-014" name="Battery heater switching" requirement="EPS-REQ-0121" subsystem="EPS" {
     step "EPS.SET_HEATER state=ON expect BUS_I > 1.9 in 15s"
     step "expect EPS.BAT_TEMP > 25 in 60s"
     step "EPS.SET_HEATER state=OFF expect BUS_I < 1.6 in 15s"
 }
 
-procedure "ADC-T-003" name="Wheel spin-up" requirement="ADC-REQ-0044" unit="ADC" {
+procedure "ADC-T-003" name="Wheel spin-up" requirement="ADC-REQ-0044" subsystem="ADC" {
     step "ADC.SET_WHEEL_SPEED speed=2400 expect WHEEL > 2200 in 40s"
     step "ADC.SET_WHEEL_SPEED speed=1480"
 }
 
-procedure "PLD-T-001" name="Camera aliveness" requirement="PLD-REQ-0002" unit="PLD" {
+procedure "PLD-T-001" name="Camera aliveness" requirement="PLD-REQ-0002" subsystem="PLD" {
     step "PLD.SELF_TEST"
 }

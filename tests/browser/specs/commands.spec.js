@@ -3,7 +3,7 @@ const { test, expect, open, hold, command } = require('../support');
 const lastSent = (page) => page.locator('.last');
 
 test('a command goes from suggestion to completed', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await page.keyboard.press('/');
   await page.waitForSelector('.suggest');
   await page.keyboard.type('heat');
@@ -16,7 +16,7 @@ test('a command goes from suggestion to completed', async ({ page }) => {
 });
 
 test('a critical command needs a press and hold', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await command(page, 'OBC.PING');
   // The server gives it its number.
   await expect(lastSent(page)).toContainText('Completed in');
@@ -31,7 +31,7 @@ test('a critical command needs a press and hold', async ({ page }) => {
   await expect(lastSent(page).locator('.mono').first()).not.toHaveText(before);
 });
 
-test('the unit refuses a command that its mode forbids', async ({ page }) => {
+test('the subsystem refuses a command that its mode forbids', async ({ page }) => {
   await open(page, '/');
   await page.fill('#cmd', 'OBC.SET_MODE mode=SAFE');
   await hold(page, '.cmdbox .send');

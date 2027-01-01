@@ -2,7 +2,7 @@ use firstbeep_proto::Direction;
 
 use super::meter::{MINUTES_KEPT, MessageTraffic, SECONDS_KEPT, Stream, TrafficMeter};
 use super::ring::Amount;
-use crate::mission::{App, Unit};
+use crate::mission::{App, Subsystem};
 
 /// How far back to look.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -119,7 +119,7 @@ impl Usage {
 /// What rows are added up by.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Group {
-    Unit,
+    Subsystem,
     App,
     Message,
 }
@@ -127,7 +127,7 @@ pub enum Group {
 /// One line of the traffic table.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Row {
-    pub unit: Option<Unit>,
+    pub subsystem: Option<Subsystem>,
     pub app: Option<App>,
     /// Set when the row is a single message.
     pub stream: Option<Stream>,
@@ -224,10 +224,11 @@ impl<'a> TrafficView<'a> {
             let row = match group {
                 Group::Message => row,
                 Group::App => summary_row(row, true),
-                Group::Unit => summary_row(row, false),
+                Group::Subsystem => summary_row(row, false),
             };
             let same = |other: &&mut Row| {
-                group != Group::Message && (other.app, other.unit, &other.name) == (row.app, row.unit, &row.name)
+                group != Group::Message
+                    && (other.app, other.subsystem, &other.name) == (row.app, row.subsystem, &row.name)
             };
             match rows.iter_mut().find(same) {
                 Some(sum) => {
@@ -245,7 +246,7 @@ impl<'a> TrafficView<'a> {
 
     fn message_row(&self, message: &MessageTraffic) -> Row {
         Row {
-            unit: message.app.map(|app| app.unit),
+            subsystem: message.app.map(|app| app.subsystem),
             app: message.app,
             stream: Some(message.stream),
             name: message.name.clone(),
@@ -258,11 +259,11 @@ impl<'a> TrafficView<'a> {
     }
 }
 
-/// Turns the row of a message into one for its app or unit.
+/// Turns the row of a message into one for its app or subsystem.
 fn summary_row(row: Row, by_app: bool) -> Row {
-    let (app, name, detail) = match (row.app, row.unit) {
+    let (app, name, detail) = match (row.app, row.subsystem) {
         (Some(app), _) if by_app => (Some(app), app.name.to_string(), app.label()),
-        (_, Some(unit)) => (None, unit.name.to_string(), unit.key.to_string()),
+        (_, Some(subsystem)) => (None, subsystem.name.to_string(), subsystem.key.to_string()),
         _ => (None, "Several apps, or unknown".into(), String::new()),
     };
     Row { app, name, detail, stream: None, ..row }

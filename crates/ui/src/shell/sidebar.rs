@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use leptos::prelude::*;
 
 use super::{APP_NAME, PAGES, Page};
-use crate::components::{health_class, icon, unit_href};
+use crate::components::{health_class, icon, subsystem_href};
 use crate::folder::{in_folder, use_path};
 use crate::state::{Topic, use_ctx};
 
@@ -102,8 +102,10 @@ pub fn Sidebar() -> impl IntoView {
             <nav aria-label="Main">
                 {PAGES.map(page_link).into_iter().collect_view()}
             </nav>
-            <p class="nav-label">"Units"</p>
-            <nav aria-label="Units">{Unit::all().map(|unit| view! { <UnitLink unit=unit/> }).collect_view()}</nav>
+            <p class="nav-label">"Subsystems"</p>
+            <nav aria-label="Subsystems">
+                {Subsystem::all().map(|subsystem| view! { <SubsystemLink subsystem=subsystem/> }).collect_view()}
+            </nav>
             <button type="button" class="nav foot" title="Settings" on:click=open_settings>
                 {icon("settings")}<span>"Settings"</span>
             </button>
@@ -112,7 +114,7 @@ pub fn Sidebar() -> impl IntoView {
             {PAGES.into_iter().take(BOTTOM_PAGES).map(bottom_link).collect_view()}
             <button
                 type="button"
-                aria-label="More: units, packets, tests and settings"
+                aria-label="More: subsystems, packets, tests and settings"
                 on:click=move |_| ctx.shows_drawer.update(|d| *d = !*d)
             >
                 {icon("more")}<span>"More"</span>
@@ -161,18 +163,18 @@ fn Brand() -> impl IntoView {
 }
 
 #[component]
-fn UnitLink(unit: Unit) -> impl IntoView {
-    let health = use_ctx().memo(Topic::Values, move |ground| ground.unit_health(unit));
+fn SubsystemLink(subsystem: Subsystem) -> impl IntoView {
+    let health = use_ctx().memo(Topic::Values, move |ground| ground.subsystem_health(subsystem));
     let path = use_path();
     view! {
         <a
-            href=in_folder(&unit_href(unit))
-            class="nav unit"
-            title=move || format!("{}: {}", unit.name, health.get().label())
-            aria-current=move || current(path.get() == unit_href(unit))
+            href=in_folder(&subsystem_href(subsystem))
+            class="nav subsystem"
+            title=move || format!("{}: {}", subsystem.name, health.get().label())
+            aria-current=move || current(path.get() == subsystem_href(subsystem))
         >
-            <b class="mono">{unit.key}</b>
-            <span>{unit.name}</span>
+            <b class="mono">{subsystem.key}</b>
+            <span>{subsystem.name}</span>
             <i class=move || format!("pip {}", health_class(health.get()))></i>
         </a>
     }

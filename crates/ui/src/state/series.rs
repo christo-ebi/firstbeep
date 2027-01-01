@@ -13,7 +13,7 @@ pub struct ChartLine {
     pub colour: u8,
 }
 
-/// The first colour is kept for the parameter that leads a unit's chart.
+/// The first colour is kept for the parameter that leads a subsystem's chart.
 pub const LEAD_COLOUR: u8 = 0;
 
 fn free_colour(lines: &[ChartLine], first: u8) -> Option<u8> {

@@ -8,15 +8,15 @@ use web_sys::HtmlElement;
 use super::{health_text_class, icon, place_popover};
 use crate::state::{Topic, use_ctx};
 
-/// Drop-down for one of the parameters of a unit, with live values. Arrow keys,
+/// Drop-down for one of the parameters of a subsystem, with live values. Arrow keys,
 /// Home, End and typing a letter work as in a native list.
 #[component]
 pub fn ParamMenu(value: Param, on_choose: Callback<Param>) -> impl IntoView {
     let popover = NodeRef::<Div>::new();
-    let unit = value.app.unit;
-    // Grouped by app, with a heading where the unit has several.
-    let params: Vec<Param> = unit.apps().flat_map(|app| app.params()).collect();
-    let first_of_app: Vec<Param> = unit.apps().filter_map(|app| app.params().next()).collect();
+    let subsystem = value.app.subsystem;
+    // Grouped by app, with a heading where the subsystem has several.
+    let params: Vec<Param> = subsystem.apps().flat_map(|app| app.params()).collect();
+    let first_of_app: Vec<Param> = subsystem.apps().filter_map(|app| app.params().next()).collect();
     let selected = params.iter().position(|p| *p == value).unwrap_or(0);
     let list = StoredValue::new(params.clone());
 
@@ -48,7 +48,7 @@ pub fn ParamMenu(value: Param, on_choose: Callback<Param>) -> impl IntoView {
             focus(row);
         }
     };
-    let has_headings = unit.has_several_apps();
+    let has_headings = subsystem.has_several_apps();
     let row = |(i, param): (usize, Param)| {
         let heading = (has_headings && first_of_app.contains(&param)).then(|| {
             view! {
@@ -136,13 +136,13 @@ fn row_for_key(key: &str, now: usize, params: &[Param]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use firstbeep_core::mission::demo::units;
+    use firstbeep_core::mission::demo::subsystems;
 
     use super::*;
 
     #[test]
     fn keys_move_like_in_a_native_list() {
-        let params: Vec<Param> = units::EPS.apps().flat_map(|a| a.params()).collect();
+        let params: Vec<Param> = subsystems::EPS.apps().flat_map(|a| a.params()).collect();
         let last = params.len() - 1;
         assert_eq!(row_for_key("ArrowDown", last, &params), Some(0));
         assert_eq!(row_for_key("ArrowUp", 0, &params), Some(last));

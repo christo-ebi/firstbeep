@@ -100,9 +100,9 @@ fn control_is_asked_for_handed_over_and_taken_back() {
     assert_eq!(bench.receive_command(), packet);
     // The same moment, the other one has lost it, and everything else with it.
     assert!(ping(&mut home).unwrap_err().contains("Ben has control"));
-    assert!(bench.request("POST", "/bench", "", b"EPS BUS_V\n").0.contains(" 403 "));
+    assert!(bench.request("POST", "/bench", "", b"show \"EPS\" \"BUS_V\"\n").0.contains(" 403 "));
     let his_own = format!("X-Forwarded-For: 100.1.2.3\r\nCookie: {cookie}\r\n");
-    assert!(bench.request("POST", "/bench", &his_own, b"EPS BUS_V\n").0.contains(" 204 "));
+    assert!(bench.request("POST", "/bench", &his_own, b"show \"EPS\" \"BUS_V\"\n").0.contains(" 204 "));
     let facts = String::from_utf8(bench.get("/recordings.txt", &his_own).1).unwrap();
     assert!(facts.contains("can-change\t1") && facts.contains("can-move\t0"), "{facts}");
 

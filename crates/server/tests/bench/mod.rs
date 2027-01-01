@@ -18,7 +18,7 @@ pub const MISSION: &str = r#"
 mission "Test" standard="pus" {
     link "udp" ip="127.0.0.1" tm-port=1 tc-port=2 { on-start raw="18 80 C0 00 00 01 02 03"; }
 }
-unit "EPS" {
+subsystem "EPS" {
     app "PCU" apid=0x101 { param "BUS_V" type="f32"; report 1 { values "*"; }; command "PING" does="ping"; }
 }
 "#;

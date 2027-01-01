@@ -1,5 +1,5 @@
 use firstbeep_core::ground::Outcome;
-use firstbeep_core::mission::{Scope, Unit};
+use firstbeep_core::mission::{Scope, Subsystem};
 use leptos::prelude::*;
 
 use crate::components::{Choice, ScopePills, TimeLink, destination, outcome_class, scope_of, stage_dots};
@@ -17,11 +17,11 @@ const RESULTS: [(Option<Outcome>, &str); 5] = [
 
 /// The commands sent in this session, newest first.
 #[component]
-pub fn SentTable(unit: Signal<Option<Unit>>) -> impl IntoView {
+pub fn SentTable(subsystem: Signal<Option<Subsystem>>) -> impl IntoView {
     let ctx = use_ctx();
     let chosen = RwSignal::new(Scope::default());
     let result = RwSignal::new(None::<Outcome>);
-    let scope = scope_of(unit, chosen);
+    let scope = scope_of(subsystem, chosen);
     let ids = ctx.memo(Topic::Activity, move |ground| {
         let (scope, result) = (scope.get(), result.get());
         let ours = ground.commands.iter().rev().filter(|c| scope.includes(c.app));
@@ -38,7 +38,7 @@ pub fn SentTable(unit: Signal<Option<Unit>>) -> impl IntoView {
     let dropped = ctx.memo(Topic::Activity, |ground| ground.commands.dropped());
     view! {
         <div class="filters">
-            <ScopePills chosen=chosen unit=unit/>
+            <ScopePills chosen=chosen subsystem=subsystem/>
             <div class="pills" role="group" aria-label="Result">{RESULTS.map(choice).into_iter().collect_view()}</div>
         </div>
         <div class="card flush">

@@ -8,7 +8,7 @@ const banner = (page) => page.locator('.link-banner');
 test('two screens show the same link, and each other\'s commands', async ({ browser, bench }) => {
   const one = await browser.newPage({ baseURL: bench.address });
   const two = await browser.newPage({ baseURL: bench.address, viewport: PHONE });
-  await open(one, '/unit/EPS?p=BUS_V');
+  await open(one, '/subsystem/EPS?p=BUS_V');
   await open(two, '/commands');
   await expect(hero(one)).toHaveText(/2[78]\.\d\d/);
   await expect(one.locator('.link-chip')).toContainText('Live');
@@ -39,14 +39,14 @@ test('without the server nothing looks live, and afterwards nothing is missing',
   await expect(page.locator('html')).toHaveAttribute('data-stale', 'false');
   // What came meanwhile was recorded, and is here now: no gap in the chart. The
   // simulator damages a packet now and then.
-  await page.evaluate(() => document.querySelector('a[href="/unit/EPS"]').click());
+  await page.evaluate(() => document.querySelector('a[href="/subsystem/EPS"]').click());
   await expect(page.locator('.app-row').first()).toContainText(', 0 missing');
   await expect(hero(page)).toHaveText(/\d/);
 });
 
 test('says when nothing is recorded, and refuses to send', async ({ browser, bench }) => {
   const page = await browser.newPage({ baseURL: bench.address });
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await bench.kill('recorder');
   await expect(banner(page)).toContainText('The recorder is not running');
   await command(page, 'EPS.PING');

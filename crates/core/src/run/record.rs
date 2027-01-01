@@ -6,7 +6,7 @@ use super::queue::StepResult;
 use super::runsheet::RunLine;
 use super::{LineResult, Mark, Phase, ProcedureRun, QueueRun, RunsheetRun, procedures};
 use crate::language::{Condition, Entry, Line, read_entry, read_line, send_steps};
-use crate::mission::Unit;
+use crate::mission::Subsystem;
 
 /// Something that is being carried out, or was.
 #[derive(Clone, PartialEq, Debug)]
@@ -63,8 +63,8 @@ impl Run {
     pub fn to_text(&self) -> String {
         let mut lines = match &self.what {
             Task::Queue(run) => {
-                let unit = run.unit.map_or("", |unit| unit.key);
-                queue_lines(run, join(&["queue", unit]))
+                let subsystem = run.subsystem.map_or("", |subsystem| subsystem.key);
+                queue_lines(run, join(&["queue", subsystem]))
             }
             Task::Procedure(run) => {
                 let id = run.definition().map_or("", |procedure| procedure.id);
@@ -84,11 +84,11 @@ impl Run {
         let by = lines.next()?;
         let ["by", by, note] = by[..] else { return None };
         let what = match head[..] {
-            ["queue", unit] => {
-                let unit = Unit::by_key(unit);
-                Task::Queue(read_queue(lines, |text| match read_entry(text, unit).ok()? {
-                    Entry::Queue(steps) => Some((steps, unit)),
-                    Entry::Command(request) => Some((send_steps(request), unit)),
+            ["queue", subsystem] => {
+                let subsystem = Subsystem::by_key(subsystem);
+                Task::Queue(read_queue(lines, |text| match read_entry(text, subsystem).ok()? {
+                    Entry::Queue(steps) => Some((steps, subsystem)),
+                    Entry::Command(request) => Some((send_steps(request), subsystem)),
                     _ => None,
                 })?)
             }
@@ -131,13 +131,13 @@ fn queue_lines(run: &QueueRun, head: String) -> Vec<String> {
 
 fn read_queue<'a>(
     mut lines: impl Iterator<Item = Vec<&'a str>>,
-    steps: impl Fn(&str) -> Option<(Vec<crate::language::Step>, Option<Unit>)>,
+    steps: impl Fn(&str) -> Option<(Vec<crate::language::Step>, Option<Subsystem>)>,
 ) -> Option<QueueRun> {
     let (state, text) = (lines.next()?, lines.next()?);
     let (["state", started, step_started, end], ["text", text]) = (&state[..], &text[..]) else { return None };
-    let (steps, unit) = steps(text)?;
+    let (steps, subsystem) = steps(text)?;
     let mut run = QueueRun::new((*text).into(), steps, started.parse().ok()?);
-    run.unit = unit;
+    run.subsystem = subsystem;
     run.step_started = step_started.parse().ok()?;
     run.was_stopped = *end == "stopped";
     run.finished = (*end != "running").then_some(*end == "passed");
@@ -244,7 +244,7 @@ impl Raised {
 mod tests {
     use super::*;
     use crate::language::Runsheet;
-    use crate::mission::demo::units;
+    use crate::mission::demo::subsystems;
 
     fn back(run: &Run) -> Run {
         Run::read(&run.to_text()).unwrap_or_else(|| panic!("{}", run.to_text()))
@@ -252,11 +252,11 @@ mod tests {
 
     #[test]
     fn runs_read_back() {
-        let Ok(Entry::Queue(steps)) = read_entry("EPS.PING; expect BUS_V > 27 in 5s", Some(units::EPS)) else {
+        let Ok(Entry::Queue(steps)) = read_entry("EPS.PING; expect BUS_V > 27 in 5s", Some(subsystems::EPS)) else {
             panic!()
         };
         let mut queue = QueueRun::new("EPS.PING; expect BUS_V > 27 in 5s".into(), steps, 1.25);
-        queue.unit = Some(units::EPS);
+        queue.subsystem = Some(subsystems::EPS);
         queue.results.push(StepResult { ok: true, t: 2.5, note: "Sent\tas\nTC 1".into() });
         let mut run = Run::new("Ann".into(), Task::Queue(queue));
         let read = back(&run);

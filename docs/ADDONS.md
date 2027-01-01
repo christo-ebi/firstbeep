@@ -61,8 +61,8 @@ for line in sys.stdin:
 
 ## First example: who talks to whom inside the satellite
 
-Shows the traffic between subsystems: which unit sends what to which other one, how often, how late, and what is
-missing. As a map of the units with lines between them, and a timeline of the messages.
+Shows the traffic between subsystems: which subsystem sends what to which other one, how often, how late, and what is
+missing. As a map of the subsystems with lines between them, and a timeline of the messages.
 
 **FirstBeep does not see this traffic today.** Only what crosses the ground link gets here. It can come in two ways:
 

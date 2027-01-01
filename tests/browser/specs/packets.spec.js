@@ -40,7 +40,7 @@ async function openHour(page, address) {
 }
 
 test('a damaged packet opens from its mark, with its analysis', async ({ page }) => {
-  await openHour(page, '/unit/EPS?p=BUS_V');
+  await openHour(page, '/subsystem/EPS?p=BUS_V');
   const marks = await marksOf(page, '--damaged');
   const mark = marks[Math.floor(marks.length / 2)];
   await page.mouse.move(mark.x, mark.y);
@@ -50,11 +50,11 @@ test('a damaged packet opens from its mark, with its analysis', async ({ page })
   await expect(page.locator('.findings')).toContainText('Where it broke');
   await expect(page.locator('.packets tr.on')).toHaveCount(1);
   await page.click('[aria-label="Back"]');
-  await expect(page).toHaveURL(/\/unit\/EPS\?p=BUS_V&t=\d+/);
+  await expect(page).toHaveURL(/\/subsystem\/EPS\?p=BUS_V&t=\d+/);
 });
 
 test('a missing packet shows its neighbours', async ({ page }) => {
-  await openHour(page, '/unit/EPS?p=BUS_V');
+  await openHour(page, '/subsystem/EPS?p=BUS_V');
   const [mark] = await marksOf(page, '--alarm');
   await page.mouse.click(mark.x, mark.y + 2);
   await expect(page.locator('.inspector h2')).toHaveText('Missing packet');
@@ -64,7 +64,7 @@ test('a missing packet shows its neighbours', async ({ page }) => {
 test('a mark can be tapped on a phone', async ({ browser }) => {
   const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
   const page = await context.newPage();
-  await openHour(page, '/unit/EPS?p=BUS_V');
+  await openHour(page, '/subsystem/EPS?p=BUS_V');
   const marks = await marksOf(page, '--damaged');
   const mark = marks[Math.floor(marks.length / 2)];
   await page.touchscreen.tap(mark.x + 6, mark.y);
@@ -78,7 +78,7 @@ test('a packet that is no longer stored says so', async ({ page }) => {
 });
 
 test('packets can be filtered by app and searched by APID', async ({ page }) => {
-  await open(page, '/unit/EPS?tab=packets');
+  await open(page, '/subsystem/EPS?tab=packets');
   await page.click('.app-pills >> text=Battery manager');
   await expect(page.locator('.packets tbody td:nth-child(3)').first()).toContainText('0x111');
   await open(page, '/telemetry');

@@ -9,7 +9,7 @@ def test_heater_draws_current():
     "The heater draws current and warms the battery"
     before = tm("Target.Amps_bus")
     send("Target.SET_HEATER", state="ON")
-    event("Heater is ON", unit="Target")
+    event("Heater is ON", subsystem="Target")
     expect("Target.HeaterState", equals="ON")
     expect("Target.Amps_bus", above=before + 0.5)
     expect("Target.Amps_heater", equals=0.8)

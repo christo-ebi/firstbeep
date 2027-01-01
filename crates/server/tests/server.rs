@@ -191,7 +191,7 @@ fn recordings_are_listed_and_can_be_opened() {
 #[test]
 fn every_address_of_the_app_gets_the_page() {
     let bench = Bench::new("page");
-    for path in ["/", "/index.html", "/unit/EPS"] {
+    for path in ["/", "/index.html", "/subsystem/EPS"] {
         let (head, body) = bench.get(path, "");
         assert!(head.contains("200 OK") && head.contains("no-cache"), "{head}");
         assert!(String::from_utf8_lossy(&body).contains("page"), "{path}");

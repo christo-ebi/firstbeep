@@ -26,13 +26,13 @@ def test_events():
     "Events arrive with their severity"
     for severity in ["INFO", "LOW", "MEDIUM", "HIGH"]:
         send("OBC.SEND_EVENT", severity=severity)
-        event("asked for by the ground", unit="OBC")
+        event("asked for by the ground", subsystem="OBC")
 
 def test_over_current():
     "EPS-REQ-0130: too much current raises an event"
     send("EPS.SET_LIMIT", limit=1.6)
     send("EPS.SET_HEATER", state="ON")
-    event("above its limit", unit="EPS")
+    event("above its limit", subsystem="EPS")
 
 def after():
     send("EPS.SET_LIMIT", limit=4)

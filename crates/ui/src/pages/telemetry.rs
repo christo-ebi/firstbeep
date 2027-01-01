@@ -16,10 +16,10 @@ pub fn TelemetryPage() -> impl IntoView {
     let scope = RwSignal::new(Scope::default());
     view! {
         <div class="page">
-            <PageHead title="Telemetry" text="Live values from every unit. Select one to see its history."/>
+            <PageHead title="Telemetry" text="Live values from every subsystem. Select one to see its history."/>
             <div class="filters">
                 <SearchField text=search label="Search parameters"/>
-                <ScopePills chosen=scope unit=None/>
+                <ScopePills chosen=scope subsystem=None/>
             </div>
             <TelemetryTable scope=scope search=search/>
         </div>

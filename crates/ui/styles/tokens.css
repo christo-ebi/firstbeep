@@ -64,7 +64,7 @@
   --s3: #d28e05;
   --s4: #e24d8b;
   --s5: #9887ef;
-  /* Only for units and messages on the Traffic page, where there can be more. */
+  /* Only for subsystems and messages on the Traffic page, where there can be more. */
   --s6: #a3581e;
   --s7: #9843b1;
   --shadow: 0 1rem 3rem rgb(0 0 0 / .45);

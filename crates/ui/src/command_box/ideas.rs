@@ -1,4 +1,4 @@
-use firstbeep_core::mission::{Command, Unit, capabilities};
+use firstbeep_core::mission::{Command, Subsystem, capabilities};
 use leptos::html::Div;
 use leptos::prelude::*;
 
@@ -36,8 +36,8 @@ impl Idea {
         !matches!(self, Idea::Note | Idea::Raw)
     }
 
-    fn text(self, unit: Option<Unit>) -> String {
-        let command = example_command(unit);
+    fn text(self, subsystem: Option<Subsystem>) -> String {
+        let command = example_command(subsystem);
         match self {
             Idea::Check => format!("{command} expect "),
             Idea::Queue => format!("{command}; wait 10s; "),
@@ -49,10 +49,10 @@ impl Idea {
     }
 }
 
-/// A harmless command, from this unit if it has one.
-fn example_command(unit: Option<Unit>) -> String {
+/// A harmless command, from this subsystem if it has one.
+fn example_command(subsystem: Option<Subsystem>) -> String {
     let harmless = || Command::offered().filter(|c| !c.critical);
-    let own = harmless().find(|c| unit.is_none_or(|u| u == c.app.unit));
+    let own = harmless().find(|c| subsystem.is_none_or(|u| u == c.app.subsystem));
     let Some(command) = own.or_else(|| harmless().next()) else { return String::new() };
     let args = command.args.iter().map(|arg| format!(" {}={}", arg.name, arg.default));
     std::iter::once(command.path()).chain(args).collect()
@@ -66,7 +66,7 @@ pub fn IdeasMenu(state: BoxState) -> impl IntoView {
     let row = move |idea: Idea| {
         let (symbol, title, detail) = idea.describe();
         let choose = move |_| {
-            let text = idea.text(state.unit.get_untracked());
+            let text = idea.text(state.subsystem.get_untracked());
             // The menu gives the focus back when it closes, so wait for that.
             request_animation_frame(move || {
                 state.write(text);

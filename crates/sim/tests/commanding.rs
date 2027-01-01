@@ -103,7 +103,7 @@ fn an_effect_is_timed_from_its_command() {
 }
 
 #[test]
-fn a_command_to_one_unit_can_change_another() {
+fn a_command_to_one_subsystem_can_change_another() {
     let mut bench = Bench::new();
     bench.send("COM.SET_TX_POWER power=32");
     bench.run(12);
@@ -140,7 +140,7 @@ fn without_acknowledgement_only_failures_are_reported() {
     let sent = bench.sent(id);
     assert_eq!((sent.outcome, reported(&sent.stages)), (Outcome::Failed, [None, Some(false), None, None]));
     assert_eq!(reports(&bench, sent.count), 1);
-    // Nothing is claimed about a unit that is not there.
+    // Nothing is claimed about a subsystem that is not there.
     let id = bench.send("PLD.SELF_TEST ack=none");
     bench.run(20);
     assert_eq!(bench.sent(id).outcome, Outcome::Unconfirmed);

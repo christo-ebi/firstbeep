@@ -11,6 +11,7 @@ use crate::mission::LinkDef;
 
 pub(super) struct Header {
     pub name: &'static str,
+    pub about: &'static str,
     pub standard: Standard,
     pub packets: &'static dyn PacketStandard,
     /// Values stand lowest byte first, unless they say otherwise.
@@ -22,7 +23,7 @@ pub(super) struct Header {
 
 pub(super) fn read(node: Node) -> Option<Header> {
     let settings = ["pus", "cfs", "fprime"];
-    node.allow(1, &["standard", "byte-order"], &["events", "failure", "link", "pus", "cfs", "fprime"]);
+    node.allow(1, &["standard", "byte-order"], &["about", "events", "failure", "link", "pus", "cfs", "fprime"]);
     node.needs("standard");
     let key = node.property_text("standard")?;
     let Some(standard) = Standard::from_key(key) else {
@@ -45,6 +46,7 @@ pub(super) fn read(node: Node) -> Option<Header> {
     events.iter().for_each(|events| events.allow(0, &["numbered-by"], &[]));
     Some(Header {
         name: keep(node.text()?),
+        about: node.child("about").and_then(Node::text).map_or("", keep),
         standard,
         packets,
         is_little,

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use firstbeep_core::mission::{Param, Unit};
+use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::{use_navigate, use_query_map};
@@ -56,7 +56,7 @@ fn follow_address(view: ChartView) {
     });
 }
 
-/// A chart with its heading, toolbar, legend and numbers. On unit pages it
+/// A chart with its heading, toolbar, legend and numbers. On subsystem pages it
 /// leads with one parameter; on the Compare page there is no lead.
 #[component]
 pub fn ChartCard(#[prop(into)] lead: Signal<Option<Param>>, extras: RwSignal<Vec<ChartLine>>) -> impl IntoView {
@@ -88,16 +88,17 @@ pub fn ChartCard(#[prop(into)] lead: Signal<Option<Param>>, extras: RwSignal<Vec
     on_cleanup(move || escape.remove());
 
     let has_several = Memo::new(move |_| lines.with(|l| l.len() > 1));
-    let units = Signal::derive(move || lines.with(|l| l.iter().map(|x| x.param.app.unit).collect::<Vec<Unit>>()));
+    let subsystems =
+        Signal::derive(move || lines.with(|l| l.iter().map(|x| x.param.app.subsystem).collect::<Vec<Subsystem>>()));
     let shows_one_plot = move || !shows_table.get() && (is_overlaid.get() || !has_several.get());
     let single = move || lead.get().filter(|_| !has_several.get());
     view! {
         <section class="card flush chart-card" class:full=move || is_full_screen.get()>
-            {move || lead.get().map(|param| view! { <Headline param=param view=view units=units/> })}
+            {move || lead.get().map(|param| view! { <Headline param=param view=view subsystems=subsystems/> })}
             <div class="chart-area" class:over=shows_one_plot>
                 <Toolbar
                     view=view
-                    units=units
+                    subsystems=subsystems
                     lead=lead
                     extras=extras
                     shows_table=shows_table
@@ -166,7 +167,7 @@ fn LineChip(
                 title="Open this parameter"
                 on:click=move |_| go.run((param, false))
             >
-                <b>{param.name}</b><small class="mono">{param.app.unit.key}</small>
+                <b>{param.name}</b><small class="mono">{param.app.subsystem.key}</small>
             </button>
             <span class="num">{move || param.text(value.get())}</span>
             <Show when=move || lead.get() != Some(param)>

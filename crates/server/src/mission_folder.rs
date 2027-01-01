@@ -24,8 +24,7 @@ const RECORD: char = '\u{1e}';
 /// Larger files are no runsheets.
 const LARGEST: usize = 256 * 1024;
 
-/// The body has a line for each unit, see [`Layout::to_text`]. An empty one means
-/// everything.
+/// The body is what the file should say. An empty one means everything.
 pub async fn change_bench(
     State(shared): State<Shared>,
     ConnectInfo(from): ConnectInfo<SocketAddr>,
@@ -36,9 +35,8 @@ pub async fn change_bench(
     blocking(move || {
         let hub = &shared.hub;
         install(hub.mission);
-        let layout = if body.trim().is_empty() { Layout::everything() } else { Layout::read(&body) };
-        if layout.0.is_empty() {
-            return Err(refused("Nothing of this is in the mission"));
+        if let Some(problem) = Layout::problems(&body).first() {
+            return Err(refused(problem));
         }
         let file = beside(hub.tests.mission(), BENCH);
         let mut known = hub.bench();
@@ -47,7 +45,7 @@ pub async fn change_bench(
                 "bench.kdl has been changed by hand. Run `firstbeep reload` first, so that nothing is lost",
             ));
         }
-        let new = layout.to_file().unwrap_or_default();
+        let new = Layout::read(&body).to_file();
         write(&file, &new)?;
         known.clone_from(&new);
         hub.keep(BENCH, new.clone().into_bytes());

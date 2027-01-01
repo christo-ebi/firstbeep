@@ -19,9 +19,10 @@ pub(super) fn load() -> &'static Mission {
     super::file::load(FILE).unwrap_or_else(|_| {
         Box::leak(Box::new(Mission {
             name: "The demonstration could not be read",
+            about: "",
             standard: Standard::Pus,
             packets: Standard::Pus.packets(),
-            units: vec![],
+            subsystems: vec![],
             apps: vec![],
             params: vec![],
             reports: vec![],
@@ -56,7 +57,7 @@ macro_rules! names {
     };
 }
 
-names! { units: Unit
+names! { subsystems: Subsystem
     EPS = "EPS",
     OBC = "OBC",
     COM = "COM",
@@ -173,7 +174,7 @@ names! { reports: Report
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mission::{App, Command, Param, Report, Unit};
+    use crate::mission::{App, Command, Param, Report, Subsystem};
 
     #[test]
     fn the_file_has_no_mistake() {
@@ -183,7 +184,12 @@ mod tests {
 
     #[test]
     fn names_stand_for_the_right_entries() {
-        assert!(units::ALL.iter().map(|(unit, name)| (*unit, *name)).eq(Unit::all().map(|u| (u, u.key))));
+        assert!(
+            subsystems::ALL
+                .iter()
+                .map(|(subsystem, name)| (*subsystem, *name))
+                .eq(Subsystem::all().map(|u| (u, u.key)))
+        );
         assert_eq!(apps::ALL.len(), App::all().count());
         assert!(apps::ALL.iter().all(|(app, name)| format!("{app:?}") == *name));
         assert_eq!(params::ALL.len(), Param::all().count());

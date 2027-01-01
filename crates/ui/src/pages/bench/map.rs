@@ -1,10 +1,10 @@
 //! The chosen parameters at a glance.
 
 use firstbeep_core::ground::Ground;
-use firstbeep_core::mission::{Health, Param, Unit};
+use firstbeep_core::mission::{Health, Param, Subsystem};
 use leptos::prelude::*;
 
-use crate::components::{health_class, icon, param_href, unit_href};
+use crate::components::{health_class, icon, param_href, subsystem_href};
 use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
@@ -12,19 +12,21 @@ use crate::state::{Topic, use_ctx};
 #[component]
 pub fn HealthMap() -> impl IntoView {
     let ctx = use_ctx();
-    // A unit that is not shown appears while something in it is out of limits.
+    // A subsystem that is not shown appears while something in it is out of limits.
     let urgent = ctx.memo(Topic::Values, move |ground| {
-        let is_urgent = |unit: &Unit| unit.params().any(|param| is_out_of_limits(ground, param));
-        Unit::all().filter(is_urgent).collect::<Vec<_>>()
+        let is_urgent = |subsystem: &Subsystem| subsystem.params().any(|param| is_out_of_limits(ground, param));
+        Subsystem::all().filter(is_urgent).collect::<Vec<_>>()
     });
-    let units = move || {
-        let chosen: Vec<Unit> = ctx.bench.with(|layout| layout.0.iter().map(|(unit, _)| *unit).collect());
-        let more: Vec<Unit> = urgent.get().into_iter().filter(|unit| !chosen.contains(unit)).collect();
+    let subsystems = move || {
+        let chosen: Vec<Subsystem> =
+            ctx.bench.with(|layout| layout.tiles.iter().map(|(subsystem, _)| *subsystem).collect());
+        let more: Vec<Subsystem> = urgent.get().into_iter().filter(|subsystem| !chosen.contains(subsystem)).collect();
         [chosen, more].concat()
     };
+    let group = |subsystem| view! { <Group subsystem=subsystem/> };
     view! {
         <section class="card map" aria-label="Health map">
-            <For each=units key=|unit| *unit children=|unit| view! { <Group unit=unit/> }/>
+            <For each=subsystems key=|subsystem| *subsystem children=group/>
             <p class="legend">
                 <span class="ramp">
                     <i class="sw m0"></i><i class="sw m1"></i><i class="sw m2"></i>
@@ -43,22 +45,24 @@ fn is_out_of_limits(ground: &Ground, param: Param) -> bool {
     matches!(ground.health.of(param), Health::Warning | Health::Alarm)
 }
 
-/// The chosen parameters of a unit, and those that are out of limits, whether
+/// The chosen parameters of a subsystem, and those that are out of limits, whether
 /// they were chosen or not.
 #[component]
-fn Group(unit: Unit) -> impl IntoView {
+fn Group(subsystem: Subsystem) -> impl IntoView {
     let ctx = use_ctx();
     let urgent = ctx.memo(Topic::Values, move |ground| {
-        unit.params().filter(|param| is_out_of_limits(ground, *param)).collect::<Vec<_>>()
+        subsystem.params().filter(|param| is_out_of_limits(ground, *param)).collect::<Vec<_>>()
     });
     let params = move || {
-        let chosen = ctx.bench.with(|layout| layout.of(unit).to_vec());
+        let chosen = ctx.bench.with(|layout| layout.of(subsystem).to_vec());
         let more: Vec<Param> = urgent.get().into_iter().filter(|param| !chosen.contains(param)).collect();
         [chosen, more].concat()
     };
     view! {
         <div class="map-group">
-            <a href=in_folder(&unit_href(unit)) class="map-title"><b>{unit.name}</b><span>{unit.origin.label()}</span></a>
+            <a href=in_folder(&subsystem_href(subsystem)) class="map-title">
+                <b>{subsystem.name}</b><span>{subsystem.origin.label()}</span>
+            </a>
             <div class="tiles">
                 <For each=params key=|param| *param children=|param| view! { <Tile param=param/> }/>
             </div>

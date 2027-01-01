@@ -3,7 +3,7 @@ use firstbeep_proto::Ack;
 use super::condition::condition_words;
 use super::{CommandRequest, Condition, after_word, parse};
 use crate::format;
-use crate::mission::Unit;
+use crate::mission::Subsystem;
 use crate::wire::RawPacket;
 
 /// One step of a queue, a runsheet line or a test procedure.
@@ -75,9 +75,9 @@ fn duration(text: &str) -> Result<f64, String> {
     let wrong = || "Give a time, such as 30s or 2min".to_string();
     let text = text.replace(' ', "").to_lowercase();
     let cut = text.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(text.len());
-    let (number, unit) = text.split_at_checked(cut).ok_or_else(wrong)?;
+    let (number, subsystem) = text.split_at_checked(cut).ok_or_else(wrong)?;
     let number: f64 = number.parse().map_err(|_| wrong())?;
-    let seconds = match unit {
+    let seconds = match subsystem {
         "" | "s" | "sec" => number,
         "m" | "min" => number * 60.0,
         _ => return Err(wrong()),
@@ -89,9 +89,9 @@ fn duration(text: &str) -> Result<f64, String> {
     }
 }
 
-fn expectation(text: &str, unit: Option<Unit>) -> Result<Step, String> {
+fn expectation(text: &str, subsystem: Option<Subsystem>) -> Result<Step, String> {
     let words = condition_words(text);
-    let condition = Condition::read(&words, unit)?;
+    let condition = Condition::read(&words, subsystem)?;
     let limit = match words.get(3..) {
         None | Some([]) => DEFAULT_LIMIT,
         Some([word, time @ ..]) if word == "in" || word == "within" => duration(&time.concat())?,
@@ -113,15 +113,15 @@ pub(super) fn split_expect(text: &str) -> (&str, Option<&str>) {
     parts.map_or((text, None), |(command, condition)| (command, Some(condition)))
 }
 
-/// Reads one entry. A parameter without a unit is looked for on `unit` first.
-pub fn read_entry(text: &str, unit: Option<Unit>) -> Result<Entry, String> {
+/// Reads one entry. A parameter without a subsystem is looked for on `subsystem` first.
+pub fn read_entry(text: &str, subsystem: Option<Subsystem>) -> Result<Entry, String> {
     let text = text.trim();
     if let Some(note) = after_word(text, "note") {
         return if note.is_empty() { Err("Type the note".into()) } else { Ok(Entry::Note(note.into())) };
     }
     if let Some(alert) = after_word(text, "alert") {
         let words = condition_words(alert);
-        let condition = Condition::read(&words, unit)?;
+        let condition = Condition::read(&words, subsystem)?;
         if words.len() > 3 {
             return Err("An alert has no time limit. It stays until you remove it.".into());
         }
@@ -136,13 +136,13 @@ pub fn read_entry(text: &str, unit: Option<Unit>) -> Result<Entry, String> {
     {
         return parse(command).map(Entry::Command);
     }
-    read_queue(text, unit).map(Entry::Queue)
+    read_queue(text, subsystem).map(Entry::Queue)
 }
 
-fn read_queue(text: &str, unit: Option<Unit>) -> Result<Vec<Step>, String> {
+fn read_queue(text: &str, subsystem: Option<Subsystem>) -> Result<Vec<Step>, String> {
     let mut steps = vec![];
-    // A check without a unit is about the unit of the last command.
-    let mut unit = unit;
+    // A check without a subsystem is about the subsystem of the last command.
+    let mut subsystem = subsystem;
     for part in text.split(';').map(str::trim) {
         if part.is_empty() {
             return Err("Add another step after the semicolon".into());
@@ -150,14 +150,14 @@ fn read_queue(text: &str, unit: Option<Unit>) -> Result<Vec<Step>, String> {
         if let Some(time) = after_word(part, "wait") {
             steps.push(Step::Wait(duration(time)?));
         } else if let Some(condition) = after_word(part, "expect") {
-            steps.push(expectation(condition, unit)?);
+            steps.push(expectation(condition, subsystem)?);
         } else {
             let (command, condition) = split_expect(part);
             let request = parse(command)?;
-            unit = Some(request.command.app.unit);
+            subsystem = Some(request.command.app.subsystem);
             steps.extend(send_steps(request));
             if let Some(condition) = condition {
-                steps.push(expectation(condition, unit)?);
+                steps.push(expectation(condition, subsystem)?);
             }
         }
     }
@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn a_check_is_about_the_unit_of_its_command() {
+    fn a_check_is_about_the_subsystem_of_its_command() {
         let steps = queue("EPS.SET_HEATER state=ON expect BAT_TEMP>25 in 2 min");
         let warm = Condition { param: params::BAT_TEMP, comparison: Comparison::Above, value: 25.0 };
         assert!(matches!(steps.as_slice(), [Step::Send(_), Step::Reports, Step::Expect(c, 120.0)] if *c == warm));

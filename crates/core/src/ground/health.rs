@@ -81,7 +81,7 @@ impl HealthMonitor {
 }
 
 /// What the ground calls its own checks, so that they are not taken for events
-/// that a unit sent. None where the ground raises nothing of that level.
+/// that a subsystem sent. None where the ground raises nothing of that level.
 pub fn check_name(level: Severity) -> Option<&'static str> {
     match level {
         Severity::High => Some("Alarm"),

@@ -48,7 +48,7 @@ test('going around works in a folder', async ({ page }) => {
   await page.goBack();
   await expect(page.locator('.crumbs')).toContainText('Events');
   // A chart writes its moment into the address.
-  await open(page, `${FOLDER}unit/EPS?p=BUS_V`);
+  await open(page, `${FOLDER}subsystem/EPS?p=BUS_V`);
   await page.locator('a', { hasText: 'Open in Compare' }).or(page.locator('aside a.nav', { hasText: 'Compare' })).first().click();
   await expect(page).toHaveURL(/\/firstbeep\/compare/);
   await page.reload();

@@ -1,4 +1,4 @@
-//! One value for each unit, app, parameter or command.
+//! One value for each subsystem, app, parameter or command.
 
 use std::marker::PhantomData;
 use std::ops::{Index, IndexMut};

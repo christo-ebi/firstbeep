@@ -353,7 +353,7 @@
 
 /* Planner */
 
-.plan-unit th {
+.plan-subsystem th {
   padding-top: 1.25rem;
   font-size: calc(.875rem * var(--fs));
   color: var(--ink);

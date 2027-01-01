@@ -3,7 +3,7 @@
 
 use firstbeep_core::format;
 use firstbeep_core::ground::Ground;
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use firstbeep_core::traffic::{TrafficView, Window};
 use leptos::ev::{PointerEvent, WheelEvent};
 use leptos::prelude::*;
@@ -95,7 +95,7 @@ pub(super) fn TimeButtons(filters: Filters) -> impl IntoView {
         }
     };
     let cannot_zoom = move |out: bool| Signal::derive(move || filters.window.get().next(out).is_none());
-    let units = Signal::derive(|| Unit::all().collect::<Vec<_>>());
+    let subsystems = Signal::derive(|| Subsystem::all().collect::<Vec<_>>());
     view! {
         <div class="time-buttons">
             <div class="seg" role="group" aria-label="Move through time">
@@ -104,7 +104,7 @@ pub(super) fn TimeButtons(filters: Filters) -> impl IntoView {
                 {button("Earlier", "back", is_first.into(), Callback::new(move |()| filters.shift(-half())))}
                 {button("Later", "forward", is_live.into(), Callback::new(move |()| filters.shift(half())))}
             </div>
-            <GoToTime units=units on_go=Callback::new(move |t| filters.jump_to(t)) is_link=false/>
+            <GoToTime subsystems=subsystems on_go=Callback::new(move |t| filters.jump_to(t)) is_link=false/>
         </div>
     }
 }

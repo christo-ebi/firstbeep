@@ -1,4 +1,4 @@
-runsheet: Power of each unit
+runsheet: Power of each subsystem
 watch: EPS.BUS_I, EPS.BUS_V, EPS.XBT_I, EPS.WHEEL_I
 # Switches one large load after the other. Compare with the power budget
 note Everything in standby

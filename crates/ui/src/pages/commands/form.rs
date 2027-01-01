@@ -61,9 +61,9 @@ pub fn CommandForm(command: Command) -> impl IntoView {
     });
     let can = capabilities();
     let app = command.app;
-    let place = format!("{}, {}, {}", app.unit.name, app.name, address(app));
-    let absent = (app.unit.origin == Origin::Absent).then(|| {
-        let text = format!("{} is not connected. This command will time out.", app.unit.name);
+    let place = format!("{}, {}, {}", app.subsystem.name, app.name, address(app));
+    let absent = (app.subsystem.origin == Origin::Absent).then(|| {
+        let text = format!("{} is not connected. This command will time out.", app.subsystem.name);
         view! { <p class="banner">{icon("stale")}{text}</p> }
     });
     let args = form.values.with_value(|values| {
@@ -100,7 +100,7 @@ pub fn CommandForm(command: Command) -> impl IntoView {
 
 /// Field for one argument.
 fn argument(arg: &'static ArgDef, value: RwSignal<String>) -> AnyView {
-    let (keyboard, unit, hint) = match arg.kind {
+    let (keyboard, subsystem, hint) = match arg.kind {
         ArgKind::Choice { options, .. } => return choice_argument(arg, options, value).into_any(),
         ArgKind::Number { low, high, eng } => ("decimal", eng, format!("{low} to {high} {eng}")),
         ArgKind::Text { bytes, is_sized } => {
@@ -121,7 +121,7 @@ fn argument(arg: &'static ArgDef, value: RwSignal<String>) -> AnyView {
                     prop:value=move || value.get()
                     on:input=move |e| value.set(event_target_value(&e))
                 />
-                {(!unit.is_empty()).then(|| view! { <em>{unit}</em> })}
+                {(!subsystem.is_empty()).then(|| view! { <em>{subsystem}</em> })}
             </span>
             <small class:alarm-text=is_wrong>{hint}</small>
         </label>

@@ -1,4 +1,4 @@
-use firstbeep_core::mission::{Command, Scope, Unit};
+use firstbeep_core::mission::{Command, Scope, Subsystem};
 use leptos::prelude::*;
 
 use crate::browser;
@@ -8,7 +8,7 @@ use crate::state::{Ctx, use_ctx};
 /// The commands to choose from. `current` is the chosen one, or the first.
 #[component]
 pub fn Catalogue(
-    unit: Signal<Option<Unit>>,
+    subsystem: Signal<Option<Subsystem>>,
     chosen_scope: RwSignal<Scope>,
     scope: Signal<Scope>,
     current: RwSignal<Option<Command>>,
@@ -28,7 +28,7 @@ pub fn Catalogue(
     view! {
         <div class="card flush catalog">
             <SearchField text=search label="Find a command"/>
-            <div class="catalog-filter"><ScopePills chosen=chosen_scope unit=unit/></div>
+            <div class="catalog-filter"><ScopePills chosen=chosen_scope subsystem=subsystem/></div>
             <ul>
                 <For
                     each=move || found.get()

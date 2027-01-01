@@ -1,9 +1,9 @@
-//! Reads a mission file: the units, apps, telemetry and commands of a
+//! Reads a mission file: the subsystems, apps, telemetry and commands of a
 //! spacecraft, written in KDL. `docs/MISSION-FILE.md` explains it to its authors.
 //!
 //! - `reader`: nodes of the file, and the collection of mistakes
 //! - `header`: name, packet standard and link
-//! - `parts`: units, apps and parameters
+//! - `parts`: subsystems, apps and parameters
 //! - `messages`: reports, commands and events, which refer to parameters
 
 mod header;
@@ -20,7 +20,7 @@ pub use reader::Problem;
 use reader::{Node, Reader};
 
 use super::messages::{command_key, report_key};
-use super::{App, Command, Mission, Procedure, Report, Unit, install};
+use super::{App, Command, Mission, Procedure, Report, Subsystem, install};
 use crate::language::{Entry, read_entry};
 use parts::Parts;
 
@@ -80,11 +80,16 @@ fn check_depth(text: &str) -> Result<(), usize> {
     Ok(())
 }
 
+/// Recordings keep the mission file of their time. It said "unit" until 2027.
+fn is_subsystem(kind: &str) -> bool {
+    ["subsystem", "unit"].contains(&kind)
+}
+
 fn read(reader: &Reader, document: &KdlDocument) -> Option<Mission> {
     let nodes: Vec<Node> = document.nodes().iter().map(|node| Node::new(reader, node)).collect();
     for node in &nodes {
-        if !["mission", "unit", "procedure"].contains(&node.kind()) {
-            node.complain(format!("\"{}\" is not known here. Possible: mission, unit, procedure", node.kind()));
+        if !is_subsystem(node.kind()) && !["mission", "procedure"].contains(&node.kind()) {
+            node.complain(format!("\"{}\" is not known here. Possible: mission, subsystem, procedure", node.kind()));
         }
     }
     let mut heads = nodes.iter().filter(|node| node.kind() == "mission");
@@ -96,9 +101,9 @@ fn read(reader: &Reader, document: &KdlDocument) -> Option<Mission> {
     let header = header::read(*head)?;
 
     let mut parts = Parts::default();
-    nodes.iter().filter(|node| node.kind() == "unit").for_each(|node| parts.add_unit(*node, &header));
-    if parts.units.is_empty() {
-        head.complain("The mission has no unit");
+    nodes.iter().filter(|node| is_subsystem(node.kind())).for_each(|node| parts.add_subsystem(*node, &header));
+    if parts.subsystems.is_empty() {
+        head.complain("The mission has no subsystem");
     }
     parts.choose_heroes();
     let messages = messages::read(&parts, &header);
@@ -106,9 +111,10 @@ fn read(reader: &Reader, document: &KdlDocument) -> Option<Mission> {
     let procedures = procedures.filter_map(|node| read_procedure(*node, &parts)).collect::<Vec<_>>();
     Some(Mission {
         name: header.name,
+        about: header.about,
         standard: header.standard,
         packets: header.packets,
-        units: parts.units,
+        subsystems: parts.subsystems,
         scheduler: parts.scheduler,
         apps: parts.apps,
         params: parts.params,
@@ -124,23 +130,24 @@ fn read(reader: &Reader, document: &KdlDocument) -> Option<Mission> {
 }
 
 fn read_procedure(node: Node, parts: &Parts) -> Option<Procedure> {
-    node.allow(1, &["name", "requirement", "unit"], &["step"]);
-    node.needs("unit");
+    node.allow(1, &["name", "requirement", "subsystem", "unit"], &["step"]);
+    let word = if node.has("unit") { "unit" } else { "subsystem" };
+    node.needs(word);
     let steps: Vec<&str> = node.all("step").filter_map(Node::text).collect();
     if steps.is_empty() {
         node.complain("The procedure has no step");
     }
     let id = node.text()?;
-    let key = node.property_text("unit")?;
-    let Some(unit) = parts.units.iter().position(|unit| unit.key == key) else {
-        node.complain(format!("There is no unit \"{key}\""));
+    let key = node.property_text(word)?;
+    let Some(subsystem) = parts.subsystems.iter().position(|subsystem| subsystem.key == key) else {
+        node.complain(format!("There is no subsystem \"{key}\""));
         return None;
     };
     Some(Procedure {
         id: keep(id),
         name: keep(node.property_text("name").unwrap_or(id)),
         requirement: keep(node.property_text("requirement").unwrap_or_default()),
-        unit: Unit::at(unit as u16),
+        subsystem: Subsystem::at(subsystem as u16),
         script: keep(&steps.join("; ")),
     })
 }
@@ -184,8 +191,8 @@ fn find(document: &KdlDocument, kind: &str, app: App, name: &str) -> usize {
         node.get(0)
             .is_some_and(|v| v.as_string() == Some(name) || v.as_integer().is_some_and(|n| n.to_string() == name))
     };
-    let unit = document.nodes().iter().find(|n| n.name().value() == "unit" && is_called(n, app.unit.key));
-    let app = unit.and_then(|u| u.iter_children().find(|n| n.name().value() == "app" && is_called(n, app.key)));
+    let subsystem = document.nodes().iter().find(|n| is_subsystem(n.name().value()) && is_called(n, app.subsystem.key));
+    let app = subsystem.and_then(|u| u.iter_children().find(|n| n.name().value() == "app" && is_called(n, app.key)));
     let node = app.and_then(|a| a.iter_children().filter(|n| n.name().value() == kind && is_called(n, name)).last());
     node.map_or(0, |n| n.name().span().offset())
 }

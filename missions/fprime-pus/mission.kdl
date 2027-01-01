@@ -2,6 +2,7 @@
 // packets on. The services are those of AcubeSAT's ecss-services.
 
 mission "F´ with PUS" standard="pus" {
+    about "A power unit and an on-board computer that speak ECSS PUS, inside NASA's F´. Their hardware is simulated."
     pus report-id-bytes=1 event-id-bytes=2 function-id-bytes=1 step-id-bytes=1 {
         // Tenths of a second, in four bytes.
         time "count" bytes=4 tick=0.1 epoch="2020-01-01"
@@ -17,7 +18,7 @@ mission "F´ with PUS" standard="pus" {
     failure 104 "The self-test failed"
 }
 
-unit "EPS" name="Power control" origin="simulator" hero="BUS_V" {
+subsystem "EPS" name="Power control" origin="simulator" hero="BUS_V" {
     link "UDP, Drv.Udp and PusRouter"
     model "PUS app in F´"
     firmware "F´ 4.4.2"
@@ -51,7 +52,7 @@ unit "EPS" name="Power control" origin="simulator" hero="BUS_V" {
     }
 }
 
-unit "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
+subsystem "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
     link "UDP, Drv.Udp and PusRouter"
     model "PUS app in F´"
     firmware "F´ 4.4.2"

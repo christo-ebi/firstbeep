@@ -128,7 +128,7 @@ fn what_is_not_as_expected_fails_with_its_line() {
     assert_eq!((result.verdict, result.steps.len()), (Verdict::Failed, 1));
     assert!(result.note.starts_with("Line 2: Expect Bus voltage below 5") && result.note.contains("Still 28"));
     assert!((8.0..9.0).contains(&result.seconds), "{}", result.seconds);
-    // Nothing comes from a unit that is not there.
+    // Nothing comes from a subsystem that is not there.
     let result = test("def test_a():\n    tm(\"PLD.SENS_T\", within=5)\n");
     assert!(result.verdict == Verdict::Failed && result.note.contains("No value arrived"), "{}", result.note);
 }

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use firstbeep_core::ground::{Ground, Kind, Outcome};
 use firstbeep_core::language::parse;
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use firstbeep_core::source::{Answer, Crossing, DataSource, Order, Received};
 use firstbeep_core::wire::{self, RawPacket};
 
@@ -120,13 +120,13 @@ fn a_refusal_and_silence_are_not_taken_for_success() {
 #[test]
 fn notes_are_shared() {
     let (_, [mut mine, mut other]) = two_screens();
-    let eps = Unit::by_key("EPS");
+    let eps = Subsystem::by_key("EPS");
     mine.note("Swapped\nharness".into(), eps, NOW);
     assert_eq!(mine.notes.iter().count(), 0);
     [&mut mine, &mut other].iter_mut().for_each(|ground| ground.poll(NOW + 2.0));
     for ground in [&mine, &other] {
         let note = ground.notes.iter().next().unwrap();
-        assert_eq!((note.text.as_str(), note.unit), ("Swapped\nharness", eps));
+        assert_eq!((note.text.as_str(), note.subsystem), ("Swapped\nharness", eps));
     }
 }
 

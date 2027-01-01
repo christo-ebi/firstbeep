@@ -1,5 +1,5 @@
 use firstbeep_core::format;
-use firstbeep_core::mission::{Param, Unit};
+use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
 
 use super::go_to_time::GoToTime;
@@ -13,7 +13,7 @@ const TREND_SAMPLES: usize = 5;
 
 /// Name, value and state of the parameter that a chart is about.
 #[component]
-pub fn Headline(param: Param, view: ChartView, #[prop(into)] units: Signal<Vec<Unit>>) -> impl IntoView {
+pub fn Headline(param: Param, view: ChartView, #[prop(into)] subsystems: Signal<Vec<Subsystem>>) -> impl IntoView {
     let ctx = use_ctx();
     let go = go_to_param();
     let value = ctx.live_value(param);
@@ -49,7 +49,7 @@ pub fn Headline(param: Param, view: ChartView, #[prop(into)] units: Signal<Vec<U
                 <p class="hero">
                     <strong class="num">{move || param.number(value.get())}</strong><span>{param.eng}</span>{trend}
                 </p>
-                <p class="when num">{when}" "<GoToTime units=units on_go=Callback::new(move |t| view.jump_to(t)) is_link=true/></p>
+                <p class="when num">{when}" "<GoToTime subsystems=subsystems on_go=Callback::new(move |t| view.jump_to(t)) is_link=true/></p>
             </div>
             <HealthChip health=health/>
         </header>

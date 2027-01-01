@@ -28,7 +28,7 @@ pub fn App(session: Session) -> impl IntoView {
                     <main>
                         <Routes fallback=|| view! { <NotFound/> }>
                             <Route path=path!("/") view=BenchPage/>
-                            <Route path=path!("/unit/:key") view=UnitPage/>
+                            <Route path=path!("/subsystem/:key") view=SubsystemPage/>
                             <Route path=path!("/telemetry") view=TelemetryPage/>
                             <Route path=path!("/compare") view=ComparePage/>
                             <Route path=path!("/commands") view=CommandsPage/>

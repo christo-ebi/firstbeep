@@ -5,7 +5,7 @@ be copied, or kept in git, as a whole.
 
 ```
 cfs-pus/
-  mission.kdl            the spacecraft: units, apps, telemetry, commands and the link
+  mission.kdl            the spacecraft: subsystems, apps, telemetry, commands and the link
   bench.kdl              what the Bench page shows
   alerts.txt             what the server watches, one condition a line
   runsheets/             one text file for each runsheet

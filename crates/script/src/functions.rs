@@ -198,16 +198,19 @@ pub(crate) fn functions(builder: &mut GlobalsBuilder) {
     /// Waits for an event of the spacecraft that contains a text.
     fn event<'v>(
         #[starlark(require = pos)] text: &str,
-        #[starlark(require = named)] unit: Option<&str>,
+        #[starlark(require = named)] subsystem: Option<&str>,
         #[starlark(require = named, default = UnpackFloat(WITHIN))] within: UnpackFloat,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> anyhow::Result<NoneType> {
         let bench = Bench::current()?;
         let (since, wanted) = (bench.since(), text.to_lowercase());
-        let from = |ours: Option<&str>| unit.is_none_or(|unit| ours.is_some_and(|key| key.eq_ignore_ascii_case(unit)));
+        let from = |ours: Option<&str>| {
+            subsystem.is_none_or(|subsystem| ours.is_some_and(|key| key.eq_ignore_ascii_case(subsystem)))
+        };
         let found = bench.until(within.0, |ground| {
             let mut new = ground.events.iter().filter(|event| event.t >= since && !event.from_ground);
-            let ours = new.find(|e| from(e.app.map(|app| app.unit.key)) && e.text.to_lowercase().contains(&wanted));
+            let ours =
+                new.find(|e| from(e.app.map(|app| app.subsystem.key)) && e.text.to_lowercase().contains(&wanted));
             ours.map(|event| format!("{}: {}", event.label, event.text))
         })?;
         let result = found.ok_or_else(|| format!("No such event in {:.0} s", within.0));

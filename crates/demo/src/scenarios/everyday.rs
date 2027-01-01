@@ -21,8 +21,8 @@ pub const ALL: &[Scenario] = &[
         title: "Warm the battery",
         about: "The battery heater is switched on for a minute. The bus has to carry it.",
         look: &[
-            look("/unit/EPS?p=BUS_I", "The current rises by about 0.9 A, right after the command on the chart"),
-            look("/unit/EPS?p=BAT_TEMP", "The battery slowly gets warmer"),
+            look("/subsystem/EPS?p=BUS_I", "The current rises by about 0.9 A, right after the command on the chart"),
+            look("/subsystem/EPS?p=BAT_TEMP", "The battery slowly gets warmer"),
         ],
         steps: &[(3.0, Step::Send("EPS.SET_HEATER state=ON")), (63.0, Step::Send("EPS.SET_HEATER state=OFF"))],
         seconds: 75.0,
@@ -32,7 +32,7 @@ pub const ALL: &[Scenario] = &[
         title: "Fly over the ground station",
         about: "The signal grows while the spacecraft comes closer, and gets weaker when it leaves.",
         look: &[
-            look("/unit/COM?p=RSSI", "The received signal rises and falls in a smooth curve"),
+            look("/subsystem/COM?p=RSSI", "The received signal rises and falls in a smooth curve"),
             look("/traffic", "The transmitter has more power, so more data would fit"),
         ],
         steps: &[
@@ -88,7 +88,7 @@ pub const ALL: &[Scenario] = &[
         about: "The computer goes to its safest mode and back. Some commands are refused meanwhile.",
         look: &[
             look("/commands", "The wheel command is refused, and the reason is given. That is correct"),
-            look("/unit/OBC", "The software mode says SAFE, and later NOMINAL again"),
+            look("/subsystem/OBC", "The software mode says SAFE, and later NOMINAL again"),
         ],
         steps: &[
             (3.0, Step::Send("OBC.SET_MODE mode=SAFE")),
@@ -103,7 +103,7 @@ pub const ALL: &[Scenario] = &[
         about: "Three commands go up now, and the spacecraft carries them out by itself at their times.",
         look: &[
             look("/commands", "The on-board schedule counts down, and each command starts on time"),
-            look("/unit/OBC?p=SCHED_N", "The number of waiting commands goes up by three, then down"),
+            look("/subsystem/OBC?p=SCHED_N", "The number of waiting commands goes up by three, then down"),
         ],
         steps: &[
             (2.0, Step::Send("EPS.PING at=+20s")),
@@ -117,7 +117,7 @@ pub const ALL: &[Scenario] = &[
         title: "Restart the computer",
         about: "The computer is silent for 12 seconds, and then starts again. Everything else goes on.",
         look: &[
-            look("/unit/OBC", "The values turn grey, because nothing new arrives, and then come back"),
+            look("/subsystem/OBC", "The values turn grey, because nothing new arrives, and then come back"),
             look("/events", "An event says when telemetry is back"),
         ],
         steps: &[(3.0, Step::Send("OBC.REBOOT"))],

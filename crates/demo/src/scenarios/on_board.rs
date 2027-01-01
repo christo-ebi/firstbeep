@@ -1,6 +1,6 @@
 //! Something is wrong with the spacecraft.
 
-use firstbeep_core::mission::demo::{params, units};
+use firstbeep_core::mission::demo::{params, subsystems};
 use firstbeep_sim::Effect;
 
 use super::{Scenario, Step, drift, look};
@@ -9,10 +9,10 @@ pub const ALL: &[Scenario] = &[
     Scenario {
         id: "low-voltage",
         title: "Bus voltage drops",
-        about: "The supply of all units falls below its limit for half a minute.",
+        about: "The supply of all subsystems falls below its limit for half a minute.",
         look: &[
             look("/", "The voltage turns red, and shows up under “Out of limits”"),
-            look("/unit/EPS?p=BUS_V", "The line crosses the yellow and then the red limit"),
+            look("/subsystem/EPS?p=BUS_V", "The line crosses the yellow and then the red limit"),
             look("/events", "First a warning, then an alarm, then “Recovered”"),
         ],
         steps: &[(0.0, drift(params::BUS_V, 21.2, 4.0, 35.0))],
@@ -23,7 +23,7 @@ pub const ALL: &[Scenario] = &[
         title: "Computer board overheats",
         about: "The temperature climbs for two minutes. There is time to react.",
         look: &[
-            look("/unit/THM?p=OBC_T", "A slow climb: the warning comes long before the alarm"),
+            look("/subsystem/THM?p=OBC_T", "A slow climb: the warning comes long before the alarm"),
             look("/commands", "Lighten the load: switch the computer to SAFE"),
         ],
         steps: &[(0.0, drift(params::OBC_T, 74.0, 25.0, 110.0))],
@@ -52,8 +52,8 @@ pub const ALL: &[Scenario] = &[
         title: "Heater cannot be switched off",
         about: "The switch says OFF, but the current stays high and the battery gets too warm.",
         look: &[
-            look("/unit/EPS?p=BUS_I", "The command is completed, and yet the current does not fall"),
-            look("/unit/EPS?p=BAT_TEMP", "“Completed” is not proof. The temperature tells the truth"),
+            look("/subsystem/EPS?p=BUS_I", "The command is completed, and yet the current does not fall"),
+            look("/subsystem/EPS?p=BAT_TEMP", "“Completed” is not proof. The temperature tells the truth"),
         ],
         steps: &[
             (2.0, Step::Send("EPS.SET_HEATER state=ON")),
@@ -87,7 +87,7 @@ pub const ALL: &[Scenario] = &[
         title: "Wheel spins too fast",
         about: "The reaction wheel runs away, past the speed it is built for.",
         look: &[
-            look("/unit/ADC?p=WHEEL", "The speed passes 5,000 and then 6,000 rpm"),
+            look("/subsystem/ADC?p=WHEEL", "The speed passes 5,000 and then 6,000 rpm"),
             look("/commands", "Set the wheel to a lower speed"),
         ],
         steps: &[(0.0, drift(params::WHEEL, 6700.0, 9.0, 50.0))],
@@ -114,12 +114,12 @@ pub const ALL: &[Scenario] = &[
         about: "It comes back, runs for some seconds, and is gone again. Three times.",
         look: &[
             look("/events", "“Telemetry stopped” and “is back” take turns"),
-            look("/unit/OBC?p=CPU", "Gaps in the line, where nothing arrived"),
+            look("/subsystem/OBC?p=CPU", "Gaps in the line, where nothing arrived"),
         ],
         steps: &[
-            (1.0, Step::Play(Effect::Silence { unit: units::OBC, seconds: 12.0 })),
-            (25.0, Step::Play(Effect::Silence { unit: units::OBC, seconds: 12.0 })),
-            (49.0, Step::Play(Effect::Silence { unit: units::OBC, seconds: 12.0 })),
+            (1.0, Step::Play(Effect::Silence { subsystem: subsystems::OBC, seconds: 12.0 })),
+            (25.0, Step::Play(Effect::Silence { subsystem: subsystems::OBC, seconds: 12.0 })),
+            (49.0, Step::Play(Effect::Silence { subsystem: subsystems::OBC, seconds: 12.0 })),
         ],
         seconds: 75.0,
     },
@@ -128,8 +128,8 @@ pub const ALL: &[Scenario] = &[
         title: "Sensor is frozen",
         about: "The voltage stays exactly the same. It looks perfect, and that is the problem.",
         look: &[
-            look("/unit/EPS?p=BUS_V", "A real value always moves a little. This line is flat"),
-            look("/unit/EPS?p=BUS_I", "Its neighbour goes on moving"),
+            look("/subsystem/EPS?p=BUS_V", "A real value always moves a little. This line is flat"),
+            look("/subsystem/EPS?p=BUS_I", "Its neighbour goes on moving"),
         ],
         steps: &[
             (0.0, Step::Play(Effect::Freeze { param: params::BUS_V, seconds: 60.0 })),
@@ -140,7 +140,7 @@ pub const ALL: &[Scenario] = &[
     },
     Scenario {
         id: "no-answer",
-        title: "A unit does not answer",
+        title: "A subsystem does not answer",
         about: "The camera is not connected, so a command to it gets no answer at all.",
         look: &[
             look("/commands", "“No answer” is a result of its own. It is neither done nor refused"),

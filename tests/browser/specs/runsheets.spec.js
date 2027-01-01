@@ -82,7 +82,7 @@ test('a sheet can be imported from a file', async ({ page }) => {
   await expect(page.locator('.sheet-name')).toHaveValue('Imported one');
 });
 
-test('telemetry of another unit can be watched beside the lines', async ({ page }) => {
+test('telemetry of another subsystem can be watched beside the lines', async ({ page }) => {
   await newSheet(page);
   await addLine(page, 'COM.SET_TX_POWER power=32');
   await page.click('button:has-text("Add telemetry")');

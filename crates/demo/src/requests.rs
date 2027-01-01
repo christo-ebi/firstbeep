@@ -139,11 +139,10 @@ impl Server {
     }
 
     fn change_bench(&mut self, body: &str) -> Reply {
-        let layout = if body.trim().is_empty() { Layout::everything() } else { Layout::read(body) };
-        if layout.0.is_empty() {
-            return refuse("Nothing of this is in the mission");
+        if let Some(problem) = Layout::problems(body).first() {
+            return refuse(problem);
         }
-        let new = layout.to_file().unwrap_or_default();
+        let new = Layout::read(body).to_file();
         self.files.put(BENCH, new.clone());
         self.post_all(&ToScreen::Bench(new));
         Reply { status: DONE, text: String::new() }

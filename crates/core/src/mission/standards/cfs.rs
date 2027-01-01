@@ -17,7 +17,7 @@ pub(super) struct Cfs;
 
 /// The name an app signs its events with.
 fn name_in_events(app: App) -> String {
-    app.event_name.map_or_else(|| format!("{}_{}", app.unit.key, app.key), String::from)
+    app.event_name.map_or_else(|| format!("{}_{}", app.subsystem.key, app.key), String::from)
 }
 
 impl Profile for Cfs {

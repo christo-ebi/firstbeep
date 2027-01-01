@@ -149,10 +149,11 @@ fn every_scenario_can_be_read_and_played_to_its_end() {
         assert!(scenario.about.len() < 130 && scenario.look.len() >= 2, "{name}");
         for look in scenario.look {
             let (path, query) = look.page.split_once("?p=").unwrap_or((look.page, ""));
-            assert!(path == "/" || path.starts_with("/unit/") || pages.contains(&path), "{name}: {path}");
-            let unit = path.strip_prefix("/unit/").map(|unit| format!("{unit}.")).unwrap_or_default();
+            assert!(path == "/" || path.starts_with("/subsystem/") || pages.contains(&path), "{name}: {path}");
+            let subsystem =
+                path.strip_prefix("/subsystem/").map(|subsystem| format!("{subsystem}.")).unwrap_or_default();
             for param in query.split(',').filter(|param| !param.is_empty()) {
-                let param = format!("{unit}{param}");
+                let param = format!("{subsystem}{param}");
                 assert!(Param::all().any(|p| p.path() == param), "{name}: {param}");
             }
         }
@@ -184,7 +185,7 @@ fn trouble_raises_alarms_and_ordinary_moments_do_not() {
         visit.run(200);
         visit.server.play(id);
         let ground = ground(&visit.run(scenario.seconds as u32));
-        // A unit that restarts on purpose is silent for a while, which is said as well.
+        // A subsystem that restarts on purpose is silent for a while, which is said as well.
         let is_alarm =
             |e: &&Event| EventKind::of(e).from_ground && e.severity == Severity::High && !e.text.contains("stopped");
         let mut all: Vec<&str> = ground.events.iter().filter(is_alarm).filter_map(|e| Some(e.param?.id)).collect();
@@ -279,7 +280,7 @@ fn tests_pass_and_fail_and_tidy_up() {
 #[test]
 fn a_queue_runs_and_an_alert_is_kept() {
     let mut visit = Visit::new();
-    let queue = Action::StartQueue { text: "EPS.PING; wait 1s; OBC.PING".into(), unit: String::new() };
+    let queue = Action::StartQueue { text: "EPS.PING; wait 1s; OBC.PING".into(), subsystem: String::new() };
     visit.tell(&FromScreen::Act { tag: 3, at: 0, action: queue.to_text() });
     let said = visit.run(15);
     let sent = records(&said).iter().filter(|r| r.kind == RecordKind::Command).count();

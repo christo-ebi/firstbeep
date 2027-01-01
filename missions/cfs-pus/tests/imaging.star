@@ -10,12 +10,12 @@ def test_image_and_downlink():
     send("SIM.SET_MEMORY", stored=0)
     point_at_ground()
     send("PLD.TAKE_IMAGES", count=3)
-    event("Images stored", unit="PLD")
+    event("Images stored", subsystem="PLD")
     expect("OBC.STORED", above=119, below=121)
     sent = tm("COM.SENT")
     send("COM.SET_RATE", rate=200)
     send("COM.TRANSMIT", state="ON")
-    event("Everything has been sent", unit="OBC", within=20)
+    event("Everything has been sent", subsystem="OBC", within=20)
     expect("COM.SENT", above=sent + 119)
     expect("OBC.STORED", equals=0)
 
@@ -30,14 +30,14 @@ def test_shutter_stuck():
     before = tm("PLD.IMAGES")
     send("SIM.BREAK", fault="CAMERA_BROKEN")
     send("PLD.TAKE_IMAGES", count=2, fails=True)
-    event("shutter did not open", unit="PLD")
+    event("shutter did not open", subsystem="PLD")
     expect("PLD.IMAGES", equals=before)
 
 def test_memory_full():
     "Fault: a full memory refuses more images, and warns before"
     point_at_ground()
     send("SIM.SET_MEMORY", stored=960)
-    event("nearly full", unit="OBC")
+    event("nearly full", subsystem="OBC")
     send("PLD.TAKE_IMAGES", count=5, refused=True)
     send("PLD.TAKE_IMAGES", count=1)
 
@@ -45,7 +45,7 @@ def test_amplifier_overheats():
     "Fault: an amplifier without cooling switches itself off, and has to cool down"
     send("SIM.BREAK", fault="HOT_AMPLIFIER")
     send("COM.TRANSMIT", state="ON")
-    event("too hot", unit="COM", within=40)
+    event("too hot", subsystem="COM", within=40)
     expect("COM.XBT", equals="STANDBY")
     send("COM.TRANSMIT", state="ON", refused=True)
     send("SIM.REPAIR_ALL")
@@ -55,10 +55,10 @@ def test_amplifier_overheats():
 def test_signal_fades():
     "Fault: the carrier is lost while the signal is weak, and found again after"
     send("SIM.BREAK", fault="SIGNAL_LOST")
-    event("Carrier lost", unit="COM", within=20)
+    event("Carrier lost", subsystem="COM", within=20)
     expect("COM.LOCK", equals="UNLOCKED")
     send("SIM.REPAIR_ALL")
-    event("Carrier found again", unit="COM", within=20)
+    event("Carrier found again", subsystem="COM", within=20)
 
 def after():
     send("SIM.REPAIR_ALL")

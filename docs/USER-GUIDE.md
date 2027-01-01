@@ -22,7 +22,7 @@ With the demo spacecraft Pip-1, from `firstbeep up` or the public demo:
 2. Press `/`, pick `EPS.SET_HEATER`, choose `ON`, and press Enter. Watch the
    four verification dots fill in, then the temperature climb.
 3. Try `EPS.SET_PAYLOAD_RAIL state=ON`. It is critical, so you must hold the button.
-4. Set the computer to SAFE, then command the wheel. The unit refuses.
+4. Set the computer to SAFE, then command the wheel. The subsystem refuses.
 5. Open **Tests** and run "Battery heater switching", then "Camera aliveness",
    which fails because the camera is not connected.
 6. Drag across any chart to zoom in, then double-click to reset. Open **Compare**
@@ -36,6 +36,16 @@ With the demo spacecraft Pip-1, from `firstbeep up` or the public demo:
     under a chart. A damaged packet opens with the bits that probably broke, its header
     checks and its values next to the last good ones. A missing one shows its neighbours.
 11. Open **Packets**, pick a packet, and point at a field to see its bytes.
+
+## Your own Bench page
+
+**Customize** at the top of the Bench page lets you choose:
+
+- **Parameters:** which ones have a tile, and in what order.
+- **Subsystems:** which ones have a card, in what order, and which value is on it.
+
+Drag to move something, or use Shift and an arrow key. What you save is for every screen. Hidden parameters
+are still received, checked and recorded, and appear by themselves while they are out of limits.
 
 ## The command box
 
@@ -146,7 +156,7 @@ time: an hour by the second, and a day by the minute, as far as this page has lo
   at once. The plan is only a calculation. Nothing is sent to the spacecraft.
 - **Radio link** (optional): frame length, error correction, rate and passes, with presets.
 
-Only packets that cross the ground link are counted, not traffic between units on board.
+Only packets that cross the ground link are counted, not traffic between subsystems on board.
 
 ## Control
 

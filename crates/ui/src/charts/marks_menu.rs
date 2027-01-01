@@ -1,5 +1,5 @@
 use firstbeep_core::ground::EventKind;
-use firstbeep_core::mission::Unit;
+use firstbeep_core::mission::Subsystem;
 use leptos::html::Div;
 use leptos::prelude::*;
 
@@ -10,7 +10,7 @@ use crate::state::{Marks, Topic, use_ctx};
 /// Chooses which events, and whether commands, are marked on charts. The choice
 /// is shared by every chart and remembered.
 #[component]
-pub fn MarksMenu(#[prop(into)] units: Signal<Vec<Unit>>, view: ChartView) -> impl IntoView {
+pub fn MarksMenu(#[prop(into)] subsystems: Signal<Vec<Subsystem>>, view: ChartView) -> impl IntoView {
     let ctx = use_ctx();
     let marks = ctx.settings.marks;
     let popover = NodeRef::<Div>::new();
@@ -20,18 +20,18 @@ pub fn MarksMenu(#[prop(into)] units: Signal<Vec<Unit>>, view: ChartView) -> imp
     let in_view = move |kind: EventKind| {
         ctx.memo(Topic::Values, move |ground| {
             let (from, to) = view.window.get().edges(ground.history.last_t());
-            let units = units.get();
-            let every = marks.get().shows(Marks::EVERY_UNIT);
+            let subsystems = subsystems.get();
+            let every = marks.get().shows(Marks::EVERY_SUBSYSTEM);
             let fits = |e: &&firstbeep_core::ground::Event| {
                 EventKind::of(e) == kind
                     && e.t >= from
                     && e.t <= to
-                    && (every || e.app.is_some_and(|a| units.contains(&a.unit)))
+                    && (every || e.app.is_some_and(|a| subsystems.contains(&a.subsystem)))
             };
             ground.events.iter().filter(fits).count()
         })
     };
-    let kinds = StoredValue::new([EventKind::from_units(), EventKind::ground_checks()].concat());
+    let kinds = StoredValue::new([EventKind::from_subsystems(), EventKind::ground_checks()].concat());
     let shown = Memo::new(move |_| {
         let marks = marks.get();
         kinds.with_value(|kinds| kinds.iter().filter(|kind| marks.shows(Marks::of(**kind))).count())
@@ -81,12 +81,12 @@ pub fn MarksMenu(#[prop(into)] units: Signal<Vec<Unit>>, view: ChartView) -> imp
                     <Choice is_on=is_shown(0) on_choose=move || marks.update(Marks::hide_events)>"None"</Choice>
                 </span>
             </div>
-            {group("From units", EventKind::from_units())}
+            {group("On board", EventKind::from_subsystems())}
             {group("Ground checks", EventKind::ground_checks())}
             <hr/>
             <div>
-                <TickRow is_on=shows(Marks::EVERY_UNIT) on_toggle=toggle(Marks::EVERY_UNIT)>
-                    <span class="grow">"Events from every unit"</span>
+                <TickRow is_on=shows(Marks::EVERY_SUBSYSTEM) on_toggle=toggle(Marks::EVERY_SUBSYSTEM)>
+                    <span class="grow">"Events from every subsystem"</span>
                 </TickRow>
                 <TickRow is_on=shows(Marks::COMMANDS) on_toggle=toggle(Marks::COMMANDS)>
                     <span class="grow">"Commands (TC)"</span>
@@ -106,7 +106,7 @@ pub fn MarksLegend() -> impl IntoView {
     let ctx = use_ctx();
     let marks = move || ctx.settings.marks.get();
     let commands = move || {
-        let key = || view! { <span class="tc-key">"TC"</span><span>"Command to any unit"</span> };
+        let key = || view! { <span class="tc-key">"TC"</span><span>"Command to any subsystem"</span> };
         marks().shows(Marks::COMMANDS).then(key)
     };
     let events = move || {
@@ -114,7 +114,7 @@ pub fn MarksLegend() -> impl IntoView {
             let what = if kind.from_ground { "ground check" } else { "event" };
             view! { <span class="ev-key">{symbol(kind)}{format!("{} {what}", kind.name())}</span> }
         };
-        let kinds = [EventKind::from_units(), EventKind::ground_checks()].concat();
+        let kinds = [EventKind::from_subsystems(), EventKind::ground_checks()].concat();
         kinds.into_iter().filter(|kind| marks().shows(Marks::of(*kind))).map(key).collect_view()
     };
     view! {

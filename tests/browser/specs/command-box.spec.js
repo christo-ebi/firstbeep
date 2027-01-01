@@ -7,11 +7,11 @@ test('finds a parameter and opens its chart', async ({ page }) => {
   await page.fill('#cmd', 'battery temp');
   await expect(page.locator('.suggest li').first()).toContainText('EPS.BAT_TEMP');
   await page.press('#cmd', 'Enter');
-  await expect(page).toHaveURL(/\/unit\/EPS\?p=BAT_TEMP/);
+  await expect(page).toHaveURL(/\/subsystem\/EPS\?p=BAT_TEMP/);
 });
 
 test('sends a command and checks its effect', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await command(page, 'EPS.SET_HEATER state=ON expect BUS_I > 1.9 in 20s');
   await expect(page.locator('.plan.ok')).toBeVisible({ timeout: 25_000 });
 });
@@ -53,7 +53,7 @@ test('recalls earlier entries and keeps favourites', async ({ page }) => {
 });
 
 test('an alert is raised once and survives a reload', async ({ page }) => {
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await command(page, 'alert BUS_I > 1.9');
   await command(page, 'EPS.SET_HEATER state=ON');
   await expect(page.locator('.toast')).toContainText('Bus current above 1.90 A', { timeout: 15_000 });
@@ -107,9 +107,9 @@ test('is on every page, keeps what was typed, and can be small until used', asyn
   await expect(page.locator('#cmd')).toBeFocused();
 });
 
-test('on the page of a unit, it is about that unit', async ({ page }) => {
+test('on the page of a subsystem, it is about that subsystem', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await open(page, '/unit/EPS');
+  await open(page, '/subsystem/EPS');
   await expect(page.locator('#cmd')).toHaveAttribute('placeholder', 'Command or search Electrical Power');
   await page.click('.bottom a[href="/events"]');
   await expect(page.locator('#cmd')).toHaveAttribute('placeholder', 'Command or search the bench');

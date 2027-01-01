@@ -1,6 +1,6 @@
 use firstbeep_core::ground::Ground;
 use firstbeep_core::language::Runsheet;
-use firstbeep_core::mission::{Unit, mission};
+use firstbeep_core::mission::{Subsystem, mission};
 use firstbeep_core::run::{Action, ProcedureRun, QueueRun, Run, RunsheetRun, Task};
 use leptos::prelude::*;
 
@@ -119,8 +119,11 @@ impl Runs {
         }
     }
 
-    pub fn start_queue(self, text: String, unit: Option<Unit>) {
-        self.act(Action::StartQueue { text, unit: unit.map_or(String::new(), |unit| unit.key.into()) });
+    pub fn start_queue(self, text: String, subsystem: Option<Subsystem>) {
+        self.act(Action::StartQueue {
+            text,
+            subsystem: subsystem.map_or(String::new(), |subsystem| subsystem.key.into()),
+        });
     }
 
     pub fn start_procedure(self, procedure: usize) {

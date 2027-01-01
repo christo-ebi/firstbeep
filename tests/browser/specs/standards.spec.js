@@ -1,7 +1,7 @@
 // Every page has to work in every packet standard.
 const { test, expect, open, withSettings, command, hold, expectNoSidewaysScroll, PHONE } = require('../support');
 
-const PAGES = ['/', '/unit/EPS', '/unit/EPS?tab=commands', '/telemetry', '/compare?p=EPS.BUS_V,COM.RSSI',
+const PAGES = ['/', '/subsystem/EPS', '/subsystem/EPS?tab=commands', '/telemetry', '/compare?p=EPS.BUS_V,COM.RSSI',
   '/commands', '/runsheets', '/events', '/packets', '/traffic', '/traffic?view=plan', '/tests'];
 
 for (const [standard, address, result] of [
@@ -14,11 +14,11 @@ for (const [standard, address, result] of [
 
     test('shows live data on every page', async ({ page }) => {
       for (const path of PAGES) await open(page, path);
-      await open(page, '/unit/EPS');
-      await expect(page.locator('.unit-head')).toContainText(address);
+      await open(page, '/subsystem/EPS');
+      await expect(page.locator('.subsystem-head')).toContainText(address);
       await expect(page.locator('.chart-head .hero strong')).not.toHaveText('—');
       await page.setViewportSize(PHONE);
-      for (const path of ['/unit/EPS', '/commands', '/packets']) {
+      for (const path of ['/subsystem/EPS', '/commands', '/packets']) {
         await open(page, path);
         await expectNoSidewaysScroll(page);
       }
@@ -40,7 +40,7 @@ for (const [standard, address, result] of [
     test('shows only the command steps the standard has', async ({ page }) => {
       const steps = { pus: ['Accepted', 'Started', 'Progress', 'Completed'], cfs: ['Accepted'],
         fprime: ['Dispatched', 'Completed'] }[standard];
-      await open(page, '/unit/EPS');
+      await open(page, '/subsystem/EPS');
       await command(page, 'EPS.SET_HEATER state=ON');
       await expect(page.locator('.last')).toContainText(result);
       await expect(page.locator('.last .dots i')).toHaveCount(steps.length);
@@ -83,7 +83,7 @@ for (const [standard, address, result] of [
       await page.click('.event-filters .help');
       await expect(page.locator('#help-events')).toContainText(help);
       await page.keyboard.press('Escape');
-      // The ground's own checks are told apart from the unit's events.
+      // The ground's own checks are told apart from the subsystem's events.
       await buttons.filter({ hasText: 'Alarm' }).click();
       const rows = page.locator('.events .event');
       await expect(rows.first()).toContainText('Ground check');

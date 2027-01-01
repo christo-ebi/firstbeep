@@ -9,18 +9,18 @@ def test_eclipse():
     before = tm("EPS.SOC")
     expect("EPS.SOC", below=before - 0.5, within=20)
     send("SIM.SET_SUN", sun="LIGHT")
-    event("Sunlight begins", unit="EPS")
+    event("Sunlight begins", subsystem="EPS")
     expect("EPS.BAT_I", above=0.5)
 
 def test_thermostat():
     "THM-REQ-0010: the thermostat switches the battery heater"
     send("THM.SET_THERMOSTAT", state="ON", temperature=28)
-    event("Heater on", unit="EPS")
+    event("Heater on", subsystem="EPS")
     expect("EPS.HEATER", equals="ON")
     before = tm("THM.BAY_TEMP")
     expect("THM.BAY_TEMP", above=before + 0.5, within=20)
     send("THM.SET_THERMOSTAT", state="ON", temperature=5)
-    event("Heater off", unit="EPS")
+    event("Heater off", subsystem="EPS")
 
 def test_array_string_lost():
     "Fault: with half of the array lost, a transmission empties the battery even in the light"
@@ -37,7 +37,7 @@ def test_heater_stuck():
     send("SIM.BREAK", fault="HEATER_STUCK")
     expect("EPS.BUS_I", above=before + 0.6)
     expect("EPS.HEATER", equals="OFF")
-    event("Battery is too warm", unit="THM", within=60)
+    event("Battery is too warm", subsystem="THM", within=60)
 
 def after():
     send("SIM.REPAIR_ALL")

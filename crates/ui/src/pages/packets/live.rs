@@ -8,7 +8,7 @@
 use std::time::Duration;
 
 use firstbeep_core::ground::{Gap, Ground, Packet};
-use firstbeep_core::mission::{App, Scope, Unit};
+use firstbeep_core::mission::{App, Scope, Subsystem};
 use firstbeep_core::proto::MessageKind;
 use leptos::prelude::*;
 use web_sys::{HtmlElement, ScrollBehavior, ScrollToOptions, wasm_bindgen::JsCast};
@@ -93,13 +93,13 @@ pub struct ListState {
 }
 
 impl ListState {
-    pub fn new(ctx: Ctx, unit: Signal<Option<Unit>>) -> ListState {
+    pub fn new(ctx: Ctx, subsystem: Signal<Option<Subsystem>>) -> ListState {
         let chosen_scope = RwSignal::new(Scope::default());
         let state = ListState {
             ctx,
             filter: RwSignal::new(Filter::All),
             chosen_scope,
-            scope: scope_of(unit, chosen_scope),
+            scope: scope_of(subsystem, chosen_scope),
             picked_by: StoredValue::new(None),
             rows: RwSignal::new(vec![]),
             chosen: RwSignal::new(None),
