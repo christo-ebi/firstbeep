@@ -13,6 +13,9 @@ subsystem on a desk to a FlatSat, and later to orbit.
 In October 1957 a small metal ball went *beep*, and radio amateurs everywhere could listen. The first packet from a
 spacecraft is still that moment. FirstBeep is for hearing it, and for everything after.
 
+**[Try the demo in your browser](https://christo-ebi.github.io/firstbeep/)**, with a small simulated satellite. Nothing to
+install.
+
 [Features](#features) · [Quick start](#quick-start) · [Your own spacecraft](#your-own-spacecraft) ·
 [Documentation](#documentation) · [Status](#status) · [Licence](#licence)
 

@@ -28,6 +28,12 @@ test('every page opens in a folder, and no link or file leads out of it', async 
   expect(outside).toEqual([]);
 });
 
+test('a slash at the end, as GitHub adds it, changes nothing', async ({ page }) => {
+  await open(page, `${FOLDER}recordings/`);
+  await expect(page.locator('.crumbs')).toContainText('Recordings');
+  await expect(page.locator('aside a.nav[aria-current=page]')).toContainText('Recordings');
+});
+
 test('going around works in a folder', async ({ page }) => {
   await open(page, FOLDER);
   await page.locator('aside a.nav', { hasText: 'Events' }).click();

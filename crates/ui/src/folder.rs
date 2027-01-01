@@ -42,11 +42,10 @@ fn folder_in(base: &str) -> String {
 }
 
 fn without(folder: &str, path: &str) -> String {
-    match path.strip_prefix(folder) {
-        Some("") => "/".into(),
-        Some(rest) if rest.starts_with('/') => rest.into(),
-        _ => path.into(),
-    }
+    let rest = path.strip_prefix(folder).filter(|rest| rest.is_empty() || rest.starts_with('/'));
+    // Some servers, such as GitHub Pages, add a slash at the end.
+    let page = rest.unwrap_or(path).trim_end_matches('/');
+    if page.is_empty() { "/".into() } else { page.into() }
 }
 
 #[cfg(test)]
@@ -66,6 +65,8 @@ mod tests {
         assert_eq!(without("", "/events"), "/events");
         assert_eq!(without("/firstbeep", "/firstbeep/unit/EPS"), "/unit/EPS");
         assert_eq!(without("/firstbeep", "/firstbeep"), "/");
+        assert_eq!(without("/firstbeep", "/firstbeep/"), "/");
+        assert_eq!(without("/firstbeep", "/firstbeep/recordings/"), "/recordings");
         // Another folder that only begins the same.
         assert_eq!(without("/firstbeep", "/firstbeep-old/events"), "/firstbeep-old/events");
     }
