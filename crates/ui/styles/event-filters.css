@@ -1,0 +1,108 @@
+/* Filters at the top of the event list: where from, then how serious. */
+
+.event-filters {
+  border-bottom: 1px solid var(--line);
+}
+
+.event-filters .places,
+.event-filters .ranks {
+  display: flex;
+  align-items: center;
+  padding: .75rem 1.125rem;
+}
+
+.event-filters .places {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .625rem 1.25rem;
+}
+
+/* The apps of the chosen subsystem get a line of their own. */
+.event-filters .pills + .app-pills {
+  flex-basis: 100%;
+}
+
+.event-filters .ranks {
+  position: relative;
+  gap: 1rem;
+  align-items: flex-start;
+  border-top: 1px solid var(--line);
+}
+
+/* Groups go on one line if they fit. The line in front of a group is cut off
+   where the group starts a new line. */
+.event-filters .levels {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: .625rem 0;
+  min-width: 0;
+  margin-left: calc(-1rem - 1px);
+  clip-path: inset(-.25rem 0 -.25rem calc(1rem - 1px));
+}
+
+.event-filters .levels .pills {
+  padding: 0 1rem;
+  border-left: 1px solid var(--line-2);
+}
+
+.event-filters .levels button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 2rem;
+  padding: 0 .6875rem;
+}
+
+.event-filters .levels em {
+  margin-left: .375rem;
+}
+
+.event-filters .ranks > .help {
+  flex: none;
+  margin-top: .4375rem;
+}
+
+.event-filters .group-name {
+  align-self: center;
+  flex: none;
+  margin-right: .25rem;
+  color: var(--ink-2);
+  font-size: calc(.8125rem * var(--fs));
+}
+
+/* Filled for events of units and outlined for ground checks, like the labels
+   in the list. */
+.event-filters .level {
+  width: .5rem;
+  height: .5rem;
+  margin-right: .4375rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.event-filters .level.outline {
+  background: none;
+}
+
+:root[data-narrow="true"] .event-filters .places,
+:root[data-narrow="true"] .event-filters .ranks {
+  padding: .75rem .875rem;
+}
+
+:root[data-narrow="true"] .event-filters .levels button {
+  min-height: 2.5rem;
+}
+
+/* Beside "All", so that the rows below can use the whole width. */
+:root[data-narrow="true"] .event-filters .ranks > .help {
+  position: absolute;
+  top: 1.4375rem;
+  right: .875rem;
+  margin: 0;
+}
+
+:root[data-narrow="true"] .event-filters .levels .pills {
+  padding-right: 0;
+}

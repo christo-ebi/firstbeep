@@ -1,0 +1,428 @@
+@page {
+  margin: 16mm 15mm 18mm;
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 8pt system-ui, sans-serif;
+    color: #6b7280;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --ink: #1b2430;
+  --soft: #5a6573;
+  --line: #dfe3e8;
+  --good: #176b43;
+  --good-bg: #e8f4ed;
+  --bad: #a92a22;
+  --bad-bg: #fbeceb;
+  --open: #6f5208;
+  --open-bg: #f8f1de;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 2.25rem 0 .75rem;
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1.08rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+h4 {
+  margin: 1.1rem 0 .4rem;
+  font-size: .87rem;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: #9aa5b1;
+  text-underline-offset: .2em;
+}
+
+small {
+  display: block;
+  color: var(--soft);
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Noto Sans Mono", "Liberation Mono", monospace;
+  font-size: .86em;
+  overflow-wrap: anywhere;
+}
+
+small.mono {
+  font-size: .72rem;
+}
+
+b.mono {
+  font-weight: 600;
+}
+
+.kind {
+  color: var(--soft);
+  font-size: .8rem;
+}
+
+.head .kind {
+  margin-bottom: .25rem;
+  font-size: .95rem;
+}
+
+.overall {
+  margin-top: .9rem;
+  font-size: 1.12rem;
+}
+
+.overall small {
+  margin-top: .4rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: .1em .6em;
+  border: 1px solid;
+  border-radius: .3rem;
+  font-size: .87em;
+  font-weight: 600;
+}
+
+.badge i {
+  font-style: normal;
+}
+
+.badge.good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.badge.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.badge.open {
+  background: var(--open-bg);
+  color: var(--open);
+}
+
+/* Names and values */
+
+.about {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.about div,
+.meaning div {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: .35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+dt {
+  color: var(--soft);
+  font-size: .87rem;
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+.meaning dd {
+  font-size: .87rem;
+}
+
+/* What weakens the evidence */
+
+.remarks {
+  margin-top: 1rem;
+  padding: .7rem 1rem;
+  border-left: 3px solid #c9a23a;
+  background: var(--open-bg);
+}
+
+.remarks h2,
+.remarks h4 {
+  margin: 0 0 .3rem;
+  font-size: .95rem;
+}
+
+.remarks ul {
+  padding-left: 1.1rem;
+  font-size: .87rem;
+}
+
+section.remarks {
+  margin-top: 1.5rem;
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .87rem;
+}
+
+th {
+  padding: .35rem .75rem .35rem 0;
+  border-bottom: 1px solid #aeb7c1;
+  color: var(--soft);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+td {
+  padding: .42rem .75rem .42rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.time,
+.start,
+.n,
+.mark {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.n {
+  text-align: right;
+}
+
+td.time,
+td.start {
+  color: var(--soft);
+}
+
+.badge {
+  white-space: nowrap;
+}
+
+.overall .badge {
+  white-space: normal;
+}
+
+.steps .time,
+.sent .time {
+  width: 7rem;
+}
+
+.steps .n,
+.sent .n {
+  width: 3.75rem;
+}
+
+.steps .mark {
+  width: 5.5rem;
+}
+
+.sent {
+  table-layout: fixed;
+}
+
+.sent .outcome {
+  width: 36%;
+}
+
+.steps .good .mark {
+  color: var(--good);
+}
+
+.steps .bad .mark {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.steps .bad td {
+  background: var(--bad-bg);
+}
+
+.steps .not td {
+  color: var(--soft);
+}
+
+.summary .names {
+  white-space: nowrap;
+}
+
+.requirements td:first-child {
+  width: 14rem;
+}
+
+.requirements td:nth-child(2) {
+  width: 12rem;
+}
+
+.runs {
+  padding: 0;
+  list-style: none;
+}
+
+/* One run */
+
+.run {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.details + .run {
+  margin-top: 0;
+}
+
+.run > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 2rem;
+  margin-top: .7rem;
+}
+
+.facts dt {
+  font-size: .78rem;
+}
+
+.why {
+  margin-top: .8rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  padding-left: 1.1rem;
+  font-size: .87rem;
+}
+
+.none,
+.fine {
+  margin-top: .6rem;
+  color: var(--soft);
+  font-size: .87rem;
+}
+
+footer {
+  margin-top: 3rem;
+}
+
+@media screen and (max-width: 40rem) {
+  main {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .about div,
+  .meaning div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  section,
+  .run {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 34rem;
+  }
+}
+
+@media print {
+  html {
+    font-size: 10pt;
+  }
+
+  body {
+    font-size: 9.5pt;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* The first line of a table stands on each page it goes over. */
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .remarks li,
+  .about div,
+  .meaning div,
+  .run > header,
+  .facts,
+  footer {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3,
+  h4,
+  thead,
+  .run > header,
+  .facts,
+  .why {
+    break-after: avoid;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}

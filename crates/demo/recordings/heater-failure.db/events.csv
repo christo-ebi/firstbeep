@@ -1,0 +1,16 @@
+received_utc,record,app,severity,text
+2027-01-01T08:45:41.124Z,130,EPS PCU,Info,Heater on
+2027-01-01T08:45:42.224Z,162,EPS PCU,Info,Heater off
+2027-01-01T08:45:42.723Z,174,EPS PCU,Info,Heater on
+2027-01-01T08:45:43.224Z,191,EPS PCU,Info,Heater off
+2027-01-01T08:45:46.624Z,249,SIM,Info,Test equipment: a fault was put in
+2027-01-01T08:45:51.124Z,343,EPS PCU,Info,Heater on
+2027-01-01T08:46:10.706Z,674,THM,High,Battery is too warm
+2027-01-01T08:46:12.125Z,711,EPS PCU,Info,Heater off
+2027-01-01T08:46:12.723Z,728,EPS PCU,Info,Heater on
+2027-01-01T08:46:13.223Z,745,EPS PCU,Info,Heater off
+2027-01-01T08:46:15.125Z,785,SIM,Info,Test equipment: all faults removed
+2027-01-01T08:46:30.125Z,1050,EPS PCU,Info,Heater on
+2027-01-01T08:46:31.223Z,1082,EPS PCU,Info,Heater off
+2027-01-01T08:46:31.723Z,1094,EPS PCU,Info,Heater on
+2027-01-01T08:46:32.224Z,1111,EPS PCU,Info,Heater off

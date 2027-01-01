@@ -1,0 +1,7 @@
+runsheet: Transmit power sweep
+watch: COM.TX_PWR, COM.PA_T
+COM.SET_TX_POWER power=20 expect TX_PWR < 21
+wait 10s
+COM.SET_TX_POWER power=30 expect TX_PWR > 29
+wait 10s
+COM.SET_TX_POWER power=27

@@ -1,0 +1,18 @@
+[package]
+name = "firstbeep-users"
+description = "Who may use a server, and what they may do"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Turns passwords into what may be kept. Argon2id is slow on purpose.
+argon2 = "0.6"
+# Of tokens, only this is kept.
+sha2 = "0.11"
+getrandom = "0.4"
+# Reads the users file. The same as for mission files.
+kdl = "6.7"
+
+[lints]
+workspace = true

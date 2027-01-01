@@ -1,0 +1,30 @@
+[package]
+name = "firstbeep-ui"
+description = "The screens, in WebAssembly"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+firstbeep-core.workspace = true
+# Only the messages, not the database.
+firstbeep-link.workspace = true
+leptos = { version = "0.8.23", features = ["csr"] }
+leptos_router = "0.8.17"
+# Matches the installed wasm-bindgen CLI (0.2.130). Bump all three together.
+js-sys = "=0.3.107"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+console_error_panic_hook = "0.1"
+
+[dependencies.web-sys]
+version = "=0.3.107"
+features = [
+  "CanvasGradient", "CanvasRenderingContext2d", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList",
+  "BinaryType", "Blob", "DragEvent", "Element", "File", "FileList", "History", "HtmlCanvasElement", "HtmlElement",
+  "HtmlInputElement", "KeyboardEvent", "MediaQueryList", "NodeList", "MessageEvent", "Navigator", "PointerEvent", "RequestInit", "Response", "ScrollBehavior",
+  "ScrollToOptions", "Selection", "Storage", "TextMetrics", "WebSocket", "WheelEvent", "Window",
+]
+
+[lints]
+workspace = true

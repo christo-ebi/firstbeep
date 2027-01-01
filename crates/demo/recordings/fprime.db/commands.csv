@@ -1,0 +1,15 @@
+sent_utc,record,command,bytes,sent_by
+2027-01-01T08:45:40.841Z,26,"CdhCore.CMD_NO_OP ack=start,complete",10 00 C0 00 00 05 00 00 01 00 00 00,test heater.star:test_no_operation
+2027-01-01T08:45:40.893Z,32,"Target.SET_LIMIT limit=2.5 ack=start,complete",10 00 C0 01 00 09 00 00 10 00 30 01 40 20 00 00,test heater.star:test_no_operation
+2027-01-01T08:45:42.291Z,44,"Target.SET_HEATER state=ON ack=start,complete",10 00 C0 02 00 09 00 00 10 00 30 00 00 00 00 01,test heater.star:test_heater_draws_current
+2027-01-01T08:45:45.292Z,63,"Target.SET_LIMIT limit=2.5 ack=start,complete",10 00 C0 03 00 09 00 00 10 00 30 01 40 20 00 00,test heater.star:test_heater_draws_current
+2027-01-01T08:45:46.288Z,70,"Target.SET_HEATER state=OFF ack=start,complete",10 00 C0 04 00 09 00 00 10 00 30 00 00 00 00 00,test heater.star:test_heater_draws_current
+2027-01-01T08:45:46.433Z,76,"Target.SET_LIMIT limit=9 ack=start,complete",10 00 C0 05 00 09 00 00 10 00 30 01 41 10 00 00,test heater.star:test_refusals
+2027-01-01T08:45:47.296Z,86,"Target.SET_LIMIT limit=2.5 ack=start,complete",10 00 C0 06 00 09 00 00 10 00 30 01 40 20 00 00,test heater.star:test_refusals
+2027-01-01T08:45:48.325Z,95,"Target.SAY text=hello ack=start,complete",10 00 C0 07 00 12 00 00 10 00 30 02 00 00 00 00 00 00 00 05 68 65 6C 6C 6F,test heater.star:test_texts_and_numbers
+2027-01-01T08:45:48.396Z,100,"Target.SEND_EVENT serious=TRUE number=-2 ack=start,complete",10 00 C0 08 00 08 00 00 10 00 30 03 FF FF FE,test heater.star:test_texts_and_numbers
+2027-01-01T08:45:48.497Z,106,"Target.SET_LIMIT limit=2.5 ack=start,complete",10 00 C0 09 00 09 00 00 10 00 30 01 40 20 00 00,test heater.star:test_texts_and_numbers
+2027-01-01T08:45:49.327Z,115,"Target.SET_LIMIT limit=1.5 ack=start,complete",10 00 C0 0A 00 09 00 00 10 00 30 01 3F C0 00 00,test heater.star:test_over_current
+2027-01-01T08:45:49.387Z,119,"Target.SET_HEATER state=ON ack=start,complete",10 00 C0 0B 00 09 00 00 10 00 30 00 00 00 00 01,test heater.star:test_over_current
+2027-01-01T08:45:50.295Z,128,"Target.SET_LIMIT limit=2.5 ack=start,complete",10 00 C0 0C 00 09 00 00 10 00 30 01 40 20 00 00,test heater.star:test_over_current
+2027-01-01T08:45:51.289Z,135,"Target.SET_HEATER state=OFF ack=start,complete",10 00 C0 0D 00 09 00 00 10 00 30 00 00 00 00 00,test heater.star:test_over_current

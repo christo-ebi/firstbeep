@@ -1,0 +1,29 @@
+[package]
+name = "firstbeep-script"
+description = "Runs test scripts against a spacecraft"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "firstbeep-script"
+path = "src/main.rs"
+
+[dependencies]
+firstbeep-core.workspace = true
+firstbeep-link.workspace = true
+# The language of the scripts. It looks like Python, and cannot reach files or
+# the network.
+starlark = "0.14"
+# Its syntax tree, to tell what a test does before it runs. This part may change
+# with any version, so it is fixed.
+starlark_syntax = "=0.14.2"
+anyhow = "1"
+# Sets the limit of memory.
+nix = { version = "0.31", features = ["resource"] }
+
+[dev-dependencies]
+firstbeep-sim.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+runsheet: Power of each unit
+watch: EPS.BUS_I, EPS.BUS_V, EPS.XBT_I, EPS.WHEEL_I
+# Switches one large load after the other. Compare with the power budget
+note Everything in standby
+wait 5s
+EPS.SET_HEATER state=ON expect EPS.BUS_I > 1.9 in 10s
+EPS.SET_HEATER state=OFF
+COM.TRANSMIT state=ON expect EPS.XBT_I > 1 in 10s
+wait 5s
+COM.TRANSMIT state=OFF
+ADC.SPIN speed=3000 expect EPS.WHEEL_I > 1 in 10s
+wait 10s
+ADC.SPIN speed=0

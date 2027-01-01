@@ -1,0 +1,420 @@
+/* Events, packets */
+
+.time-link {
+  position: relative;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: .25em;
+  white-space: nowrap;
+}
+
+.time-link::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.375rem;
+}
+
+.time-link:hover {
+  color: var(--accent-ink);
+  text-decoration-color: currentColor;
+}
+
+.event {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .625rem 1.125rem;
+  animation: enter .3s var(--ease);
+}
+
+.event + .event {
+  border-top: 1px solid var(--line);
+}
+
+.event .chip {
+  min-width: 5.25rem;
+}
+
+.event .unit {
+  min-width: 4.25rem;
+  color: var(--ink-2);
+}
+
+.events.tight .event {
+  flex-wrap: wrap;
+  gap: .25rem .625rem;
+}
+
+.events.tight .grow {
+  flex-basis: 100%;
+}
+
+.events.tight .event > small {
+  display: none;
+}
+
+.events.tight .chip {
+  min-width: 0;
+}
+
+.split {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container body (min-width: 56rem) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .split.packets {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .split.packets .scroll {
+    max-height: calc(100dvh - 16rem);
+    min-height: 24rem;
+  }
+
+  .inspector {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100dvh - 7rem);
+    overflow: auto;
+  }
+}
+
+/* New packets push the older ones down in one movement. */
+.packets .grid {
+  /* The lines between rows belong to the rows, and move with them. */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.packets thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  box-shadow: 0 1px var(--line);
+}
+
+.packets .scroll {
+  position: relative;
+}
+
+/* One layer over all new rows. A colour that fades in every cell would keep a
+   slow computer busy. */
+.new-rows {
+  position: absolute;
+  inset: var(--head, 0) 0 auto;
+  height: var(--new, 0);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.came-a tbody {
+  animation: came-a .65s cubic-bezier(.4, 0, .2, 1);
+}
+
+.came-b tbody {
+  animation: came-b .65s cubic-bezier(.4, 0, .2, 1);
+}
+
+.came-a .new-rows {
+  animation: came-a .65s cubic-bezier(.4, 0, .2, 1), fade-a 1.4s ease-out;
+}
+
+.came-b .new-rows {
+  animation: came-b .65s cubic-bezier(.4, 0, .2, 1), fade-b 1.4s ease-out;
+}
+
+@keyframes came-a {
+  from {
+    transform: translateY(calc(-1 * var(--new)));
+  }
+}
+
+@keyframes came-b {
+  from {
+    transform: translateY(calc(-1 * var(--new)));
+  }
+}
+
+@keyframes fade-a {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-b {
+  from {
+    opacity: 1;
+  }
+}
+
+.list-buttons {
+  display: flex;
+  gap: .625rem;
+  margin-left: auto;
+}
+
+:root[data-narrow="true"] .list-buttons {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  margin-left: 0;
+}
+
+.filters .list-buttons .btn {
+  margin-left: 0;
+}
+
+/* Always there, so that nothing moves when it appears. */
+.btn.waiting {
+  min-width: 10.5rem;
+  justify-content: center;
+  color: var(--accent-ink);
+  transition: opacity .25s, visibility .25s;
+}
+
+.btn.waiting.none {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Another packet: the card stays, and what is in it glides in from the side of
+   the list that it was on. */
+.inspector.from-below {
+  --from: .5rem;
+}
+
+.inspector.from-above {
+  --from: -.5rem;
+}
+
+.inspector:is(.from-below, .from-above) > * {
+  animation: turn .18s ease-out;
+}
+
+@keyframes turn {
+  from {
+    opacity: .25;
+    transform: translateY(var(--from));
+  }
+}
+
+.packets tbody tr {
+  transition: background-color .15s;
+}
+
+.inspector header {
+  margin-bottom: .875rem;
+}
+
+.inspector h3 {
+  margin: .875rem 0 .25rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.inspector h3::before {
+  content: "";
+  width: .625rem;
+  height: .625rem;
+  border-radius: .2rem;
+  background: var(--g);
+}
+
+.findings {
+  margin-top: 1rem;
+  padding-top: .25rem;
+  border-top: 1px solid var(--line);
+  font-size: calc(.875rem * var(--fs));
+}
+
+.findings h4 {
+  margin: .875rem 0 .3rem;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.findings ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.findings p {
+  margin: .25rem 0 0;
+}
+
+.findings code {
+  font-family: var(--mono);
+  padding: 0 .3rem;
+  border-radius: .25rem;
+  background: var(--sunk);
+}
+
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .1rem 0;
+}
+
+.checks li span {
+  color: var(--ink);
+}
+
+.findings .grid td,
+.findings .grid th {
+  padding: .35rem .4rem;
+}
+
+.findings .grid td small {
+  display: block;
+}
+
+.findings .grid td small.alarm-text {
+  color: var(--alarm);
+}
+
+.findings tr.odd td {
+  background: var(--bad-bg);
+}
+
+.byte.flipped {
+  outline: 2px solid var(--damaged);
+  outline-offset: 1px;
+  font-weight: 700;
+}
+
+.unchecked {
+  margin-bottom: .875rem;
+}
+
+.damage-note.gap {
+  background: var(--raise);
+}
+
+.damage-note.gap .icon {
+  color: var(--alarm);
+}
+
+.inspector header .link + .link {
+  margin-left: 1rem;
+}
+
+.inspector .kv > span small {
+  display: block;
+}
+
+tr.beside td {
+  box-shadow: inset 0 2px var(--alarm);
+}
+
+.inspector {
+  scroll-margin-top: 5rem;
+}
+
+.plot canvas.can-open {
+  cursor: pointer;
+}
+
+.tip p.flaw-tip {
+  display: flex;
+  align-items: baseline;
+  gap: .4rem;
+}
+
+.hex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.byte {
+  --g: var(--ink-3);
+  padding: .2rem .3rem;
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--g) 16%, transparent);
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--g) 65%, transparent);
+  cursor: default;
+  transition: background-color .12s;
+}
+
+.byte.hot {
+  background: color-mix(in srgb, var(--g) 48%, transparent);
+}
+
+.g1 {
+  --g: var(--accent);
+}
+
+.g2 {
+  --g: #e76624;
+}
+
+.g3 {
+  --g: var(--ink-3);
+}
+
+.g4 {
+  --g: #9887ef;
+}
+
+[data-theme="light"] .g4 {
+  --g: #6a4ce2;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .375rem 0;
+}
+
+.kv + .kv {
+  border-top: 1px solid var(--line);
+}
+
+.kv > span {
+  color: var(--ink-2);
+}
+
+.kv b {
+  text-align: right;
+  font-weight: 500;
+}
+
+.inspector .kv {
+  padding: .3rem .4rem;
+  margin: 0 -.4rem;
+  border-radius: .3rem;
+  font-size: calc(.875rem * var(--fs));
+}
+
+.inspector .kv.hot {
+  background: var(--raise);
+}
+
+.facts {
+  padding: .5rem 1.125rem;
+}
+
+.facts > p:not(.banner) {
+  border-top: 1px solid var(--line);
+  margin-top: .25rem;
+  padding: .75rem 0 .5rem;
+  color: var(--ink-2);
+}
+
+.side-col .facts {
+  gap: 0;
+}

@@ -1,0 +1,11 @@
+[build]
+target = "index.html"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8090
+
+[[hooks]]
+stage = "post_build"
+command = "sh"
+command_arguments = ["-c", "exec \"$TRUNK_SOURCE_DIR/after-build.sh\""]

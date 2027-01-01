@@ -1,0 +1,522 @@
+// NASA's F´ 4.4.2 on a PC, with a small component of our own. Made by
+// `firstbeep import-fprime`. Added by hand: the link, names, units of measurement,
+// limits, and period=1 for channels that always come.
+mission "Target" standard="fprime" {
+    fprime dispatcher=0x01000000 text-length-bytes=8
+    link "udp" ip="127.0.0.1" tm-port=2245 tc-port=1245
+}
+
+unit "CdhCore" name="Command and data handling" origin="simulator" {
+    firmware "F´ v4.4.2"
+
+    app "cmdDisp" base=0x01000000 {
+        // Number of commands dispatched
+        param "CommandsDispatched" type="u32"
+        report name="CommandsDispatched" channel=0x01000000 { values "CommandsDispatched"; }
+        // Number of command errors
+        param "CommandErrors" type="u32"
+        report name="CommandErrors" channel=0x01000001 { values "CommandErrors"; }
+        // Number of commands drooped due to buffer overflow
+        param "CommandsDropped" type="u32"
+        report name="CommandsDropped" channel=0x01000002 { values "CommandsDropped"; }
+        event 0x01000000 "OpCodeRegistered" severity="DIAGNOSTIC" text="Opcode 0x{x} registered to port {} slot {}" {
+            arg "Opcode" type="u32" help="The opcode to register"
+            arg "port" type="i32" help="The registration port"
+            arg "slot" type="i32" help="The dispatch slot it was placed in"
+        }
+        event 0x01000001 "OpCodeDispatched" severity="COMMAND" text="Opcode 0x{x} dispatched to port {}" {
+            arg "Opcode" type="u32" help="The opcode dispatched"
+            arg "port" type="i32" help="The port dispatched to"
+        }
+        event 0x01000002 "OpCodeCompleted" severity="COMMAND" text="Opcode 0x{x} completed" {
+            arg "Opcode" type="u32" help="The I32 command argument"
+        }
+        event 0x01000003 "OpCodeError" severity="COMMAND" text="Opcode 0x{x} completed with error {}" {
+            arg "Opcode" type="u32" help="The opcode with the error"
+            arg "error" type="u8" help="The error value" { choice OK=0 INVALID_OPCODE=1 VALIDATION_ERROR=2 FORMAT_ERROR=3 EXECUTION_ERROR=4 BUSY=5 CLEARED=6 DISPATCHED_UNTRACKED=7; }
+        }
+        event 0x01000004 "MalformedCommand" severity="WARNING_HI" text="Received malformed command packet. Status: {}" {
+            arg "Status" type="u8" help="The deserialization error" { choice OK=0 BUFFER_EMPTY=3 FORMAT_ERROR=4 SIZE_MISMATCH=5 TYPE_MISMATCH=6; }
+        }
+        event 0x01000005 "InvalidCommand" severity="WARNING_HI" text="Invalid opcode 0x{x} received" {
+            arg "Opcode" type="u32" help="Invalid opcode"
+        }
+        event 0x01000006 "TooManyCommands" severity="WARNING_HI" text="Too many outstanding commands. opcode=0x{x}" {
+            arg "Opcode" type="u32" help="The opcode that overflowed the list"
+        }
+        event 0x01000007 "NoOpReceived" severity="ACTIVITY_HI" text="Received a NO-OP command"
+        event 0x01000008 "NoOpStringReceived" severity="ACTIVITY_HI" text="Received a NO-OP string={}" {
+            arg "message" type="string" bytes=40 help="The NO-OP string that is generated"
+        }
+        event 0x01000009 "TestCmd1Args" severity="ACTIVITY_HI" text="TEST_CMD_1 args: I32: {}, F32: {f}, U8: {}" {
+            arg "arg1" type="i32" help="Arg1"
+            arg "arg2" type="f32" help="Arg2"
+            arg "arg3" type="u8" help="Arg3"
+        }
+        event 0x0100000A "OpCodeReregistered" severity="DIAGNOSTIC" text="Opcode 0x{x} is already registered to port {}" {
+            arg "Opcode" type="u32" help="The opcode reregistered"
+            arg "port" type="i32" help="The reregistration port"
+        }
+        event 0x0100000B "CommandDroppedQueueOverflow" severity="WARNING_HI" text="Opcode 0x{x} was dropped due to buffer overflow and not processed. Context {}" {
+            arg "OpCode" type="u32" help="The command opcode dropped"
+            arg "Context" type="u32" help="The call order"
+        }
+        // No-op command
+        command "CMD_NO_OP" opcode=0x01000000 does="ping"
+        // No-op string command
+        command "CMD_NO_OP_STRING" opcode=0x01000001 {
+            arg "arg1" type="string" bytes=40 help="The String command argument"
+        }
+        // No-op command
+        command "CMD_TEST_CMD_1" opcode=0x01000002 {
+            arg "arg1" type="i32" help="The I32 command argument"
+            arg "arg2" type="f32" help="The F32 command argument" { range -1e30 1e30; }
+            arg "arg3" type="u8" help="The U8 command argument"
+        }
+        // Clear command tracking info to recover from components not returning status
+        command "CMD_CLEAR_TRACKING" opcode=0x01000003
+    }
+
+    app "events" base=0x01001000 {
+        // Number of events dropped due to queue full
+        param "EventsDropped" type="u64"
+        report name="EventsDropped" channel=0x01001000 { values "EventsDropped"; }
+        event 0x01001000 "SEVERITY_FILTER_STATE" severity="ACTIVITY_LO" text="{} filter state. {}" {
+            arg "severity" type="u8" help="The severity level" { choice WARNING_HI=0 WARNING_LO=1 COMMAND=2 ACTIVITY_HI=3 ACTIVITY_LO=4 DIAGNOSTIC=5; }
+            arg "enabled" type="u8" { choice FALSE=0 TRUE=255; }
+        }
+        event 0x01001001 "ID_FILTER_ENABLED" severity="ACTIVITY_HI" text="ID {} is filtered." {
+            arg "ID" type="u32" help="The ID filtered"
+        }
+        event 0x01001002 "ID_FILTER_LIST_FULL" severity="WARNING_LO" text="ID filter list is full. Cannot filter {} ." {
+            arg "ID" type="u32" help="The ID filtered"
+        }
+        event 0x01001003 "ID_FILTER_REMOVED" severity="ACTIVITY_HI" text="ID filter ID {} removed." {
+            arg "ID" type="u32" help="The ID removed"
+        }
+        event 0x01001004 "ID_FILTER_NOT_FOUND" severity="WARNING_LO" text="ID filter ID {} not found." {
+            arg "ID" type="u32" help="The ID removed"
+        }
+        // Set filter for reporting events. Events are not stored in component.
+        command "SET_EVENT_FILTER" opcode=0x01001000 {
+            arg "filterLevel" type="u8" help="Filter level" { choice WARNING_HI=0 WARNING_LO=1 COMMAND=2 ACTIVITY_HI=3 ACTIVITY_LO=4 DIAGNOSTIC=5; }
+            arg "filterEnabled" type="u8" help="Filter state" { choice ENABLED=0 DISABLED=1; }
+        }
+        // Filter a particular ID
+        command "SET_ID_FILTER" opcode=0x01001002 {
+            arg "ID" type="u32"
+            arg "idFilterEnabled" type="u8" help="ID filter state" { choice ENABLED=0 DISABLED=1; }
+        }
+        // Dump the filter states via events
+        command "DUMP_FILTER_STATE" opcode=0x01001003
+    }
+
+    app "fatalAdapter" base=0x01005000 {
+        event 0x01005000 "AF_ASSERT_0" severity="FATAL" text="Assert in file {}, line {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+        }
+        event 0x01005001 "AF_ASSERT_1" severity="FATAL" text="Assert in file {}, line {}: {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "arg1" type="u32" help="First assert argument"
+        }
+        event 0x01005002 "AF_ASSERT_2" severity="FATAL" text="Assert in file {}, line {}: {} {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "arg1" type="u32" help="First assert argument"
+            arg "arg2" type="u32" help="Second assert argument"
+        }
+        event 0x01005003 "AF_ASSERT_3" severity="FATAL" text="Assert in file {}, line {}: {} {} {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "arg1" type="u32" help="First assert argument"
+            arg "arg2" type="u32" help="Second assert argument"
+            arg "arg3" type="u32" help="Third assert argument"
+        }
+        event 0x01005004 "AF_ASSERT_4" severity="FATAL" text="Assert in file {}, line {}: {} {} {} {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "arg1" type="u32" help="First assert argument"
+            arg "arg2" type="u32" help="Second assert argument"
+            arg "arg3" type="u32" help="Third assert argument"
+            arg "arg4" type="u32" help="Fourth assert argument"
+        }
+        event 0x01005005 "AF_ASSERT_5" severity="FATAL" text="Assert in file {}, line {}: {} {} {} {} {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "arg1" type="u32" help="First assert argument"
+            arg "arg2" type="u32" help="Second assert argument"
+            arg "arg3" type="u32" help="Third assert argument"
+            arg "arg4" type="u32" help="Fourth assert argument"
+            arg "arg5" type="u32" help="Fifth assert argument"
+        }
+        event 0x01005006 "AF_ASSERT_6" severity="FATAL" text="Assert in file {}, line {}: {} {} {} {} {} {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "arg1" type="u32" help="First assert argument"
+            arg "arg2" type="u32" help="Second assert argument"
+            arg "arg3" type="u32" help="Third assert argument"
+            arg "arg4" type="u32" help="Fourth assert argument"
+            arg "arg5" type="u32" help="Fifth assert argument"
+            arg "arg6" type="u32" help="Sixth assert argument"
+        }
+        event 0x01005007 "AF_UNEXPECTED_ASSERT" severity="FATAL" text="Unexpected assert in file {}, line {}, args {}" {
+            arg "file" type="string" bytes=240 help="The source file of the assert"
+            arg "line" type="u32" help="Line number of the assert"
+            arg "numArgs" type="u32" help="Number of unexpected arguments"
+        }
+    }
+
+    app "health" base=0x01002000 {
+        // Number of overrun warnings
+        param "PingLateWarnings" type="u32"
+        report name="PingLateWarnings" channel=0x01002000 { values "PingLateWarnings"; }
+        event 0x01002000 "HLTH_PING_WARN" severity="WARNING_HI" text="Ping entry {} late warning" {
+            arg "entry" type="string" bytes=40 help="The entry passing the warning level"
+        }
+        event 0x01002001 "HLTH_PING_LATE" severity="FATAL" text="Ping entry {} did not respond" {
+            arg "entry" type="string" bytes=40 help="The entry passing the warning level"
+        }
+        event 0x01002002 "HLTH_PING_WRONG_KEY" severity="FATAL" text="Ping entry {} responded with wrong key 0x{x}" {
+            arg "entry" type="string" bytes=40 help="The entry passing the warning level"
+            arg "badKey" type="u32" help="The incorrect key value"
+        }
+        event 0x01002003 "HLTH_CHECK_ENABLE" severity="ACTIVITY_HI" text="Health checking set to {}" {
+            arg "enabled" type="u8" help="If health checking is enabled" { choice DISABLED=0 ENABLED=1; }
+        }
+        event 0x01002004 "HLTH_CHECK_PING" severity="ACTIVITY_HI" text="Health checking set to {} for {}" {
+            arg "enabled" type="u8" help="If health pinging is enabled for a particular entry" { choice DISABLED=0 ENABLED=1; }
+            arg "entry" type="string" bytes=40 help="The entry passing the warning level"
+        }
+        event 0x01002005 "HLTH_CHECK_LOOKUP_ERROR" severity="WARNING_LO" text="Couldn't find entry {}" {
+            arg "entry" type="string" bytes=40 help="The entry passing the warning level"
+        }
+        event 0x01002006 "HLTH_PING_UPDATED" severity="ACTIVITY_HI" text="Health ping for {} changed to WARN {} FATAL {}" {
+            arg "entry" type="string" bytes=40 help="The entry changed"
+            arg "warn" type="u32" help="The new warning value"
+            arg "fatal" type="u32" help="The new FATAL value"
+        }
+        event 0x01002007 "HLTH_PING_INVALID_VALUES" severity="WARNING_HI" text="Health ping for {} invalid values: WARN {} FATAL {}" {
+            arg "entry" type="string" bytes=40 help="The entry changed"
+            arg "warn" type="u32" help="The new warning value"
+            arg "fatal" type="u32" help="The new FATAL value"
+        }
+        // A command to enable or disable health checks
+        command "HLTH_ENABLE" opcode=0x01002000 {
+            arg "enable" type="u8" help="whether or not health checks are enabled" { choice DISABLED=0 ENABLED=1; }
+        }
+        // Ignore a particular ping entry
+        command "HLTH_PING_ENABLE" opcode=0x01002001 {
+            arg "entry" type="string" bytes=40 help="The entry to enable/disable"
+            arg "enable" type="u8" help="whether or not a port is pinged" { choice DISABLED=0 ENABLED=1; }
+        }
+        // Change ping value
+        command "HLTH_CHNG_PING" opcode=0x01002002 {
+            arg "entry" type="string" bytes=40 help="The entry to modify"
+            arg "warningValue" type="u32" help="Ping warning threshold"
+            arg "fatalValue" type="u32" help="Ping fatal threshold"
+        }
+    }
+
+    app "tlmSend" base=0x01006000 {
+        event 0x01006000 "TlmChanEpochProcessingCapReached" severity="WARNING_HI" text="TlmChan epoch processing cap reached: {} entries deferred (cumulative: {})" {
+            arg "numDeferred" type="u32" help="Entries skipped (dropped) this invocation"
+            arg "numTimesDeferredCountReached" type="u32" help="Cumulative invocations where cap was reached"
+        }
+        event 0x01006001 "TlmChanBucketPoolExhausted" severity="WARNING_HI" text="TlmChan bucket pool exhausted: dropping new telemetry ID 0x{x}" {
+            arg "Id" type="u32" help="The telemetry ID that could not be stored"
+        }
+    }
+
+    app "version" base=0x01003000 {
+        report name="FrameworkVersion" channel=0x01003000 text=#true
+        report name="ProjectVersion" channel=0x01003001 text=#true
+        report name="LibraryVersion01" channel=0x0100300C text=#true
+        report name="LibraryVersion02" channel=0x0100300D text=#true
+        report name="LibraryVersion03" channel=0x0100300E text=#true
+        report name="LibraryVersion04" channel=0x0100300F text=#true
+        report name="LibraryVersion05" channel=0x01003010 text=#true
+        report name="LibraryVersion06" channel=0x01003011 text=#true
+        report name="LibraryVersion07" channel=0x01003012 text=#true
+        report name="LibraryVersion08" channel=0x01003013 text=#true
+        report name="LibraryVersion09" channel=0x01003014 text=#true
+        report name="LibraryVersion10" channel=0x01003015 text=#true
+        event 0x01003000 "FrameworkVersion" severity="ACTIVITY_LO" text="Framework Version: [{}]" {
+            arg "version" type="string" bytes=40 help="version string"
+        }
+        event 0x01003001 "ProjectVersion" severity="ACTIVITY_LO" text="Project Version: [{}]" {
+            arg "version" type="string" bytes=40 help="version string"
+        }
+        event 0x01003002 "LibraryVersions" severity="ACTIVITY_LO" text="Library Versions: [{}]" {
+            arg "version" type="string" bytes=40 help="version string"
+        }
+        event 0x01003003 "CustomVersions" severity="ACTIVITY_LO" text="Custom Versions: [{}] [{}]" {
+            arg "version_enum" type="u32" help="The enum to access" { choice PROJECT_VERSION_00=0 PROJECT_VERSION_01=1 PROJECT_VERSION_02=2 PROJECT_VERSION_03=3 PROJECT_VERSION_04=4 PROJECT_VERSION_05=5 PROJECT_VERSION_06=6 PROJECT_VERSION_07=7 PROJECT_VERSION_08=8 PROJECT_VERSION_09=9; }
+            arg "version_value" type="string" bytes=40 help="version"
+        }
+        // A command to enable or disable Event verbosity and Telemetry
+        command "ENABLE" opcode=0x01003000 {
+            arg "enable" type="u8" help="whether or not Version telemetry is enabled" { choice DISABLED=0 ENABLED=1; }
+        }
+        // Report version as Event
+        command "VERSION" opcode=0x01003001 {
+            arg "version_type" type="u8" help="which version type Event is requested" { choice PROJECT=0 FRAMEWORK=1 LIBRARY=2 CUSTOM=3 ALL=4; }
+        }
+    }
+}
+
+unit "ComCcsds" name="Communication" origin="simulator" {
+    firmware "F´ v4.4.2"
+
+    app "apidManager" base=0x02009000 {
+        event 0x02009000 "UnexpectedSequenceCount" severity="WARNING_LO" text="Unexpected sequence count received. Packets may have been dropped. Transmitted: {} | Expected on board: {}" {
+            arg "transmitted" type="u16"
+            arg "expected" type="u16"
+        }
+    }
+
+    app "comQueue" base=0x02000000 {
+        // Depth of queues of Fw::ComBuffer type
+        param "comQueueDepth_0" type="u32"
+        param "comQueueDepth_1" type="u32"
+        report name="comQueueDepth" channel=0x02000000 { values "comQueueDepth_0" "comQueueDepth_1"; }
+        // Depth of queues of Fw::Buffer type
+        param "buffQueueDepth_0" type="u32"
+        report name="buffQueueDepth" channel=0x02000001 { values "buffQueueDepth_0"; }
+        event 0x02000000 "QueueOverflow" severity="WARNING_HI" text="The {} queue at index {} overflowed" {
+            arg "queueType" type="u8" help="The Queue data type" { choice COM_QUEUE=0 BUFFER_QUEUE=1; }
+            arg "index" type="i16" help="index of overflowed queue"
+        }
+        event 0x02000001 "QueuePriorityChanged" severity="ACTIVITY_HI" text="{} {} priority changed to {}" {
+            arg "queueType" type="u8" help="The Queue data type" { choice COM_QUEUE=0 BUFFER_QUEUE=1; }
+            arg "indexType" type="i16" help="The index of the queue (within the supplied type) that was modified"
+            arg "newPriority" type="i16" help="New priority value"
+        }
+        // Flush a specific queue. This will discard all queued data in the specified queue removing it from eventual
+        // downlink. Buffers requiring ownership return will be returned via the bufferReturnOut port.
+        command "FLUSH_QUEUE" opcode=0x02000000 {
+            arg "queueType" type="u8" help="The Queue data type" { choice COM_QUEUE=0 BUFFER_QUEUE=1; }
+            arg "indexType" type="i16" help="The index of the queue (within the supplied type) to flush"
+        }
+        // Flush all queues. This will discard all queued data removing it from eventual downlink. Buffers requiring
+        // ownership return will be returned via the bufferReturnOut port.
+        command "FLUSH_ALL_QUEUES" opcode=0x02000001
+        // Set the priority of a specific queue at runtime
+        command "SET_QUEUE_PRIORITY" opcode=0x02000002 {
+            arg "queueType" type="u8" help="The Queue data type" { choice COM_QUEUE=0 BUFFER_QUEUE=1; }
+            arg "indexType" type="i16" help="The index of the queue (within the supplied type) to modify"
+            arg "newPriority" type="i16" help="New priority value for the queue"
+        }
+    }
+
+    app "commsBufferManager" base=0x02002000 {
+        // The total buffers allocated
+        param "TotalBuffs" type="u32"
+        report name="TotalBuffs" channel=0x02002000 { values "TotalBuffs"; }
+        // The current number of allocated buffers
+        param "CurrBuffs" type="u32"
+        report name="CurrBuffs" channel=0x02002001 { values "CurrBuffs"; }
+        // The high water mark of allocated buffers
+        param "HiBuffs" type="u32"
+        report name="HiBuffs" channel=0x02002002 { values "HiBuffs"; }
+        // The number of requests that couldn't return a buffer
+        param "NoBuffs" type="u32"
+        report name="NoBuffs" channel=0x02002003 { values "NoBuffs"; }
+        // The number of empty buffers returned
+        param "EmptyBuffs" type="u32"
+        report name="EmptyBuffs" channel=0x02002004 { values "EmptyBuffs"; }
+        event 0x02002000 "NoBuffsAvailable" severity="WARNING_HI" text="No available buffers of size {}" {
+            arg "size" type="u64" help="The requested size"
+        }
+        event 0x02002001 "NullEmptyBuffer" severity="WARNING_HI" text="Received null pointer and zero size buffer"
+    }
+
+    app "fprimeRouter" base=0x02003000 {
+        event 0x02003000 "SerializationError" severity="WARNING_HI" text="Serializing com buffer failed with status {}" {
+            arg "status" type="u32" help="The status of the operation"
+        }
+        event 0x02003001 "DeserializationError" severity="WARNING_HI" text="Deserializing packet type failed with status {}" {
+            arg "status" type="u32" help="The status of the operation"
+        }
+        event 0x02003002 "FileOutContextTableFull" severity="WARNING_HI" text="Buffer-to-context table full on fileOut; context will be lost for this buffer"
+        event 0x02003003 "UnknownDataOutContextTableFull" severity="WARNING_HI" text="Buffer-to-context table full on unknownDataOut; context will be lost for this buffer"
+        event 0x02003004 "BufferContextNotFound" severity="WARNING_HI" text="Returned buffer not found in context table; returning with empty context"
+    }
+
+    app "spacePacketDeframer" base=0x02005000 {
+        event 0x02005000 "InvalidPacket" severity="WARNING_HI" text="Malformed packet received refusing to deframe"
+        event 0x02005001 "InvalidLength" severity="WARNING_HI" text="Invalid length received. Header specified packet byte size of {} | Actual received data length: {}" {
+            arg "transmitted" type="u64"
+            arg "actual" type="u64"
+        }
+    }
+
+    app "spacePacketFramer" base=0x02008000 {
+        event 0x02008000 "NoBufferAvailable" severity="WARNING_HI" text="Failed to allocate a packet buffer: packet dropped"
+    }
+}
+
+unit "Target" name="Heater and computer" origin="simulator" hero="Temperature" {
+    firmware "F´ v4.4.2"
+
+    app "heater" base=0x10003000 {
+        // Currents on the bus and in the heater, in ampere
+        param "Amps_bus" name="Bus current" type="f32" decimals=3 unit="A"
+        param "Amps_heater" name="Heater current" type="f32" decimals=3 unit="A"
+        report name="Amps" channel=0x10003000 period=1 { values "Amps_bus" "Amps_heater"; }
+        // Battery temperature, in degrees Celsius
+        param "Temperature" name="Battery temperature" type="f64" decimals=3 unit="°C" { warning 0 40; alarm -10 50; }
+        report name="Temperature" channel=0x10003001 period=1 { values "Temperature"; }
+        param "HeaterState" name="Heater" type="i32" { states OFF=0 ON=1; }
+        report name="HeaterState" channel=0x10003002 period=1 { values "HeaterState"; }
+        param "Limit" name="Current limit" type="f32" decimals=3 unit="A"
+        report name="Limit" channel=0x10003003 period=1 { values "Limit"; }
+        // Counts seconds
+        param "Seconds" name="Running for" type="u32" unit="s"
+        report name="Seconds" channel=0x10003004 period=1 { values "Seconds"; }
+        param "IsWarm" name="Warm" type="u8" { states FALSE=0 TRUE=255; }
+        report name="IsWarm" channel=0x10003005 period=1 { values "IsWarm"; }
+        report name="LastText" channel=0x10003006 text=#true
+        event 0x10003000 "HeaterSwitched" severity="ACTIVITY_HI" text="Heater is {}" {
+            arg "state" type="i32" { choice OFF=0 ON=1; }
+        }
+        event 0x10003001 "OverCurrent" severity="WARNING_HI" text="{.3f} A is above the limit of {.3f} A" {
+            arg "current" type="f32"
+            arg "limit" type="f32"
+        }
+        event 0x10003002 "LimitRefused" severity="WARNING_LO" text="{} A is not from 0.5 to 5 A" {
+            arg "limit" type="f32"
+        }
+        event 0x10003003 "Said" severity="ACTIVITY_LO" text="'{}', text number {}" {
+            arg "text" type="string" bytes=40
+            arg "count" type="u32"
+        }
+        event 0x10003004 "Asked" severity="ACTIVITY_HI" text="Asked for event {}" {
+            arg "number" type="i16"
+        }
+        event 0x10003005 "AskedSerious" severity="WARNING_HI" text="Asked for serious event {} (0x{x})" {
+            arg "number" type="i16"
+            arg "same" type="u16"
+        }
+        // Switches the heater
+        command "SET_HEATER" opcode=0x10003000 {
+            arg "state" type="i32" { choice OFF=0 ON=1; }
+        }
+        // Sets the highest current that is allowed
+        command "SET_LIMIT" opcode=0x10003001 {
+            arg "limit" type="f32" help="In ampere, from 0.5 to 5" { range -1e30 1e30; }
+        }
+        // Sends a text back as an event and as telemetry
+        command "SAY" opcode=0x10003002 {
+            arg "text" type="string" bytes=40
+        }
+        // Sends an event
+        command "SEND_EVENT" opcode=0x10003003 {
+            arg "serious" type="u8" { choice FALSE=0 TRUE=255; }
+            arg "number" type="i16"
+        }
+    }
+
+    app "rateGroup10Hz" base=0x10001000 {
+        // Max execution time rate group
+        param "rateGroup10Hz_RgMaxTime" type="u32"
+        report name="rateGroup10Hz_RgMaxTime" channel=0x10001000 { values "rateGroup10Hz_RgMaxTime"; }
+        // Cycle slips for rate group
+        param "rateGroup10Hz_RgCycleSlips" type="u32"
+        report name="rateGroup10Hz_RgCycleSlips" channel=0x10001001 { values "rateGroup10Hz_RgCycleSlips"; }
+        event 0x10001000 "RateGroupStarted" severity="DIAGNOSTIC" text="Rate group started."
+        event 0x10001001 "RateGroupCycleSlip" severity="WARNING_HI" text="Rate group cycle slipped on cycle {}" {
+            arg "cycle" type="u32" help="The cycle where the cycle occurred"
+        }
+        event 0x10001002 "RateGroupTimeGetError" severity="WARNING_HI" text="Rate group failed to read cycle end time with status {}" {
+            arg "status" type="u8" help="The status returned by the time read" { choice OP_OK=0 OP_OVERFLOW=1 INVALID_PARAMS=2 NOT_SUPPORTED=3 OTHER_ERROR=4; }
+        }
+    }
+
+    app "rateGroup1Hz" base=0x10002000 {
+        // Max execution time rate group
+        param "rateGroup1Hz_RgMaxTime" type="u32"
+        report name="rateGroup1Hz_RgMaxTime" channel=0x10002000 { values "rateGroup1Hz_RgMaxTime"; }
+        // Cycle slips for rate group
+        param "rateGroup1Hz_RgCycleSlips" type="u32"
+        report name="rateGroup1Hz_RgCycleSlips" channel=0x10002001 { values "rateGroup1Hz_RgCycleSlips"; }
+        event 0x10002000 "RateGroupStarted" severity="DIAGNOSTIC" text="Rate group started."
+        event 0x10002001 "RateGroupCycleSlip" severity="WARNING_HI" text="Rate group cycle slipped on cycle {}" {
+            arg "cycle" type="u32" help="The cycle where the cycle occurred"
+        }
+        event 0x10002002 "RateGroupTimeGetError" severity="WARNING_HI" text="Rate group failed to read cycle end time with status {}" {
+            arg "status" type="u8" help="The status returned by the time read" { choice OP_OK=0 OP_OVERFLOW=1 INVALID_PARAMS=2 NOT_SUPPORTED=3 OTHER_ERROR=4; }
+        }
+    }
+
+    app "systemResources" base=0x10023000 {
+        // Total system memory in KB
+        param "MEMORY_TOTAL" type="u64"
+        report name="MEMORY_TOTAL" channel=0x10023000 { values "MEMORY_TOTAL"; }
+        // System memory used in KB
+        param "MEMORY_USED" type="u64"
+        report name="MEMORY_USED" channel=0x10023001 { values "MEMORY_USED"; }
+        // System non-volatile available in KB
+        param "NON_VOLATILE_TOTAL" type="u64"
+        report name="NON_VOLATILE_TOTAL" channel=0x10023002 { values "NON_VOLATILE_TOTAL"; }
+        // System non-volatile available in KB
+        param "NON_VOLATILE_FREE" type="u64"
+        report name="NON_VOLATILE_FREE" channel=0x10023003 { values "NON_VOLATILE_FREE"; }
+        // System's CPU Percentage
+        param "CPU" type="f32" decimals=3
+        report name="CPU" channel=0x10023004 { values "CPU"; }
+        // System's CPU Percentage
+        param "CPU_00" type="f32" decimals=3
+        report name="CPU_00" channel=0x10023005 { values "CPU_00"; }
+        // System's CPU Percentage
+        param "CPU_01" type="f32" decimals=3
+        report name="CPU_01" channel=0x10023006 { values "CPU_01"; }
+        // System's CPU Percentage
+        param "CPU_02" type="f32" decimals=3
+        report name="CPU_02" channel=0x10023007 { values "CPU_02"; }
+        // System's CPU Percentage
+        param "CPU_03" type="f32" decimals=3
+        report name="CPU_03" channel=0x10023008 { values "CPU_03"; }
+        // System's CPU Percentage
+        param "CPU_04" type="f32" decimals=3
+        report name="CPU_04" channel=0x10023009 { values "CPU_04"; }
+        // System's CPU Percentage
+        param "CPU_05" type="f32" decimals=3
+        report name="CPU_05" channel=0x1002300A { values "CPU_05"; }
+        // System's CPU Percentage
+        param "CPU_06" type="f32" decimals=3
+        report name="CPU_06" channel=0x1002300B { values "CPU_06"; }
+        // System's CPU Percentage
+        param "CPU_07" type="f32" decimals=3
+        report name="CPU_07" channel=0x1002300C { values "CPU_07"; }
+        // System's CPU Percentage
+        param "CPU_08" type="f32" decimals=3
+        report name="CPU_08" channel=0x1002300D { values "CPU_08"; }
+        // System's CPU Percentage
+        param "CPU_09" type="f32" decimals=3
+        report name="CPU_09" channel=0x1002300E { values "CPU_09"; }
+        // System's CPU Percentage
+        param "CPU_10" type="f32" decimals=3
+        report name="CPU_10" channel=0x1002300F { values "CPU_10"; }
+        // System's CPU Percentage
+        param "CPU_11" type="f32" decimals=3
+        report name="CPU_11" channel=0x10023010 { values "CPU_11"; }
+        // System's CPU Percentage
+        param "CPU_12" type="f32" decimals=3
+        report name="CPU_12" channel=0x10023011 { values "CPU_12"; }
+        // System's CPU Percentage
+        param "CPU_13" type="f32" decimals=3
+        report name="CPU_13" channel=0x10023012 { values "CPU_13"; }
+        // System's CPU Percentage
+        param "CPU_14" type="f32" decimals=3
+        report name="CPU_14" channel=0x10023013 { values "CPU_14"; }
+        // System's CPU Percentage
+        param "CPU_15" type="f32" decimals=3
+        report name="CPU_15" channel=0x10023014 { values "CPU_15"; }
+        // A command to enable or disable system resource telemetry
+        command "ENABLE" opcode=0x10023000 {
+            arg "enable" type="u8" help="whether or not system resource telemetry is enabled" { choice DISABLED=0 ENABLED=1; }
+        }
+    }
+}

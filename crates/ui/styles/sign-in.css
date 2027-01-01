@@ -1,0 +1,191 @@
+/* The form that stands in place of the app until someone has signed in. Over it
+   is the drawing of the loading screen, which shows what goes on. */
+
+.sign-in {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: 100dvh;
+  /* In the middle, but nothing moves when a message makes the card longer. */
+  padding: max(1rem, (100dvh - 40rem) / 2) 1rem 2rem;
+  overflow-x: clip;
+}
+
+.sign-in > div {
+  width: min(32rem, 100%);
+  animation: enter .5s var(--ease) backwards;
+}
+
+.sign-in .scene {
+  width: 100%;
+}
+
+/* The card rises over the horizon. */
+.sign-in form {
+  position: relative;
+  display: grid;
+  gap: 1.125rem;
+  width: min(23rem, 100%);
+  margin-top: -1rem;
+  padding: 1.75rem;
+  box-shadow: var(--shadow);
+  animation: enter .5s .08s var(--ease) backwards;
+}
+
+.sign-in h1 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: calc(1.5rem * var(--fs));
+  font-weight: 600;
+}
+
+.sign-in .logo {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.sign-in p {
+  margin: 0;
+}
+
+.sign-in .lined {
+  position: relative;
+  display: grid;
+}
+
+.sign-in .lined input {
+  width: 100%;
+  padding-left: 2.625rem;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.sign-in .lined input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.sign-in .lined > .icon {
+  position: absolute;
+  top: calc(50% - .5625rem);
+  left: .8125rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--ink-3);
+  pointer-events: none;
+  transition: color .2s;
+}
+
+.sign-in .lined:focus-within > .icon {
+  color: var(--accent-ink);
+}
+
+.sign-in input[name="password"] {
+  padding-right: 3rem;
+}
+
+.sign-in .lined .icon-btn {
+  position: absolute;
+  top: calc(50% - 1.25rem);
+  right: .125rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.sign-in small {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  color: var(--warn);
+}
+
+.sign-in small .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.sign-in .btn.solid {
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  font-size: calc(1rem * var(--fs));
+}
+
+.sign-in .btn .icon {
+  transition: transform .2s var(--ease);
+}
+
+.sign-in .btn:hover .icon {
+  transform: translateX(.1875rem);
+}
+
+.sign-in.done .btn .icon {
+  transform: none;
+  animation: pop .3s var(--ease);
+}
+
+.sign-in .spin {
+  border-color: color-mix(in srgb, var(--solid-ink) 30%, transparent);
+  border-top-color: var(--solid-ink);
+}
+
+/* Until someone signs in, the dish follows the satellite but nothing is sent. */
+.sign-in .beam svg {
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+.sign-in.asking .beam svg {
+  opacity: 1;
+}
+
+.sign-in.refused .scene {
+  --lamp: var(--alarm);
+}
+
+.sign-in.refused .banner {
+  background: var(--alarm-bg);
+  color: var(--alarm);
+  animation: enter .25s var(--ease);
+}
+
+.sign-in.refused form {
+  animation: refuse .35s ease-out;
+}
+
+@keyframes refuse {
+  20%,
+  60% {
+    transform: translateX(-.375rem);
+  }
+
+  40%,
+  80% {
+    transform: translateX(.375rem);
+  }
+}
+
+/* No room for the drawing, such as over the keyboard of a phone. */
+@media (max-height: 36rem) {
+  .sign-in {
+    align-content: center;
+    padding-block: 1rem;
+  }
+
+  .sign-in > div {
+    display: none;
+  }
+
+  .sign-in form {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-in > div,
+  .sign-in form,
+  .sign-in .banner {
+    animation: none !important;
+  }
+}

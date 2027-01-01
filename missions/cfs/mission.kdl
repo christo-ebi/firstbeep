@@ -1,0 +1,115 @@
+// NASA's cFS 7.0.1 on a PC, with its lab apps and its sample app.
+//
+// All numbers come from the source of cFS. Structures are sent as they are in
+// memory, so values are little endian, and `skip` stands for unused bytes.
+
+mission "cFS sample" standard="cfs" byte-order="little" {
+    link "udp" ip="127.0.0.1" tm-port=2234 tc-port=1234 {
+        // TO_LAB sends nothing until it is told where to: function 6, "127.0.0.1".
+        on-start raw="18 80 C0 00 00 11 06 9B 31 32 37 2E 30 2E 30 2E 31 00 00 00 00 00 00 00"
+    }
+}
+
+unit "CFE" name="cFE services" origin="simulator" hero="SYSLOG_USED" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PC, Linux"
+    firmware "cFS 7.0.1"
+    about "The core of cFS: starts apps, passes on messages, events and tables. Runs as a normal program on this computer."
+
+    app "ES" name="Executive services" mid=0x1806 event-name="CFE_ES" {
+        param "SYSLOG_USED" name="System log used" type="u64" unit="B"
+        param "SYSLOG_SIZE" name="System log size" type="u64" unit="B"
+        param "SYSLOG_ENTRIES" name="System log entries" type="u32"
+        param "CORE_APPS" name="Core apps" type="u32"
+        param "EXTERNAL_APPS" name="Other apps" type="u32"
+        param "TASKS" name="Tasks" type="u32"
+        param "RESET_TYPE" name="Last reset" type="u32" { states PROCESSOR=1 POWER_ON=2; }
+        param "RESETS" name="Processor resets" type="u32"
+        report 1 name="Housekeeping" mid=0x0800 period=1 {
+            skip 14
+            values "SYSLOG_USED" "SYSLOG_SIZE" "SYSLOG_ENTRIES"
+            skip 12
+            values "CORE_APPS" "EXTERNAL_APPS" "TASKS"
+            skip 4
+            values "RESET_TYPE"
+            skip 4
+            values "RESETS"
+            skip 84
+        }
+        command "NOOP" title="No operation" code=0 does="ping"
+        command "RESET_COUNTERS" title="Reset counters" code=1
+        command "CLEAR_SYSLOG" title="Clear the system log" code=10 shows="SYSLOG_USED"
+        command "RESTART" title="Restart cFE" code=2 critical=#true {
+            arg "type" type="u16" { choice PROCESSOR=1 POWER_ON=2; }
+        }
+    }
+
+    app "EVS" name="Event services" mid=0x1801 event-name="CFE_EVS" {
+        param "EVENTS_SENT" name="Events sent" type="u16"
+        param "UNREGISTERED" name="Events of unknown apps" type="u8"
+        param "TRUNCATED" name="Events cut short" type="u8"
+        report 1 name="Housekeeping" mid=0x0801 period=1 {
+            skip 1
+            values "TRUNCATED" "UNREGISTERED"
+            skip 3
+            values "EVENTS_SENT"
+            skip 134
+        }
+        command "NOOP" title="No operation" code=0 does="ping"
+        command "RESET_COUNTERS" title="Reset counters" code=1
+        command "ENABLE_TYPE" title="Send events of a type" code=2 {
+            arg "type" type="u8" { choice DEBUG=1 INFORMATION=2 ERROR=4 CRITICAL=8; }
+            arg "spare" type="u8" default="0"
+        }
+        command "DISABLE_TYPE" title="Stop events of a type" code=3 {
+            arg "type" type="u8" { choice DEBUG=1 INFORMATION=2 ERROR=4 CRITICAL=8; }
+            arg "spare" type="u8" default="0"
+        }
+    }
+}
+
+unit "LAB" name="Lab and sample apps" origin="simulator" hero="PACKETS_IN" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PC, Linux"
+    firmware "cFS 7.0.1"
+    about "CI_LAB passes commands from the ground on, TO_LAB telemetry to the ground. SAMPLE_APP shows how an app is made."
+
+    app "CI" name="Command ingest" mid=0x1884 event-name="CI_LAB" {
+        param "SOCKET" name="Socket" type="u8" { states "CLOSED" "OPEN"; }
+        param "PACKETS_IN" name="Commands received" type="u32"
+        param "PACKETS_BAD" name="Commands not readable" type="u32" { warning high=0; }
+        report 1 name="Housekeeping" mid=0x0884 period=1 {
+            skip 1
+            values "SOCKET" "PACKETS_IN" "PACKETS_BAD"
+        }
+        command "NOOP" title="No operation" code=0 does="ping"
+        command "RESET_COUNTERS" title="Reset counters" code=1
+    }
+
+    app "TO" name="Telemetry output" mid=0x1880 event-name="TO_LAB" {
+        report 1 name="Housekeeping" mid=0x0880 period=1
+        command "NOOP" title="No operation" code=0 does="ping"
+        command "RESET_COUNTERS" title="Reset counters" code=1
+        command "ENABLE_OUTPUT" title="Send telemetry to" code=6 {
+            arg "address" type="text" bytes=16 default="127.0.0.1"
+        }
+        // Counted as refused.
+        command "UNKNOWN" title="A function that does not exist" code=9
+    }
+
+    app "SAMPLE" name="Sample app" mid=0x1882 event-name="SAMPLE_APP" {
+        report 1 name="Housekeeping" mid=0x0883 period=1
+        event 2 "Unknown function code"
+        event 3 "No operation"
+        command "NOOP" title="No operation" code=0 does="ping"
+        command "RESET_COUNTERS" title="Reset counters" code=1
+        command "PROCESS" title="Use the example table" code=2
+        command "SHOW_VALUES" title="Show values in an event" code=3 {
+            arg "number" type="u32"
+            arg "small" type="i16"
+            arg "text" type="text" bytes=10
+        }
+        // Only an event tells that this was refused. The sample app does not count it.
+        command "UNKNOWN" title="A function that does not exist" code=9
+    }
+}

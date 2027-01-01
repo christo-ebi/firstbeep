@@ -1,0 +1,18 @@
+[package]
+name = "firstbeep-proto"
+description = "CCSDS packets and the standards built on them: ECSS PUS, cFS and F Prime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# CCSDS and PUS encoding, checked against other implementations.
+spacepackets = { version = "0.19", default-features = false, features = ["alloc"] }
+arbitrary-int = "2"
+
+[dev-dependencies]
+# Feeds the decoders random and damaged packets.
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

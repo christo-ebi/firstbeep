@@ -1,0 +1,276 @@
+/* Status reports */
+
+.reports {
+  display: grid;
+  gap: 1rem;
+}
+
+.reports h2 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.journey {
+  display: grid;
+  gap: .875rem;
+  padding: .875rem 1rem;
+  border-radius: var(--r-m);
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  transition: background-color .4s;
+  animation: enter .25s var(--ease);
+}
+
+.journey.ok {
+  background: linear-gradient(115deg, var(--ok-bg), var(--sunk) 62%);
+}
+
+.journey.alarm {
+  background: linear-gradient(115deg, var(--alarm-bg), var(--sunk) 62%);
+}
+
+.journey.warn {
+  background: linear-gradient(115deg, var(--warn-bg), var(--sunk) 62%);
+}
+
+.journey ol {
+  display: grid;
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
+}
+
+.journey li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: .05rem;
+}
+
+.journey li b {
+  margin-top: .4rem;
+}
+
+.journey li small {
+  color: var(--ink-3);
+}
+
+.journey li + li::before {
+  content: "";
+  position: absolute;
+  top: .9rem;
+  right: calc(50% + 1.15rem);
+  width: calc(100% - 2.3rem);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+
+.journey li.ok + li.ok::before,
+.journey li + li.ok::before {
+  background: var(--ok);
+  animation: reach .35s var(--ease);
+  transform-origin: left;
+}
+
+.journey li + li.alarm::before {
+  background: var(--alarm);
+}
+
+.journey li + li.wait::before {
+  background: linear-gradient(90deg, var(--line-2) 30%, var(--ink-2) 50%, var(--line-2) 70%) 0 / 200% 100%;
+  animation: flow 1s linear infinite;
+}
+
+@keyframes reach {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes flow {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.node {
+  display: grid;
+  place-items: center;
+  width: 1.8125rem;
+  height: 1.8125rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+  color: var(--ink-3);
+}
+
+.node .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke-width: 2.4;
+}
+
+.ok > .node {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--card);
+  animation: pop .3s var(--ease);
+}
+
+.alarm > .node {
+  background: var(--alarm);
+  border-color: var(--alarm);
+  color: var(--card);
+  border-radius: .5rem;
+  animation: pop .3s var(--ease);
+}
+
+.warn > .node {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.journey li.idle {
+  opacity: .55;
+}
+
+.spin {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--ink);
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.outcome {
+  font-weight: 500;
+  text-align: center;
+}
+
+.wf {
+  display: grid;
+}
+
+.wf-head,
+.wf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: .875rem;
+  width: 100%;
+  font-size: calc(.8125rem * var(--fs));
+}
+
+.wf-head {
+  color: var(--ink-3);
+  padding: 0 .5rem .25rem;
+}
+
+.wf-axis {
+  position: relative;
+  height: 1.2rem;
+}
+
+.wf-axis i {
+  position: absolute;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.wf-axis i:nth-child(2) {
+  transform: translateX(-50%);
+}
+
+.wf-axis i:nth-child(3) {
+  transform: translateX(-100%);
+}
+
+.wf-row {
+  padding: .4rem .5rem;
+  border-radius: var(--r-s);
+  transition: background-color .15s;
+}
+
+.wf-row:hover {
+  background: color-mix(in srgb, var(--raise) 60%, transparent);
+}
+
+.wf-row.on {
+  background: var(--raise);
+}
+
+.wf-row > :last-child {
+  text-align: right;
+}
+
+.wf-row > .ok-text {
+  color: var(--ink-2);
+}
+
+.wf-name {
+  display: flex;
+  gap: .6rem;
+  min-width: 0;
+}
+
+.wf-name span {
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-bar {
+  position: relative;
+  height: .625rem;
+  border-radius: .2rem;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+.wf-bar i {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-right: 1.5px solid var(--card);
+  background: var(--ok);
+  transition: width .3s var(--ease);
+}
+
+.wf-bar i:first-child {
+  border-radius: .2rem 0 0 .2rem;
+}
+
+.wf-bar i:last-child {
+  border-radius: 0 .2rem .2rem 0;
+}
+
+.wf-bar .p0 {
+  opacity: .4;
+}
+
+.wf-bar .p1 {
+  opacity: .58;
+}
+
+.wf-bar .p2 {
+  opacity: .78;
+}
+
+.wf-bar .bad {
+  background: var(--alarm);
+}
+
+.wf-bar .none {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 55%, transparent) 0 3px, transparent 3px 7px);
+}

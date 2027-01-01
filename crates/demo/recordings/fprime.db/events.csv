@@ -1,0 +1,10 @@
+received_utc,record,app,severity,text
+2027-01-01T08:45:40.886Z,27,CdhCore cmdDisp,ACTIVITY_HI,Received a NO-OP command
+2027-01-01T08:45:42.386Z,45,Target heater,ACTIVITY_HI,Heater is ON
+2027-01-01T08:45:46.387Z,71,Target heater,ACTIVITY_HI,Heater is OFF
+2027-01-01T08:45:46.486Z,77,Target heater,WARNING_LO,9 A is not from 0.5 to 5 A
+2027-01-01T08:45:48.387Z,96,Target heater,ACTIVITY_LO,"'hello', text number 1"
+2027-01-01T08:45:48.487Z,101,Target heater,WARNING_HI,Asked for serious event -2 (0xfffe)
+2027-01-01T08:45:49.486Z,120,Target heater,ACTIVITY_HI,Heater is ON
+2027-01-01T08:45:50.286Z,124,Target heater,WARNING_HI,2.004 A is above the limit of 1.500 A
+2027-01-01T08:45:51.386Z,136,Target heater,ACTIVITY_HI,Heater is OFF

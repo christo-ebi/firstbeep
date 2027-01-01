@@ -1,0 +1,84 @@
+// Two apps that speak ECSS PUS, inside NASA's F´ 4.4.2. F´ only passes their
+// packets on. The services are those of AcubeSAT's ecss-services.
+
+mission "F´ with PUS" standard="pus" {
+    pus report-id-bytes=1 event-id-bytes=2 function-id-bytes=1 step-id-bytes=1 {
+        // Tenths of a second, in four bytes.
+        time "count" bytes=4 tick=0.1 epoch="2020-01-01"
+    }
+    // F´ packets of the same link are not in this file, so they are listed as unknown.
+    link "udp" ip="127.0.0.1" tm-port=2245 tc-port=1245
+    failure 0 "Unknown function"
+    failure 5 "Unknown service"
+    failure 25 "No such report"
+    failure 101 "Busy with another function"
+    failure 102 "Out of range"
+    failure 103 "It is so already"
+    failure 104 "The self-test failed"
+}
+
+unit "EPS" name="Power control" origin="simulator" hero="BUS_V" {
+    link "UDP, Drv.Udp and PusRouter"
+    model "PUS app in F´"
+    firmware "F´ 4.4.2"
+    about "A simulated bus with a heater and a current limit."
+
+    app "PCU" name="Power control" apid=0x101 {
+        services 1 3 5 8 17
+        param "BUS_V" name="Bus voltage" type="u16" scale=0.001 decimals=3 unit="V" { warning 24 32; alarm 22 33.6; }
+        param "BUS_I" name="Bus current" type="u16" scale=0.001 decimals=3 unit="A"
+        param "BAT_TEMP" name="Battery temperature" type="i16" scale=0.01 decimals=2 unit="°C" { warning 0 40; alarm -10 50; }
+        param "HEATER" name="Heater" type="u8" { states "OFF" "ON"; }
+        param "LIMIT" name="Current limit" type="i16" scale=0.001 decimals=3 unit="A"
+        param "POWER" name="Power" type="f32" decimals=3 unit="W"
+        report 1 name="Housekeeping" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Heater switched" shows="HEATER"
+        event 3 "Bus current above its limit" shows="BUS_I"
+        command "PING" title="Connection test" does="ping"
+        command "SET_HEATER" title="Switch the heater" function=1 shows="BUS_I" {
+            arg "state" type="u8" { choice "OFF" "ON"; }
+        }
+        command "SET_LIMIT" title="Set the current limit" function=2 shows="LIMIT" {
+            arg "limit" type="i16" scale=0.001 unit="A" { range -30 30; }
+        }
+        command "SEND_DAMAGED" title="Damage the next report" function=3
+        command "NOTHING" title="A function that does not exist" function=9
+        command "REPORT_NOW" title="Send a report now" service=3 type=27 {
+            arg "reports" type="u8" default="1"
+            arg "report" type="u8" default="1"
+        }
+    }
+}
+
+unit "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
+    link "UDP, Drv.Udp and PusRouter"
+    model "PUS app in F´"
+    firmware "F´ 4.4.2"
+    about "A simulated computer with two modes and a self-test that takes some seconds."
+
+    app "CORE" name="Core software" apid=0x100 {
+        services 1 3 5 8 17
+        param "MODE" name="Mode" type="u8" { states "SAFE" "NOMINAL"; }
+        param "LOAD" name="Processor load" type="u8" unit="%" { warning high=80; alarm high=95; }
+        param "CORE_TEMP" name="Core temperature" type="i16" scale=0.01 decimals=2 unit="°C" { warning high=70; alarm high=85; }
+        param "UPTIME" name="Running for" type="u32" unit="s"
+        param "TESTS" name="Self-tests" type="u16"
+        report 1 name="Housekeeping" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Mode changed" shows="MODE"
+        event 3 "Asked for by the ground"
+        command "PING" title="Connection test" does="ping"
+        command "SET_MODE" title="Change the mode" function=1 critical=#true shows="MODE" {
+            arg "mode" type="u8" { choice "SAFE" "NOMINAL"; }
+        }
+        command "SELF_TEST" title="Self-test" function=2 shows="TESTS" {
+            arg "steps" type="u8" default="3" { range 1 20; }
+            arg "result" type="u8" { choice "PASS" "FAIL"; }
+        }
+        command "SEND_EVENT" title="Send an event" function=3 {
+            arg "severity" type="u8" { choice INFO=1 LOW=2 MEDIUM=3 HIGH=4; }
+        }
+        command "SEND_DAMAGED" title="Damage the next report" function=4
+    }
+}

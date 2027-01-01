@@ -1,0 +1,343 @@
+// Pip-1, the demonstration spacecraft: a small satellite that goes beep.
+// Everything here is made up.
+//
+// docs/MISSION-FILE.md explains what can be written here, and
+// `firstbeep check mission.kdl` tests a file.
+
+mission "Pip-1" standard="pus" {
+    // The simulator raises events about parameters, not from a list.
+    events numbered-by="parameter"
+
+    failure 1 "Unknown service or function"
+    failure 2 "Release time has already passed"
+    failure 3 "No such command in the schedule"
+    failure 4 "Not allowed while the computer is in SAFE"
+}
+
+unit "EPS" name="Electrical Power" origin="hardware" hero="BAT_TEMP" {
+    link "CAN 1, 500 kbit/s"
+    model "Engineering model 2"
+    firmware "1.8.3"
+    owner "Power team"
+    about "Charges the battery, regulates the 5 V and 3.3 V rails, and switches power to the payload and the battery heater."
+
+    app "PCU" name="Power control" apid=0x101 {
+        services 1 3 5 8 17
+        param "BUS_V" name="Bus voltage" type="f32" unit="V" decimals=2 {
+            warning 24 32
+            alarm 22 33.6
+            simulate usual=28.1 swing=0.08 noise=0.02 follow=4
+        }
+        param "BUS_I" name="Bus current" type="f32" unit="A" decimals=2 {
+            warning high=4
+            alarm high=5
+            simulate usual=1.32 swing=0.05 noise=0.03 follow=2
+        }
+        param "V5" name="5 V rail" type="f32" unit="V" decimals=3 {
+            warning 4.85 5.15
+            alarm 4.7 5.3
+            simulate usual=5.02 swing=0.006 noise=0.003 follow=2
+        }
+        param "V3V3" name="3.3 V rail" type="f32" unit="V" decimals=3 {
+            warning 3.2 3.4
+            alarm 3.1 3.5
+            simulate usual=3.31 swing=0.004 noise=0.002 follow=2
+        }
+        param "HEATER" name="Battery heater" type="f32" { states "OFF" "ON"; }
+        param "PLD_RAIL" name="Payload rail" type="f32" { states "OFF" "ON"; }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        report 3 name="Switch settings" period=10 block=96 changes=#false
+        command "SET_HEATER" title="Switch battery heater" function=1 shows="BUS_V" {
+            help "Turns the battery heater on or off. Watch the battery temperature afterwards."
+            arg "state" type="u8" default="ON" help="New switch position" { choice "OFF" "ON"; }
+        }
+        command "SET_PAYLOAD_RAIL" title="Switch payload power" function=2 shows="PLD_RAIL" critical=#true {
+            help "Applies or removes 28 V at the payload connector."
+            arg "state" type="u8" default="ON" help="New switch position" { choice "OFF" "ON"; }
+        }
+        command "SET_HK_PERIOD" title="Set housekeeping period" does="set-report-period" shows="BUS_V" {
+            help "Changes how often a housekeeping report is sent."
+            arg "report" type="f32" default="2" help="Report structure ID" { range 1 2; }
+            arg "period" type="f32" default="5" help="Collection interval" unit="s" { range 1 60; }
+        }
+        command "PING" title="Connection test" does="ping" shows="BUS_V" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+
+    app "BAT" name="Battery manager" apid=0x111 {
+        services 1 3 5 17
+        param "BAT_TEMP" name="Battery temperature" type="f32" unit="°C" decimals=1 {
+            warning 0 38
+            alarm -10 45
+            simulate usual=22 swing=0.35 noise=0.06 follow=110
+        }
+        param "BAT_SOC" name="Battery charge" type="f32" unit="%" decimals=1 {
+            warning 35 101
+            alarm 20 102
+            simulate usual=86 swing=1.2 noise=0.02 follow=60
+        }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        command "PING" title="Connection test" does="ping" shows="BAT_TEMP" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+}
+
+unit "OBC" name="On-board Computer" origin="hardware" hero="CPU" {
+    link "UART 0, 921600 baud"
+    model "Engineering model 1"
+    firmware "3.2.0-rc4"
+    owner "Flight software"
+    about "Runs the flight software. Routes telecommands to the other units and collects their housekeeping."
+
+    app "CORE" name="Core software" apid=0x100 scheduler=#true {
+        services 1 3 5 8 11 17
+        param "CPU" name="Processor load" type="f32" unit="%" decimals=0 {
+            warning high=80
+            alarm high=95
+            simulate usual=34 swing=5 noise=2 follow=3
+        }
+        param "CORE_T" name="Core temperature" type="f32" unit="°C" decimals=1 {
+            warning -10 75
+            alarm -20 85
+            simulate usual=44 swing=1.1 noise=0.15 follow=60
+        }
+        param "CLK_DRIFT" name="Clock drift" type="f32" unit="ms" decimals=2 {
+            warning -2 2
+            alarm -5 5
+            simulate usual=0.42 swing=0.06 noise=0.01 follow=60
+        }
+        param "MODE" name="Software mode" type="f32" { states "SAFE" "NOMINAL" "TEST"; simulate usual=1; }
+        param "SCHED_N" name="Scheduled commands" type="f32" decimals=0
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        report 3 name="Task statistics" period=2 block=180 changes=#true
+        command "PING" title="Connection test" does="ping" shows="CPU" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+        command "SET_MODE" title="Change software mode" function=1 shows="MODE" critical=#true {
+            help "Moves the flight software to another mode. SAFE blocks actuator commands."
+            arg "mode" type="u8" default="NOMINAL" help="Target mode" { choice "SAFE" "NOMINAL" "TEST"; }
+        }
+        command "REBOOT" title="Restart computer" function=2 shows="CPU" critical=#true {
+            help "Restarts the on-board computer. Its telemetry stops for about 12 seconds."
+        }
+        command "ENABLE_SCHEDULE" title="Switch schedule on" does="enable-schedule" shows="SCHED_N" {
+            help "Lets time-tagged commands run when they are due."
+        }
+        command "DISABLE_SCHEDULE" title="Switch schedule off" does="disable-schedule" shows="SCHED_N" {
+            help "Keeps the schedule, but commands that come due while it is off are not run."
+        }
+        command "RESET_SCHEDULE" title="Empty the schedule" does="reset-schedule" shows="SCHED_N" critical=#true {
+            help "Deletes every waiting command."
+        }
+        command "DELETE_SCHEDULED" title="Delete a scheduled command" does="delete-scheduled" shows="SCHED_N" {
+            help "Removes one waiting command, named by its APID and sequence count."
+            arg "apid" type="u16" default="257" help="APID of the waiting command" { range 0 2047; }
+            arg "seq" type="u16" default="1" help="Its sequence count" { range 0 16383; }
+        }
+        command "REPORT_SCHEDULE" title="Report the schedule" does="report-schedule" shows="SCHED_N" {
+            help "Asks which commands are waiting. The answer is a packet with their times and request IDs."
+        }
+    }
+
+    app "DATA" name="Data handling" apid=0x120 {
+        services 1 3 5 17
+        param "RAM" name="Memory used" type="f32" unit="%" decimals=1 {
+            warning high=85
+            alarm high=95
+            simulate usual=47 swing=0.8 noise=0.1 follow=30
+        }
+        param "STORE" name="Storage used" type="f32" unit="%" decimals=1 {
+            warning high=80
+            alarm high=95
+            simulate usual=38 swing=0.6 noise=0.05 follow=60
+        }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        report 3 name="File directory" period=30 block=512 changes=#false
+        command "PING" title="Connection test" does="ping" shows="RAM" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+}
+
+unit "COM" name="Communications" origin="hardware" hero="RSSI" {
+    link "RS-422, 2 Mbit/s"
+    model "Engineering model 1"
+    firmware "0.9.7"
+    owner "RF team"
+    about "S-band transceiver, cabled to the bench through a 60 dB attenuator."
+
+    app "TRX" name="Transceiver" apid=0x102 {
+        services 1 3 5 8 17
+        param "RSSI" name="Received signal" type="f32" unit="dBm" decimals=1 {
+            warning -100 -40
+            alarm -110 -30
+            simulate usual=-71 swing=1.6 noise=0.5 follow=3
+        }
+        param "TX_PWR" name="Transmit power" type="f32" unit="dBm" decimals=1 {
+            warning high=32
+            alarm high=33
+            simulate usual=27 swing=0.05 noise=0.04 follow=2
+        }
+        param "PA_T" name="Amplifier temperature" type="f32" unit="°C" decimals=1 {
+            warning -10 60
+            alarm -20 70
+            simulate usual=39 swing=0.9 noise=0.12 follow=80
+        }
+        param "LOCK" name="Carrier lock" type="f32" { states "UNLOCKED" "LOCKED"; simulate usual=1; }
+        param "TX" name="Transmitter" type="f32" { states "OFF" "ON"; simulate usual=1; }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        report 3 name="Link diagnostics" period=1 block=88 changes=#true
+        command "SET_TX" title="Switch transmitter" function=1 shows="TX" critical=#true {
+            help "Turns the S-band transmitter on or off."
+            arg "state" type="u8" default="ON" help="New switch position" { choice "OFF" "ON"; }
+        }
+        command "SET_TX_POWER" title="Set transmit power" function=2 shows="TX_PWR" {
+            help "Sets the amplifier output."
+            arg "power" type="f32" default="27" help="Output power" unit="dBm" { range 10 33; }
+        }
+        command "PING" title="Connection test" does="ping" shows="RSSI" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+}
+
+unit "ADC" name="Attitude Control" origin="simulator" hero="WHEEL" {
+    link "TCP 127.0.0.1:5010"
+    model "Dynamics simulator"
+    firmware "2.4.1"
+    owner "GNC team"
+    about "Simulated sensors, reaction wheel and controller. Stands in until the flight unit arrives."
+
+    app "CTL" name="Controller" apid=0x103 {
+        services 1 3 5 8 17
+        param "WHEEL" name="Wheel speed" type="f32" unit="rpm" decimals=0 {
+            warning -5000 5000
+            alarm -6000 6000
+            simulate usual=1480 swing=22 noise=4 follow=9
+        }
+        param "SUN_ERR" name="Sun pointing error" type="f32" unit="°" decimals=2 {
+            warning high=5
+            alarm high=10
+            simulate usual=0.84 swing=0.2 noise=0.03 follow=12
+        }
+        param "ADCS_MODE" name="Control mode" type="f32" { states "IDLE" "DETUMBLE" "SUN_POINT" "NADIR"; simulate usual=2; }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        command "SET_MODE" title="Change control mode" function=1 shows="ADCS_MODE" {
+            help "Selects the attitude controller."
+            arg "mode" type="u8" default="SUN_POINT" help="Target mode" { choice "IDLE" "DETUMBLE" "SUN_POINT" "NADIR"; }
+        }
+        command "SET_WHEEL_SPEED" title="Set wheel speed" function=2 shows="WHEEL" {
+            help "Spins the reaction wheel to a fixed speed. Rejected while the computer is in SAFE."
+            arg "speed" type="f32" default="2000" help="Target speed" unit="rpm" { range -6000 6000; }
+        }
+        command "PING" title="Connection test" does="ping" shows="WHEEL" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+
+    app "SNS" name="Sensors" apid=0x113 {
+        services 1 3 5 17
+        param "RATE_X" name="Body rate X" type="f32" unit="°/s" decimals=3 {
+            warning -1 1
+            alarm -2 2
+            simulate usual=0.012 swing=0.02 noise=0.003 follow=6
+        }
+        param "RATE_Y" name="Body rate Y" type="f32" unit="°/s" decimals=3 {
+            warning -1 1
+            alarm -2 2
+            simulate usual=-0.008 swing=0.018 noise=0.003 follow=6
+        }
+        param "RATE_Z" name="Body rate Z" type="f32" unit="°/s" decimals=3 {
+            warning -1 1
+            alarm -2 2
+            simulate usual=0.021 swing=0.025 noise=0.003 follow=6
+        }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        report 3 name="Raw sensor samples" period=1 block=240 changes=#true
+        command "PING" title="Connection test" does="ping" shows="RATE_X" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+}
+
+unit "THM" name="Thermal" origin="hardware" hero="OBC_T" {
+    link "CAN 1, 500 kbit/s"
+    model "Sensor harness"
+    firmware "1.1.0"
+    owner "Thermal team"
+    about "Temperature sensors placed across the bench."
+
+    app "HUB" name="Sensor hub" apid=0x104 {
+        services 1 3 5 17
+        param "OBC_T" name="Computer board" type="f32" unit="°C" decimals=1 {
+            warning -10 55
+            alarm -20 65
+            simulate usual=31 swing=0.7 noise=0.08 follow=90
+        }
+        param "PANEL_T" name="Side panel" type="f32" unit="°C" decimals=1 {
+            warning -40 70
+            alarm -60 85
+            simulate usual=24 swing=0.5 noise=0.08 follow=90
+        }
+        param "TANK_T" name="Battery bay" type="f32" unit="°C" decimals=1 {
+            warning 2 36
+            alarm -5 42
+            simulate usual=21.6 swing=0.3 noise=0.06 follow=140
+        }
+        param "RF_T" name="Radio housing" type="f32" unit="°C" decimals=1 {
+            warning -10 37
+            alarm -20 60
+            simulate usual=35 swing=0.6 noise=0.08 follow=90
+        }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        report 3 name="Calibration table" period=60 block=64 changes=#false
+        command "PING" title="Connection test" does="ping" shows="OBC_T" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+}
+
+unit "PLD" name="Payload Camera" origin="absent" hero="SENS_T" {
+    link "SpaceWire, not cabled"
+    model "Flight spare"
+    firmware "Unknown"
+    owner "Payload team"
+    about "Multispectral camera. Not on the bench yet, so its telemetry is stale and commands to it time out."
+
+    app "CAM" name="Camera control" apid=0x105 {
+        services 1 3 5 8 17
+        param "SENS_T" name="Sensor temperature" type="f32" unit="°C" decimals=1 {
+            warning -20 30
+            alarm -30 40
+            simulate usual=0 follow=1
+        }
+        param "SHUTTER" name="Shutter" type="f32" { states "CLOSED" "OPEN"; }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        command "SELF_TEST" title="Run camera self-test" function=1 shows="SENS_T" {
+            help "Exercises the sensor and shutter. The camera is not connected, so this times out."
+        }
+    }
+
+    app "IPU" name="Image processing" apid=0x115 {
+        services 1 3 5 17
+        param "FRAMES" name="Frames stored" type="f32" decimals=0 {
+            simulate usual=0 follow=1
+        }
+        report 1 name="Housekeeping report 1" period=1 { values "*"; }
+        report 2 name="Housekeeping report 2" period=5 { values "*"; }
+        command "PING" title="Connection test" does="ping" shows="FRAMES" {
+            help "Asks this app to answer. Changes nothing on board."
+        }
+    }
+}

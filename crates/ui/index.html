@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>FirstBeep</title>
+  <base data-trunk-public-url>
+  <script>
+    // Use the saved look from the first frame, before the app itself is loaded.
+    try {
+      const t = localStorage.getItem("gl.theme"), r = document.documentElement;
+      r.dataset.theme = t === "light" || t === "dark" ? t : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      r.style.fontSize = 0.16 * (Number(localStorage.getItem("gl.scale")) || 100) + "px";
+    } catch {}
+  </script>
+  <link data-trunk rel="rust" data-wasm-opt="z" data-initializer="loader.js">
+  <link data-trunk rel="copy-dir" href="fonts">
+  <!-- Before the words appear, so that they do not change their look. -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/geist-latin-wght-normal.woff2">
+  <!-- Part of the page, so that a slow connection does not have to ask for each.
+       The order matters: later files refine earlier ones. -->
+  <link data-trunk rel="inline" type="css" href="styles/tokens.css">
+  <link data-trunk rel="inline" type="css" href="styles/base.css">
+  <link data-trunk rel="inline" type="css" href="styles/shell.css">
+  <link data-trunk rel="inline" type="css" href="styles/pages.css">
+  <link data-trunk rel="inline" type="css" href="styles/health-map.css">
+  <link data-trunk rel="inline" type="css" href="styles/chart.css">
+  <link data-trunk rel="inline" type="css" href="styles/tables.css">
+  <link data-trunk rel="inline" type="css" href="styles/packets.css">
+  <link data-trunk rel="inline" type="css" href="styles/commands.css">
+  <link data-trunk rel="inline" type="css" href="styles/tests.css">
+  <link data-trunk rel="inline" type="css" href="styles/status-reports.css">
+  <link data-trunk rel="inline" type="css" href="styles/schedule.css">
+  <link data-trunk rel="inline" type="css" href="styles/compare.css">
+  <link data-trunk rel="inline" type="css" href="styles/command-box.css">
+  <link data-trunk rel="inline" type="css" href="styles/runsheets.css">
+  <link data-trunk rel="inline" type="css" href="styles/event-markers.css">
+  <link data-trunk rel="inline" type="css" href="styles/traffic.css">
+  <link data-trunk rel="inline" type="css" href="styles/event-filters.css">
+  <link data-trunk rel="inline" type="css" href="styles/link.css">
+  <link data-trunk rel="inline" type="css" href="styles/interfaces.css">
+  <link data-trunk rel="inline" type="css" href="styles/recordings.css">
+  <link data-trunk rel="inline" type="css" href="styles/sign-in.css">
+  <link data-trunk rel="inline" type="css" href="styles/screens.css">
+  <link data-trunk rel="inline" type="css" href="styles/overlays.css">
+  <link data-trunk rel="inline" type="css" href="styles/narrow.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300a3c4' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 17.500h18M5 17.500a7 7 0 0 1 14 0'/%3E%3Ccircle cx='17' cy='9' r='2'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="boot" class="screen" role="status">
+    <link data-trunk rel="inline" href="satellite.html">
+    <h1>Acquiring signal</h1>
+    <p id="boot-note">Loading FirstBeep</p>
+    <div class="boot-bar"><i id="boot-bar"></i></div>
+  </div>
+  <script>
+    // If the download stops halfway, the browser waits for the rest forever. So
+    // it is watched here, and begins again as soon as the server can be reached.
+    (() => {
+      const NOTICE = 4000, BEGIN_AGAIN = 20000, PAUSE = 5000;
+      const note = document.getElementById("boot-note");
+      let last = Date.now(), asked = 0;
+      const timer = setInterval(async () => {
+        const quiet = Date.now() - last;
+        if (quiet > NOTICE) note.textContent = "The network is slow. Still loading";
+        if (quiet < BEGIN_AGAIN || Date.now() - asked < PAUSE) return;
+        asked = Date.now();
+        note.textContent = "The network has stopped. Trying again";
+        try {
+          await fetch(location.href, { cache: "no-store", signal: AbortSignal.timeout(PAUSE) });
+          location.reload();
+        } catch {}
+      }, 1000);
+      window.firstbeepLoads = (goesOn) => {
+        last = Date.now();
+        if (!goesOn) clearInterval(timer);
+      };
+    })();
+  </script>
+  <noscript><p>FirstBeep needs JavaScript and WebAssembly.</p></noscript>
+  <script>
+    // Problem screens live outside the app, so they still work when it does not.
+    (() => {
+      // Gradients are found by ID, so each copy of the drawing needs its own.
+      const art = document.querySelector("#boot .scene").outerHTML.replaceAll("gl-", "gp-");
+      const KINDS = {
+        load: ["FirstBeep could not load", "The app did not arrive in full. Check that the server is running, then try again."],
+        crash: ["FirstBeep stopped working", "Something went wrong inside the app. With a server, everything that was running goes on, and is shown again after reloading. In the demo it has stopped."],
+        build: ["The new version did not build", "The last working version is still running behind this screen. The full compiler message is in the terminal that runs Trunk."],
+      };
+      window.firstbeepProblem = (kind, detail) => {
+        let box = document.getElementById("problem");
+        if (box && box.dataset.kind === "crash") return;
+        box?.remove();
+        document.getElementById("boot")?.remove();
+        // Open menus are drawn above everything else, so close them first.
+        document.querySelectorAll(":popover-open").forEach((e) => e.hidePopover());
+        const [title, text] = KINDS[kind];
+        const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+        const holder = make("div", { innerHTML: art });
+        const picture = holder.firstElementChild;
+        picture.classList.add("failed");
+        const buttons = make("div", { className: "screen-buttons" }, make("button", { type: "button", className: "btn solid", textContent: "Reload", onclick: () => location.reload() }));
+        if (kind === "build") buttons.append(make("button", { type: "button", className: "btn", textContent: "Keep using the last version", onclick: () => box.remove() }));
+        box = make("div", { id: "problem", className: "screen" }, picture, make("h1", { textContent: title }), make("p", { textContent: text }), buttons);
+        box.dataset.kind = kind;
+        box.setAttribute("role", "alert");
+        if (detail) box.append(make("details", {}, make("summary", { textContent: "Technical details" }), make("pre", { textContent: String(detail).trim() })));
+        document.body.append(box);
+      };
+      // During development, Trunk puts its own overlay on top of the page.
+      // Show the same news on our screen instead.
+      let last = "";
+      new MutationObserver(() => {
+        const o = [...document.body.children].find((e) => e.style.zIndex === "1000000");
+        const reason = o?.firstElementChild?.children[1]?.textContent;
+        if (!reason) return;
+        o.style.display = "none";
+        if (reason !== last) firstbeepProblem("build", (last = reason));
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+time_utc,record,test,line,result,text,note
+2027-01-01T08:45:40.838Z,24,heater.star:test_no_operation,0,started,The command dispatcher answers,
+2027-01-01T08:45:40.893Z,28,heater.star:test_no_operation,5,ok,Send CdhCore.CMD_NO_OP,Completed in 0.0 s
+2027-01-01T08:45:40.893Z,29,heater.star:test_no_operation,6,ok,"Expect the event ""Received a NO-OP command""",ACTIVITY_HI: Received a NO-OP command
+2027-01-01T08:45:40.893Z,30,heater.star:test_no_operation,0,,Tidying up,
+2027-01-01T08:45:40.995Z,34,heater.star:test_no_operation,38,ok,Send Target.SET_LIMIT limit=2.5,Completed in 0.1 s
+2027-01-01T08:45:41.291Z,38,heater.star:test_no_operation,0,Passed,End,
+2027-01-01T08:45:41.330Z,39,heater.star:test_heater_draws_current,0,started,The heater draws current and warms the battery,
+2027-01-01T08:45:42.393Z,46,heater.star:test_heater_draws_current,11,ok,Send Target.SET_HEATER state=ON,Completed in 0.1 s
+2027-01-01T08:45:42.393Z,47,heater.star:test_heater_draws_current,12,ok,"Expect the event ""Heater is ON""",ACTIVITY_HI: Heater is ON
+2027-01-01T08:45:43.298Z,51,heater.star:test_heater_draws_current,13,ok,Expect Heater equal to ON,ON after 0.9 s
+2027-01-01T08:45:43.299Z,52,heater.star:test_heater_draws_current,14,ok,Expect Bus current above 1.715 A,2.014 A after 0.0 s
+2027-01-01T08:45:43.299Z,53,heater.star:test_heater_draws_current,15,ok,Expect Heater current equal to 0.800 A,0.800 A after 0.0 s
+2027-01-01T08:45:45.292Z,60,heater.star:test_heater_draws_current,16,ok,Expect Battery temperature above 20.000 °C,20.235 °C after 2.0 s
+2027-01-01T08:45:45.292Z,61,heater.star:test_heater_draws_current,0,,Tidying up,
+2027-01-01T08:45:45.393Z,65,heater.star:test_heater_draws_current,38,ok,Send Target.SET_LIMIT limit=2.5,Completed in 0.1 s
+2027-01-01T08:45:46.391Z,72,heater.star:test_heater_draws_current,40,ok,Send Target.SET_HEATER state=OFF,Completed in 0.1 s
+2027-01-01T08:45:46.391Z,73,heater.star:test_heater_draws_current,0,Passed,End,
+2027-01-01T08:45:46.430Z,74,heater.star:test_refusals,0,started,"What makes no sense is refused, with a reason",
+2027-01-01T08:45:46.495Z,78,heater.star:test_refusals,20,ok,Send Target.SET_LIMIT limit=9,"Failed, as it should. Failed validation"
+2027-01-01T08:45:46.495Z,79,heater.star:test_refusals,21,ok,"Expect the event ""9 A is not from 0.5 to 5 A""",WARNING_LO: 9 A is not from 0.5 to 5 A
+2027-01-01T08:45:47.296Z,83,heater.star:test_refusals,22,ok,Expect Current limit equal to 2.500 A,2.500 A after 0.8 s
+2027-01-01T08:45:47.296Z,84,heater.star:test_refusals,0,,Tidying up,
+2027-01-01T08:45:47.387Z,88,heater.star:test_refusals,38,ok,Send Target.SET_LIMIT limit=2.5,Completed in 0.1 s
+2027-01-01T08:45:48.288Z,92,heater.star:test_refusals,0,Passed,End,
+2027-01-01T08:45:48.322Z,93,heater.star:test_texts_and_numbers,0,started,Texts and negative numbers arrive as they were sent,
+2027-01-01T08:45:48.396Z,97,heater.star:test_texts_and_numbers,26,ok,Send Target.SAY text=hello,Completed in 0.1 s
+2027-01-01T08:45:48.396Z,98,heater.star:test_texts_and_numbers,27,ok,"Expect the event ""'hello', text number""","ACTIVITY_LO: 'hello', text number 1"
+2027-01-01T08:45:48.497Z,102,heater.star:test_texts_and_numbers,28,ok,Send Target.SEND_EVENT serious=TRUE number=-2,Completed in 0.1 s
+2027-01-01T08:45:48.497Z,103,heater.star:test_texts_and_numbers,29,ok,"Expect the event ""Asked for serious event -2 (0xfffe)""",WARNING_HI: Asked for serious event -2 (0xfffe)
+2027-01-01T08:45:48.497Z,104,heater.star:test_texts_and_numbers,0,,Tidying up,
+2027-01-01T08:45:48.589Z,108,heater.star:test_texts_and_numbers,38,ok,Send Target.SET_LIMIT limit=2.5,Completed in 0.1 s
+2027-01-01T08:45:49.288Z,112,heater.star:test_texts_and_numbers,0,Passed,End,
+2027-01-01T08:45:49.323Z,113,heater.star:test_over_current,0,started,Too much current raises a warning,
+2027-01-01T08:45:49.387Z,117,heater.star:test_over_current,33,ok,Send Target.SET_LIMIT limit=1.5,Completed in 0.1 s
+2027-01-01T08:45:49.489Z,121,heater.star:test_over_current,34,ok,Send Target.SET_HEATER state=ON,Completed in 0.1 s
+2027-01-01T08:45:50.295Z,125,heater.star:test_over_current,35,ok,"Expect the event ""is above the limit of 1.500 A""",WARNING_HI: 2.004 A is above the limit of 1.500 A
+2027-01-01T08:45:50.295Z,126,heater.star:test_over_current,0,,Tidying up,
+2027-01-01T08:45:50.397Z,130,heater.star:test_over_current,38,ok,Send Target.SET_LIMIT limit=2.5,Completed in 0.1 s
+2027-01-01T08:45:51.391Z,137,heater.star:test_over_current,40,ok,Send Target.SET_HEATER state=OFF,Completed in 0.1 s
+2027-01-01T08:45:51.391Z,138,heater.star:test_over_current,0,Passed,End,

@@ -1,0 +1,20 @@
+[package]
+name = "firstbeep-link"
+description = "Records of what crossed the link, the session database, and the messages between recorder, server and screens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["database"]
+# Left out by the screens, which only need the messages.
+database = ["dep:rusqlite"]
+
+[dependencies]
+# Records are much alike, and shrink to a third for a slow connection.
+flate2 = "1"
+# The session database. Its library is built in, so nothing has to be installed.
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+
+[lints]
+workspace = true

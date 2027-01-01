@@ -1,0 +1,163 @@
+/* Overlays */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(8 9 11 / .55);
+  backdrop-filter: blur(6px);
+  animation: fade .18s;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.palette,
+.dialog {
+  position: fixed;
+  z-index: 51;
+  left: 50%;
+  width: min(41rem, calc(100vw - 1.5rem));
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+  translate: -50% 0;
+  animation: rise .2s var(--ease);
+}
+
+.palette {
+  top: 14dvh;
+  overflow: hidden;
+}
+
+.palette label {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 0 1.25rem;
+  height: 3.5rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+}
+
+.palette input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: calc(1.0625rem * var(--fs));
+}
+
+.palette ul {
+  max-height: 54dvh;
+  overflow: auto;
+  padding: .375rem .625rem .75rem;
+}
+
+.palette .nav-label {
+  padding: .75rem .625rem .25rem;
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.5rem;
+  padding: 0 .625rem;
+  border-radius: var(--r-m);
+  cursor: pointer;
+}
+
+.hit.on {
+  background: var(--raise);
+}
+
+.hit .icon {
+  color: var(--ink-2);
+}
+
+.hit small {
+  color: var(--ink-3);
+}
+
+.dialog {
+  top: 50%;
+  translate: -50% -50%;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+  max-height: 90dvh;
+  overflow: auto;
+}
+
+.dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dialog h1 {
+  font-size: calc(1.25rem * var(--fs));
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .625rem 1rem;
+  padding: .75rem 0;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+
+/* The warning under a setting. On a narrow screen its button goes below. */
+.dialog .banner {
+  flex-wrap: wrap;
+  margin: .25rem 0 .5rem;
+}
+
+.dialog .banner .grow {
+  flex: 1 1 14rem;
+}
+
+.dialog .banner .btn {
+  margin-left: auto;
+}
+
+.setting .seg button {
+  min-width: 2.75rem;
+}
+
+.setting small {
+  display: block;
+  color: var(--ink-2);
+}
+
+@container body (min-width: 62rem) {
+  .cmdbox {
+    max-width: calc(100% - 23rem);
+  }
+}
+
+@container body (min-width: 46rem) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .full .stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .full .stats div {
+    display: block;
+  }
+}

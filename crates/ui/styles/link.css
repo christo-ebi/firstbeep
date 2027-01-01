@@ -1,0 +1,85 @@
+/* Where the data comes from, and what is wrong with the connection. */
+
+.link-banner {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  padding: .625rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--raise);
+  font-weight: 500;
+}
+
+.link-banner.alarm {
+  background: var(--alarm-bg);
+  color: var(--alarm);
+}
+
+.link-banner.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.link-age {
+  flex: none;
+  font-weight: 600;
+}
+
+.link-age:empty {
+  display: none;
+}
+
+.link-banner .icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Old values must not look like present ones. */
+:root[data-stale="true"] main,
+:root[data-stale="true"] .pip {
+  filter: grayscale(1);
+  opacity: .55;
+}
+
+.link-chip,
+.control-chip {
+  cursor: pointer;
+}
+
+.link-pop,
+.control-pop {
+  width: 19rem;
+}
+
+.link-pop .kv {
+  padding-inline: .5rem;
+}
+
+.link-pop .menu-row {
+  margin-top: .375rem;
+}
+
+.control-chip .who {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.control-chip .desk {
+  margin-left: -.3rem;
+  white-space: pre;
+}
+
+.control-pop > p {
+  padding: .5rem .75rem 0;
+}
+
+.control-pop .ask-field {
+  padding: .25rem .75rem .5rem;
+}
+
+.control-bar {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-ink);
+}

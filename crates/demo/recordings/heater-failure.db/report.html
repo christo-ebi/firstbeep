@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test report: 2027-01-01T084533Z.db</title>
+<style>
+@page {
+  margin: 16mm 15mm 18mm;
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 8pt system-ui, sans-serif;
+    color: #6b7280;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --ink: #1b2430;
+  --soft: #5a6573;
+  --line: #dfe3e8;
+  --good: #176b43;
+  --good-bg: #e8f4ed;
+  --bad: #a92a22;
+  --bad-bg: #fbeceb;
+  --open: #6f5208;
+  --open-bg: #f8f1de;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 2.25rem 0 .75rem;
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1.08rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+h4 {
+  margin: 1.1rem 0 .4rem;
+  font-size: .87rem;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: #9aa5b1;
+  text-underline-offset: .2em;
+}
+
+small {
+  display: block;
+  color: var(--soft);
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Noto Sans Mono", "Liberation Mono", monospace;
+  font-size: .86em;
+  overflow-wrap: anywhere;
+}
+
+small.mono {
+  font-size: .72rem;
+}
+
+b.mono {
+  font-weight: 600;
+}
+
+.kind {
+  color: var(--soft);
+  font-size: .8rem;
+}
+
+.head .kind {
+  margin-bottom: .25rem;
+  font-size: .95rem;
+}
+
+.overall {
+  margin-top: .9rem;
+  font-size: 1.12rem;
+}
+
+.overall small {
+  margin-top: .4rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: .1em .6em;
+  border: 1px solid;
+  border-radius: .3rem;
+  font-size: .87em;
+  font-weight: 600;
+}
+
+.badge i {
+  font-style: normal;
+}
+
+.badge.good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.badge.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.badge.open {
+  background: var(--open-bg);
+  color: var(--open);
+}
+
+/* Names and values */
+
+.about {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.about div,
+.meaning div {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: .35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+dt {
+  color: var(--soft);
+  font-size: .87rem;
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+.meaning dd {
+  font-size: .87rem;
+}
+
+/* What weakens the evidence */
+
+.remarks {
+  margin-top: 1rem;
+  padding: .7rem 1rem;
+  border-left: 3px solid #c9a23a;
+  background: var(--open-bg);
+}
+
+.remarks h2,
+.remarks h4 {
+  margin: 0 0 .3rem;
+  font-size: .95rem;
+}
+
+.remarks ul {
+  padding-left: 1.1rem;
+  font-size: .87rem;
+}
+
+section.remarks {
+  margin-top: 1.5rem;
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .87rem;
+}
+
+th {
+  padding: .35rem .75rem .35rem 0;
+  border-bottom: 1px solid #aeb7c1;
+  color: var(--soft);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+td {
+  padding: .42rem .75rem .42rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.time,
+.start,
+.n,
+.mark {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.n {
+  text-align: right;
+}
+
+td.time,
+td.start {
+  color: var(--soft);
+}
+
+.badge {
+  white-space: nowrap;
+}
+
+.overall .badge {
+  white-space: normal;
+}
+
+.steps .time,
+.sent .time {
+  width: 7rem;
+}
+
+.steps .n,
+.sent .n {
+  width: 3.75rem;
+}
+
+.steps .mark {
+  width: 5.5rem;
+}
+
+.sent {
+  table-layout: fixed;
+}
+
+.sent .outcome {
+  width: 36%;
+}
+
+.steps .good .mark {
+  color: var(--good);
+}
+
+.steps .bad .mark {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.steps .bad td {
+  background: var(--bad-bg);
+}
+
+.steps .not td {
+  color: var(--soft);
+}
+
+.summary .names {
+  white-space: nowrap;
+}
+
+.requirements td:first-child {
+  width: 14rem;
+}
+
+.requirements td:nth-child(2) {
+  width: 12rem;
+}
+
+.runs {
+  padding: 0;
+  list-style: none;
+}
+
+/* One run */
+
+.run {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.details + .run {
+  margin-top: 0;
+}
+
+.run > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 2rem;
+  margin-top: .7rem;
+}
+
+.facts dt {
+  font-size: .78rem;
+}
+
+.why {
+  margin-top: .8rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  padding-left: 1.1rem;
+  font-size: .87rem;
+}
+
+.none,
+.fine {
+  margin-top: .6rem;
+  color: var(--soft);
+  font-size: .87rem;
+}
+
+footer {
+  margin-top: 3rem;
+}
+
+@media screen and (max-width: 40rem) {
+  main {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .about div,
+  .meaning div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  section,
+  .run {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 34rem;
+  }
+}
+
+@media print {
+  html {
+    font-size: 10pt;
+  }
+
+  body {
+    font-size: 9.5pt;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* The first line of a table stands on each page it goes over. */
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .remarks li,
+  .about div,
+  .meaning div,
+  .run > header,
+  .facts,
+  footer {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3,
+  h4,
+  thead,
+  .run > header,
+  .facts,
+  .why {
+    break-after: avoid;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+<header class="head"><p class="kind">Test report · cFS with PUS</p><h1>2027-01-01T084533Z.db</h1><p class="overall"><span class="badge bad"><i>✗</i> 6 of 7 passed, 1 failed</span><small>1 of 7 with remarks that weaken them, see below</small></p></header>
+<dl class="about">
+<div><dt>Mission</dt><dd class="">cFS with PUS, ECSS PUS</dd></div>
+<div><dt>Recording</dt><dd class="">not named</dd></div>
+<div><dt>File</dt><dd class="mono">2027-01-01T084533Z.db</dd></div>
+<div><dt>Recorded</dt><dd class="">2027-01-01 08:45:34 to 2027-01-01 08:46:38 UTC</dd></div>
+<div><dt>Report made</dt><dd class="">2027-01-01 08:46:54 UTC, by FirstBeep 0.1.0</dd></div>
+<div><dt>SHA-256 of the kept mission file</dt><dd class="mono">585bd7d042142bedf224dd80e92c7adbfbf315afb88eb008080571abdc670eb5</dd></div>
+<div><dt>SHA-256 of the recording</dt><dd class="mono">1151c803b4550e26cdb0138ba0ac325b36412a22c249e206cded84ea0ec893ac</dd></div>
+</dl>
+<section><h2>Summary</h2>
+<table class="summary"><thead><tr><th>Test</th><th>Requirement</th><th>Result</th><th class="start">Started, UTC</th><th class="n">Took</th></tr></thead>
+<tbody><tr><td><a href="#run-112">EPS-REQ-0121: the heater draws current</a><small>Test script · number 112</small></td><td class="names">EPS-REQ-0121</td><td><span class="badge good"><i>✓</i> Passed</span></td><td class="start">2027-01-01 08:45:40</td><td class="n">1.3 s</td></tr>
+<tr><td><a href="#run-159">EPS-REQ-0122: the heater can be switched off</a><small>Test script · number 159</small></td><td class="names">EPS-REQ-0122</td><td><span class="badge good"><i>✓</i> Passed</span></td><td class="start">2027-01-01 08:45:42</td><td class="n">1.9 s</td></tr>
+<tr><td><a href="#run-320">EPS-REQ-0121: the heater draws current</a><small>Test script · number 320</small></td><td class="names">EPS-REQ-0121</td><td><span class="badge bad"><i>✗</i> Failed</span></td><td class="start">2027-01-01 08:45:50</td><td class="n">21.7 s</td></tr>
+<tr><td><a href="#run-714">EPS-REQ-0122: the heater can be switched off</a><small>Test script · number 714</small></td><td class="names">EPS-REQ-0122</td><td><span class="badge good"><i>✓</i> Passed</span></td><td class="start">2027-01-01 08:46:12</td><td class="n">1.9 s</td></tr>
+<tr><td><a href="#run-1027">EPS-REQ-0121: the heater draws current</a><small>Test script · number 1027</small></td><td class="names">EPS-REQ-0121</td><td><span class="badge good"><i>✓</i> Passed</span></td><td class="start">2027-01-01 08:46:29</td><td class="n">1.7 s</td></tr>
+<tr><td><a href="#run-1079">EPS-REQ-0122: the heater can be switched off</a><small>Test script · number 1079</small></td><td class="names">EPS-REQ-0122</td><td><span class="badge good"><i>✓</i> Passed</span></td><td class="start">2027-01-01 08:46:31</td><td class="n">1.9 s</td></tr>
+<tr><td><a href="#run-1131">The app refuses what makes no sense, and says why</a><small>Test script · number 1131</small></td><td class="names"></td><td><span class="badge good"><i>✓</i> Passed</span><small>1 remark</small></td><td class="start">2027-01-01 08:46:33</td><td class="n">2.0 s</td></tr>
+</tbody></table></section>
+<section><h2>Requirements</h2>
+<table class="requirements"><thead><tr><th>Requirement</th><th>Result</th><th>Shown by</th></tr></thead>
+<tbody><tr><td class="mono">EPS-REQ-0121</td><td><span class="badge good"><i>✓</i> Verified</span><small>not at the first try</small></td><td><ul class="runs"><li><a href="#run-112">Number 112</a>: Passed</li><li><a href="#run-320">Number 320</a>: Failed</li><li><a href="#run-1027">Number 1027</a>: Passed</li></ul></td></tr>
+<tr><td class="mono">EPS-REQ-0122</td><td><span class="badge good"><i>✓</i> Verified</span></td><td><ul class="runs"><li><a href="#run-159">Number 159</a>: Passed</li><li><a href="#run-714">Number 714</a>: Passed</li><li><a href="#run-1079">Number 1079</a>: Passed</li></ul></td></tr>
+</tbody></table>
+<p class="fine">Verified means that every test of the requirement in this report passed when it was run last. It does not say whether these tests are enough.</p><p class="fine">1 run names no requirement.</p></section>
+<h2 class="details">In detail</h2>
+<section class="run" id="run-112">
+<header><div><p class="kind">Test script · number 112</p><h3>EPS-REQ-0121: the heater draws current</h3></div><span class="badge good"><i>✓</i> Passed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">heater.star · test_heater_draws_current</dd></div><div><dt>Requirement</dt><dd>EPS-REQ-0121</dd></div><div><dt>Started</dt><dd>2027-01-01 08:45:40 UTC</dd></div><div><dt>Took</dt><dd>1.3 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:45:41.133</td><td class="n">6</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=ON<small>Completed in 0.1 s</small></td></tr>
+<tr class="good"><td class="time">08:45:42.026</td><td class="n">7</td><td class="mark">✓ OK</td><td>Expect Heater equal to ON<small>ON after 0.9 s</small></td></tr>
+<tr class="good"><td class="time">08:45:42.026</td><td class="n">8</td><td class="mark">✓ OK</td><td>Expect Bus current above 1.464 A<small>2.065 A after 0.0 s</small></td></tr>
+<tr class=""><td class="time">08:45:42.026</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+<tr class="good"><td class="time">08:45:42.129</td><td class="n">19</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=OFF<small>Completed in 0.1 s</small></td></tr>
+</tbody></table>
+<h4>2 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:45:41.071</td><td class="n">1</td><td><b class="mono">EPS.SET_HEATER state=ON</b><small class="mono">19 01 C0 01 00 08 2F 08 01 00 01 01 01 98 38</small></td><td>Completed in 0.1 s<small>by test heater.star:test_heater_draws_current</small></td></tr>
+<tr><td class="time">08:45:42.026</td><td class="n">2</td><td><b class="mono">EPS.SET_HEATER state=OFF</b><small class="mono">19 01 C0 02 00 08 2F 08 01 00 01 01 00 39 D6</small></td><td>Completed in 0.1 s<small>by test heater.star:test_heater_draws_current</small></td></tr>
+</tbody></table>
+</section>
+<section class="run" id="run-159">
+<header><div><p class="kind">Test script · number 159</p><h3>EPS-REQ-0122: the heater can be switched off</h3></div><span class="badge good"><i>✓</i> Passed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">heater.star · test_heater_goes_off</dd></div><div><dt>Requirement</dt><dd>EPS-REQ-0122</dd></div><div><dt>Started</dt><dd>2027-01-01 08:45:42 UTC</dd></div><div><dt>Took</dt><dd>1.9 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:45:42.632</td><td class="n">12</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=ON<small>Completed in 0.5 s</small></td></tr>
+<tr class="good"><td class="time">08:45:43.131</td><td class="n">13</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=OFF<small>Completed in 0.5 s</small></td></tr>
+<tr class="good"><td class="time">08:45:44.026</td><td class="n">14</td><td class="mark">✓ OK</td><td>Expect Heater equal to OFF<small>OFF after 0.9 s</small></td></tr>
+<tr class=""><td class="time">08:45:44.026</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+</tbody></table>
+<h4>2 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:45:42.164</td><td class="n">3</td><td><b class="mono">EPS.SET_HEATER state=ON</b><small class="mono">19 01 C0 03 00 08 2F 08 01 00 01 01 01 46 B2</small></td><td>Completed in 0.5 s<small>by test heater.star:test_heater_goes_off</small></td></tr>
+<tr><td class="time">08:45:42.633</td><td class="n">4</td><td><b class="mono">EPS.SET_HEATER state=OFF</b><small class="mono">19 01 C0 04 00 08 2F 08 01 00 01 01 00 4A 69</small></td><td>Completed in 0.5 s<small>by test heater.star:test_heater_goes_off</small></td></tr>
+</tbody></table>
+</section>
+<section class="run" id="run-320">
+<header><div><p class="kind">Test script · number 320</p><h3>EPS-REQ-0121: the heater draws current</h3></div><span class="badge bad"><i>✗</i> Failed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">heater.star · test_heater_draws_current</dd></div><div><dt>Requirement</dt><dd>EPS-REQ-0121</dd></div><div><dt>Started</dt><dd>2027-01-01 08:45:50 UTC</dd></div><div><dt>Took</dt><dd>21.7 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<p class="why">Line 8: Expect Bus current above 2.257 A. Still 2.039 A after 20 s</p>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:45:51.127</td><td class="n">6</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=ON<small>Completed in 0.1 s</small></td></tr>
+<tr class="good"><td class="time">08:45:52.018</td><td class="n">7</td><td class="mark">✓ OK</td><td>Expect Heater equal to ON<small>ON after 0.9 s</small></td></tr>
+<tr class="bad"><td class="time">08:46:12.025</td><td class="n">8</td><td class="mark">✗ Wrong</td><td>Expect Bus current above 2.257 A<small>Still 2.039 A after 20 s</small></td></tr>
+<tr class=""><td class="time">08:46:12.025</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+<tr class="good"><td class="time">08:46:12.128</td><td class="n">19</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=OFF<small>Completed in 0.1 s</small></td></tr>
+</tbody></table>
+<h4>2 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:45:51.056</td><td class="n">6</td><td><b class="mono">EPS.SET_HEATER state=ON</b><small class="mono">19 01 C0 06 00 08 2F 08 01 00 01 01 01 84 C2</small></td><td>Completed in 0.1 s<small>by test heater.star:test_heater_draws_current</small></td></tr>
+<tr><td class="time">08:46:12.026</td><td class="n">7</td><td><b class="mono">EPS.SET_HEATER state=OFF</b><small class="mono">19 01 C0 07 00 08 2F 08 01 00 01 01 00 FB A6</small></td><td>Completed in 0.1 s<small>by test heater.star:test_heater_draws_current</small></td></tr>
+</tbody></table>
+</section>
+<section class="run" id="run-714">
+<header><div><p class="kind">Test script · number 714</p><h3>EPS-REQ-0122: the heater can be switched off</h3></div><span class="badge good"><i>✓</i> Passed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">heater.star · test_heater_goes_off</dd></div><div><dt>Requirement</dt><dd>EPS-REQ-0122</dd></div><div><dt>Started</dt><dd>2027-01-01 08:46:12 UTC</dd></div><div><dt>Took</dt><dd>1.9 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:46:12.633</td><td class="n">12</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=ON<small>Completed in 0.5 s</small></td></tr>
+<tr class="good"><td class="time">08:46:13.134</td><td class="n">13</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=OFF<small>Completed in 0.5 s</small></td></tr>
+<tr class="good"><td class="time">08:46:14.028</td><td class="n">14</td><td class="mark">✓ OK</td><td>Expect Heater equal to OFF<small>OFF after 0.9 s</small></td></tr>
+<tr class=""><td class="time">08:46:14.028</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+</tbody></table>
+<h4>2 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:46:12.165</td><td class="n">8</td><td><b class="mono">EPS.SET_HEATER state=ON</b><small class="mono">19 01 C0 08 00 08 2F 08 01 00 01 01 01 BD 36</small></td><td>Completed in 0.5 s<small>by test heater.star:test_heater_goes_off</small></td></tr>
+<tr><td class="time">08:46:12.633</td><td class="n">9</td><td><b class="mono">EPS.SET_HEATER state=OFF</b><small class="mono">19 01 C0 09 00 08 2F 08 01 00 01 01 00 C2 52</small></td><td>Completed in 0.5 s<small>by test heater.star:test_heater_goes_off</small></td></tr>
+</tbody></table>
+</section>
+<section class="run" id="run-1027">
+<header><div><p class="kind">Test script · number 1027</p><h3>EPS-REQ-0121: the heater draws current</h3></div><span class="badge good"><i>✓</i> Passed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">heater.star · test_heater_draws_current</dd></div><div><dt>Requirement</dt><dd>EPS-REQ-0121</dd></div><div><dt>Started</dt><dd>2027-01-01 08:46:29 UTC</dd></div><div><dt>Took</dt><dd>1.7 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:46:30.126</td><td class="n">6</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=ON<small>Completed in 0.0 s</small></td></tr>
+<tr class="good"><td class="time">08:46:31.022</td><td class="n">7</td><td class="mark">✓ OK</td><td>Expect Heater equal to ON<small>ON after 0.9 s</small></td></tr>
+<tr class="good"><td class="time">08:46:31.022</td><td class="n">8</td><td class="mark">✓ OK</td><td>Expect Bus current above 1.464 A<small>2.063 A after 0.0 s</small></td></tr>
+<tr class=""><td class="time">08:46:31.022</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+<tr class="good"><td class="time">08:46:31.134</td><td class="n">19</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=OFF<small>Completed in 0.1 s</small></td></tr>
+</tbody></table>
+<h4>2 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:46:30.086</td><td class="n">11</td><td><b class="mono">EPS.SET_HEATER state=ON</b><small class="mono">19 01 C0 0B 00 08 2F 08 01 00 01 01 01 0C F9</small></td><td>Completed in 0.0 s<small>by test heater.star:test_heater_draws_current</small></td></tr>
+<tr><td class="time">08:46:31.022</td><td class="n">12</td><td><b class="mono">EPS.SET_HEATER state=OFF</b><small class="mono">19 01 C0 0C 00 08 2F 08 01 00 01 01 00 00 22</small></td><td>Completed in 0.1 s<small>by test heater.star:test_heater_draws_current</small></td></tr>
+</tbody></table>
+</section>
+<section class="run" id="run-1079">
+<header><div><p class="kind">Test script · number 1079</p><h3>EPS-REQ-0122: the heater can be switched off</h3></div><span class="badge good"><i>✓</i> Passed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">heater.star · test_heater_goes_off</dd></div><div><dt>Requirement</dt><dd>EPS-REQ-0122</dd></div><div><dt>Started</dt><dd>2027-01-01 08:46:31 UTC</dd></div><div><dt>Took</dt><dd>1.9 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:46:31.627</td><td class="n">12</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=ON<small>Completed in 0.5 s</small></td></tr>
+<tr class="good"><td class="time">08:46:32.126</td><td class="n">13</td><td class="mark">✓ OK</td><td>Send EPS.SET_HEATER state=OFF<small>Completed in 0.5 s</small></td></tr>
+<tr class="good"><td class="time">08:46:33.023</td><td class="n">14</td><td class="mark">✓ OK</td><td>Expect Heater equal to OFF<small>OFF after 0.9 s</small></td></tr>
+<tr class=""><td class="time">08:46:33.024</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+</tbody></table>
+<h4>2 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:46:31.170</td><td class="n">13</td><td><b class="mono">EPS.SET_HEATER state=ON</b><small class="mono">19 01 C0 0D 00 08 2F 08 01 00 01 01 01 7F 46</small></td><td>Completed in 0.5 s<small>by test heater.star:test_heater_goes_off</small></td></tr>
+<tr><td class="time">08:46:31.627</td><td class="n">14</td><td><b class="mono">EPS.SET_HEATER state=OFF</b><small class="mono">19 01 C0 0E 00 08 2F 08 01 00 01 01 00 DE A8</small></td><td>Completed in 0.5 s<small>by test heater.star:test_heater_goes_off</small></td></tr>
+</tbody></table>
+</section>
+<section class="run" id="run-1131">
+<header><div><p class="kind">Test script · number 1131</p><h3>The app refuses what makes no sense, and says why</h3></div><span class="badge good"><i>✓</i> Passed</span></header>
+<dl class="facts"><div><dt>Where</dt><dd class="mono">commands.star · test_refusals</dd></div><div><dt>Requirement</dt><dd>none named</dd></div><div><dt>Started</dt><dd>2027-01-01 08:46:33 UTC</dd></div><div><dt>Took</dt><dd>2.0 s</dd></div><div><dt>Started by</dt><dd>not recorded</dd></div></dl>
+<div class="remarks"><h4>What weakens this</h4><ul class=""><li>3 of 4 commands were not reported as completed. See the commands</li></ul>
+</div>
+<h4>Steps</h4>
+<table class="steps"><thead><tr><th class="time">Time, UTC</th><th class="n">Line</th><th class="mark">Result</th><th>What was done, and what came of it</th></tr></thead>
+<tbody><tr class="good"><td class="time">08:46:33.131</td><td class="n">15</td><td class="mark">✓ OK</td><td>Send EPS.SET_LIMIT limit=20<small>Refused, as it should be. Out of range</small></td></tr>
+<tr class="good"><td class="time">08:46:33.629</td><td class="n">16</td><td class="mark">✓ OK</td><td>Send EPS.NOTHING<small>Refused, as it should be. Unknown function</small></td></tr>
+<tr class="good"><td class="time">08:46:34.129</td><td class="n">17</td><td class="mark">✓ OK</td><td>Send EPS.REPORT_NOW reports=1 report=9<small>Refused, as it should be. No such report</small></td></tr>
+<tr class="good"><td class="time">08:46:34.129</td><td class="n">19</td><td class="mark">✓ OK</td><td>Expect Current limit equal to 4.000 A<small>4.000 A after 0.0 s</small></td></tr>
+<tr class=""><td class="time">08:46:34.130</td><td class="n"></td><td class="mark"></td><td>Tidying up</td></tr>
+<tr class="good"><td class="time">08:46:34.637</td><td class="n">41</td><td class="mark">✓ OK</td><td>Send EPS.SET_LIMIT limit=4<small>Completed in 0.5 s</small></td></tr>
+</tbody></table>
+<h4>4 commands sent during it</h4>
+<table class="sent"><thead><tr><th class="time">Time, UTC</th><th class="n">Count</th><th>Command and its bytes</th><th class="outcome">What came of it, and who sent it</th></tr></thead>
+<tbody><tr><td class="time">08:46:33.069</td><td class="n">15</td><td><b class="mono">EPS.SET_LIMIT limit=20</b><small class="mono">19 01 C0 0F 00 09 2F 08 01 00 01 02 4E 20 E2 28</small></td><td>Refused: Out of range<small>by test commands.star:test_refusals</small></td></tr>
+<tr><td class="time">08:46:33.131</td><td class="n">16</td><td><b class="mono">EPS.NOTHING</b><small class="mono">19 01 C0 10 00 07 2F 08 01 00 01 09 89 23</small></td><td>Refused: Unknown function<small>by test commands.star:test_refusals</small></td></tr>
+<tr><td class="time">08:46:33.629</td><td class="n">17</td><td><b class="mono">EPS.REPORT_NOW reports=1 report=9</b><small class="mono">19 01 C0 11 00 08 2F 03 1B 00 01 01 09 0C F0</small></td><td>Refused: No such report<small>by test commands.star:test_refusals</small></td></tr>
+<tr><td class="time">08:46:34.130</td><td class="n">18</td><td><b class="mono">EPS.SET_LIMIT limit=4</b><small class="mono">19 01 C0 12 00 09 2F 08 01 00 01 02 0F A0 33 E0</small></td><td>Completed in 0.5 s<small>by test commands.star:test_refusals</small></td></tr>
+</tbody></table>
+</section>
+<footer><h2>What the results mean</h2>
+<dl class="meaning"><div><dt>Passed, Completed</dt><dd>It ran to its end, and every step was as expected.</dd></div><div><dt>Failed</dt><dd>A step was not as expected.</dd></div><div><dt>Stopped</dt><dd>A person or the ground system ended it early.</dd></div><div><dt>Script mistake, Interrupted</dt><dd>The test or the ground system failed. It says nothing about the spacecraft.</dd></div><div><dt>Not finished</dt><dd>The recording has no end of it.</dd></div><div><dt>Done in part, Lines skipped</dt><dd>Not every line of the runsheet was carried out.</dd></div></dl>
+<p class="fine">“Completed” beside a command means that the spacecraft reported so. The number of a run is that of its first record. All times are UTC, by the clock of the computer that recorded.</p></footer>
+</main>
+</body>
+</html>

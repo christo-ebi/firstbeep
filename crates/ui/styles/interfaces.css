@@ -1,0 +1,105 @@
+/* Interfaces: one card for each link, in sections by kind */
+
+.interfaces {
+  display: grid;
+  gap: .75rem;
+  max-width: 56rem;
+}
+
+.interfaces h2 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.interface > header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem 1.125rem;
+}
+
+.interface > header > .icon {
+  color: var(--ink-2);
+}
+
+.interface > .banner {
+  margin: 0 1.125rem 1rem;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-block: 1px solid var(--line);
+}
+
+.way {
+  display: flex;
+  gap: .75rem;
+  padding: 1rem 1.125rem;
+  background: var(--card);
+}
+
+.way > .icon {
+  flex: none;
+  color: var(--accent-ink);
+}
+
+.way > div {
+  display: grid;
+  gap: .125rem;
+  min-width: 0;
+}
+
+.way strong {
+  font-size: calc(1.25rem * var(--fs));
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.networks {
+  display: grid;
+  gap: .5rem;
+  padding: 1rem 1.125rem;
+}
+
+.networks h4 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(.875rem * var(--fs));
+  font-weight: 400;
+}
+
+.networks ul {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.networks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .125rem .5rem;
+  padding: .375rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  font-size: calc(.875rem * var(--fs));
+}
+
+.networks li.leading {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.networks li small {
+  color: var(--accent-ink);
+}
+
+.interface > .stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  margin: 0;
+}

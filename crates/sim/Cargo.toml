@@ -1,0 +1,12 @@
+[package]
+name = "firstbeep-sim"
+description = "A simulated spacecraft at the other end of the link"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+firstbeep-core.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,75 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/proto",
+    "crates/core",
+    "crates/demo",
+    "crates/link",
+    "crates/recorder",
+    "crates/script",
+    "crates/server",
+    "crates/sim",
+    "crates/tool",
+    "crates/ui",
+    "crates/users",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# With an additional permission for add-ons, see LICENSE-EXCEPTION.md.
+license = "AGPL-3.0-only"
+
+[workspace.dependencies]
+firstbeep-proto = { path = "crates/proto" }
+firstbeep-core = { path = "crates/core" }
+firstbeep-link = { path = "crates/link", default-features = false }
+firstbeep-script = { path = "crates/script" }
+firstbeep-sim = { path = "crates/sim" }
+firstbeep-users = { path = "crates/users" }
+
+# The app must not stop because of unexpected data. These calls end the program
+# when they fail, so shipped code may not use them. Tests may (see clippy.toml).
+# An exception needs an `#[expect]` that says why it cannot fail.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+indexing_slicing = "deny"
+too_many_lines = { level = "deny", priority = 0 }
+cognitive_complexity = "warn"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# For the browser checks: fast enough to build often, light enough to run
+# several tabs, and arithmetic mistakes stop the app instead of passing unseen.
+[profile.checked]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+debug-assertions = true
+overflow-checks = true
+
+# Keep incremental builds quick; backtraces still show line numbers.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Passwords take long to check on purpose. Without this, tests take minutes.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

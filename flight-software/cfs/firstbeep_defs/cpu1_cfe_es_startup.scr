@@ -1,0 +1,18 @@
+CFE_LIB, sample_lib,  SAMPLE_LIB_Init,    SAMPLE_LIB,    0,   0,     0x0, 0;
+CFE_APP, sample_app,  SAMPLE_APP_Main,    SAMPLE_APP,   50,   16384, 0x0, 0;
+CFE_APP, ci_lab,      CI_LAB_AppMain,     CI_LAB,       60,   16384, 0x0, 0;
+CFE_APP, to_lab,      TO_LAB_AppMain,     TO_LAB,       70,   16384, 0x0, 0;
+CFE_APP, sch_lab,     SCH_LAB_AppMain,    SCH_LAB,      80,   16384, 0x0, 0;
+CFE_APP, pus_obc_app,      PUS_CFS_AppMain,    PUS_OBC,       55,   65536, 0x0, 0;
+CFE_APP, pus_eps_app,      PUS_CFS_AppMain,    PUS_EPS,       57,   65536, 0x0, 0;
+CFE_APP, pus_xband_app,    PUS_CFS_AppMain,    PUS_XBAND,     58,   65536, 0x0, 0;
+CFE_APP, pus_wheels_app,   PUS_CFS_AppMain,    PUS_WHEELS,    59,   65536, 0x0, 0;
+CFE_APP, pus_thermal_app,  PUS_CFS_AppMain,    PUS_THERMAL,   60,   65536, 0x0, 0;
+CFE_APP, pus_camera_app,   PUS_CFS_AppMain,    PUS_CAMERA,    61,   65536, 0x0, 0;
+CFE_APP, pus_battery_app,  PUS_CFS_AppMain,    PUS_BATTERY,   62,   65536, 0x0, 0;
+CFE_APP, pus_sband_app,    PUS_CFS_AppMain,    PUS_SBAND,     63,   65536, 0x0, 0;
+CFE_APP, pus_attitude_app, PUS_CFS_AppMain,    PUS_ATTITUDE,  64,   65536, 0x0, 0;
+CFE_APP, pus_store_app,    PUS_CFS_AppMain,    PUS_STORE,     65,   65536, 0x0, 0;
+CFE_APP, pus_lines_app,    PUS_CFS_AppMain,    PUS_LINES,     66,   65536, 0x0, 0;
+CFE_APP, pus_checkout_app, PUS_CFS_AppMain,    PUS_CHECKOUT,  67,   65536, 0x0, 0;
+!

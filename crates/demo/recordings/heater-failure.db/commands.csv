@@ -1,0 +1,20 @@
+sent_utc,record,command,bytes,sent_by
+2027-01-01T08:45:34.130Z,2,not in the mission file,18 80 C0 00 00 11 06 9B 31 32 37 2E 30 2E 30 2E 31 00 00 00 00 00 00 00,"FirstBeep, to start the link"
+2027-01-01T08:45:41.071Z,125,EPS.SET_HEATER state=ON,19 01 C0 01 00 08 2F 08 01 00 01 01 01 98 38,test heater.star:test_heater_draws_current
+2027-01-01T08:45:42.026Z,142,EPS.SET_HEATER state=OFF,19 01 C0 02 00 08 2F 08 01 00 01 01 00 39 D6,test heater.star:test_heater_draws_current
+2027-01-01T08:45:42.164Z,161,EPS.SET_HEATER state=ON,19 01 C0 03 00 08 2F 08 01 00 01 01 01 46 B2,test heater.star:test_heater_goes_off
+2027-01-01T08:45:42.633Z,172,EPS.SET_HEATER state=OFF,19 01 C0 04 00 08 2F 08 01 00 01 01 00 4A 69,test heater.star:test_heater_goes_off
+2027-01-01T08:45:46.416Z,247,SIM.BREAK fault=HEATER_STUCK,19 F0 C0 05 00 08 2F 08 01 00 01 04 04 B7 39,
+2027-01-01T08:45:51.056Z,328,EPS.SET_HEATER state=ON,19 01 C0 06 00 08 2F 08 01 00 01 01 01 84 C2,test heater.star:test_heater_draws_current
+2027-01-01T08:46:12.026Z,696,EPS.SET_HEATER state=OFF,19 01 C0 07 00 08 2F 08 01 00 01 01 00 FB A6,test heater.star:test_heater_draws_current
+2027-01-01T08:46:12.165Z,716,EPS.SET_HEATER state=ON,19 01 C0 08 00 08 2F 08 01 00 01 01 01 BD 36,test heater.star:test_heater_goes_off
+2027-01-01T08:46:12.633Z,726,EPS.SET_HEATER state=OFF,19 01 C0 09 00 08 2F 08 01 00 01 01 00 C2 52,test heater.star:test_heater_goes_off
+2027-01-01T08:46:14.724Z,771,SIM.REPAIR_ALL,19 F0 C0 0A 00 07 2F 08 01 00 01 05 1E B8,
+2027-01-01T08:46:30.086Z,1045,EPS.SET_HEATER state=ON,19 01 C0 0B 00 08 2F 08 01 00 01 01 01 0C F9,test heater.star:test_heater_draws_current
+2027-01-01T08:46:31.022Z,1062,EPS.SET_HEATER state=OFF,19 01 C0 0C 00 08 2F 08 01 00 01 01 00 00 22,test heater.star:test_heater_draws_current
+2027-01-01T08:46:31.170Z,1081,EPS.SET_HEATER state=ON,19 01 C0 0D 00 08 2F 08 01 00 01 01 01 7F 46,test heater.star:test_heater_goes_off
+2027-01-01T08:46:31.627Z,1092,EPS.SET_HEATER state=OFF,19 01 C0 0E 00 08 2F 08 01 00 01 01 00 DE A8,test heater.star:test_heater_goes_off
+2027-01-01T08:46:33.069Z,1133,EPS.SET_LIMIT limit=20,19 01 C0 0F 00 09 2F 08 01 00 01 02 4E 20 E2 28,test commands.star:test_refusals
+2027-01-01T08:46:33.131Z,1139,EPS.NOTHING,19 01 C0 10 00 07 2F 08 01 00 01 09 89 23,test commands.star:test_refusals
+2027-01-01T08:46:33.629Z,1148,EPS.REPORT_NOW reports=1 report=9,19 01 C0 11 00 08 2F 03 1B 00 01 01 09 0C F0,test commands.star:test_refusals
+2027-01-01T08:46:34.130Z,1168,EPS.SET_LIMIT limit=4,19 01 C0 12 00 09 2F 08 01 00 01 02 0F A0 33 E0,test commands.star:test_refusals

@@ -1,0 +1,23 @@
+[package]
+name = "firstbeep-recorder"
+description = "Owns the link to the spacecraft, and stores everything that crosses it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+firstbeep-link = { workspace = true, features = ["database"] }
+# Takes over the UDP port that the system keeps open while the recorder restarts.
+listenfd = "1.0"
+# Arrival times and drop counts that the standard library does not give.
+nix = { version = "0.31", features = ["net", "socket", "uio", "user"] }
+# Lock-free queue from receiving to storing.
+rtrb = "0.4"
+# Closes the session when the program is told to stop.
+signal-hook = "0.3"
+
+[dev-dependencies]
+rusqlite = "0.44"
+
+[lints]
+workspace = true

@@ -1,0 +1,149 @@
+/* What only the demo shows. The rest is the look of the app. */
+
+.chip.sim {
+  padding-left: .55rem;
+  background: none;
+  border: 1px dashed var(--line-2);
+}
+
+button.chip.sim:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.demo-icon {
+  display: contents;
+}
+
+.sim-pop {
+  position: fixed;
+  width: 25rem;
+}
+
+.sim-pop:popover-open {
+  gap: .25rem;
+}
+
+.sim-pop > p {
+  padding: .5rem .75rem;
+}
+
+.sim-pop summary {
+  padding: .5rem .75rem;
+  border-radius: var(--r-m);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.sim-pop summary:hover {
+  background: var(--raise);
+}
+
+.sim-pop details[open] {
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sim-pop .menu-row b {
+  font-weight: 550;
+}
+
+.demo-standard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+/* The line about a scenario, below the top bar on every page */
+
+.demo-line {
+  padding: .625rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 9%, var(--page));
+  animation: rise .22s var(--ease);
+}
+
+.demo-line[hidden] {
+  display: none;
+}
+
+.demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .75rem;
+}
+
+.demo-about {
+  flex: 1 1 18rem;
+  color: var(--ink-2);
+}
+
+.demo-line ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.5rem;
+  margin: .375rem 0 0;
+  font-size: calc(.875rem * var(--fs));
+}
+
+.demo-line li {
+  display: flex;
+  gap: .375rem;
+}
+
+.demo-line li::before {
+  content: "→";
+  color: var(--ink-3);
+}
+
+.demo-line a {
+  color: var(--accent-ink);
+}
+
+.demo-line a:hover {
+  text-decoration: underline;
+}
+
+:root[data-narrow="true"] .demo-line {
+  padding-inline: .75rem;
+}
+
+/* A phone has no room for both. That the data is simulated matters more. */
+:root[data-narrow="true"] .top-right .link-chip span,
+:root[data-narrow="true"] .top-right .control-chip .who {
+  display: none;
+}
+
+/* What is running needs a button to stop it. */
+:root[data-narrow="true"] .top-right:has(.queue-chip) :is(.link-chip, .control-chip) {
+  display: none;
+}
+
+/* One more button at the top needs its room from somewhere. */
+.top .search-btn {
+  max-width: 17rem;
+}
+
+/* Messages must not cover the buttons of the line. */
+.app:has(.demo-line:not([hidden])) .toasts {
+  top: 9.5rem;
+}
+
+:root[data-narrow="true"] .app:has(.demo-line:not([hidden])) .toasts {
+  top: 17rem;
+}
+
+.demo-licence {
+  padding: 0 .75rem .625rem;
+  color: var(--ink-3);
+  font-size: calc(.8125rem * var(--fs));
+}
+
+.demo-licence:hover {
+  text-decoration: underline;
+}

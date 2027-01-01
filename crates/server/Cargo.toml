@@ -1,0 +1,29 @@
+[package]
+name = "firstbeep-server"
+description = "Connects the recorder with the screens, and sends commands for everyone"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+firstbeep-core.workspace = true
+firstbeep-link = { workspace = true, features = ["database"] }
+firstbeep-users.workspace = true
+# Serves the screens and talks to them over WebSockets.
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+# Reads the questions in addresses.
+serde = { version = "1", features = ["derive"] }
+# Tells how much space the disk has left, and which networks there are.
+nix = { version = "0.31", features = ["fs", "net"] }
+# The app is large, and shrinks to a third.
+flate2 = "1"
+brotli = "8"
+
+[dev-dependencies]
+rusqlite = "0.44"
+tungstenite = "0.30"
+
+[lints]
+workspace = true

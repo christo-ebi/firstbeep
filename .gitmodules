@@ -1,0 +1,16 @@
+[submodule "flight-software/cfs/cFS"]
+	path = flight-software/cfs/cFS
+	url = https://github.com/nasa/cFS
+	shallow = true
+[submodule "flight-software/fprime/fprime"]
+	path = flight-software/fprime/fprime
+	url = https://github.com/nasa/fprime
+	shallow = true
+[submodule "flight-software/pus/ecss-services"]
+	path = flight-software/pus/ecss-services
+	url = https://gitlab.com/acubesat/obc/ecss-services.git
+	shallow = true
+[submodule "flight-software/pus/etl"]
+	path = flight-software/pus/etl
+	url = https://github.com/ETLCPP/etl
+	shallow = true

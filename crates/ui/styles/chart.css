@@ -1,0 +1,556 @@
+/* Chart */
+
+.chart-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.125rem .875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+option {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.hero {
+  display: flex;
+  align-items: baseline;
+  gap: .375rem;
+  flex-wrap: wrap;
+}
+
+.hero strong {
+  font-size: calc(1.5rem * var(--fs));
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.hero > span {
+  font-size: calc(1.125rem * var(--fs));
+  color: var(--ink-2);
+}
+
+.hero em {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-style: normal;
+  color: var(--ink-2);
+  margin-left: .5rem;
+}
+
+.hero em .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.when {
+  font-size: calc(.8125rem * var(--fs));
+  color: var(--ink-3);
+}
+
+.chart-area {
+  position: relative;
+  container: area / inline-size;
+}
+
+.plot {
+  --inset: 0rem;
+}
+
+.chart-area.over .plot {
+  --inset: 3.375rem;
+}
+
+@container area (max-width: 54rem) {
+  .chart-area.over .plot {
+    --inset: 0rem;
+  }
+
+  .chart-area.over .toolbar {
+    position: static !important;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  padding: .625rem .625rem 0;
+}
+
+:root[data-text="large"] .chart-area.over .plot {
+  --inset: 0rem;
+}
+
+:root[data-text="large"] .chart-area.over .toolbar {
+  position: static !important;
+}
+
+.chart-area.over .toolbar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.toolbar > * {
+  pointer-events: auto;
+}
+
+.seg {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: .1875rem;
+  gap: .125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: color-mix(in srgb, var(--sunk) 92%, transparent);
+  flex: none;
+}
+
+.seg button:disabled {
+  opacity: .35;
+}
+
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 1.75rem;
+  padding: 0 .48rem;
+  border-radius: .5625rem;
+  color: var(--ink-2);
+  font-size: calc(.875rem * var(--fs));
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .18s, color .18s;
+}
+
+.seg button:hover {
+  color: var(--ink);
+}
+
+.seg button.on {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+
+.seg .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.btn.solid {
+  background: var(--solid);
+  color: var(--solid-ink);
+  border-color: transparent;
+}
+
+.btn.solid:hover {
+  color: var(--solid-ink);
+  opacity: .9;
+}
+
+.btn:disabled {
+  opacity: .35;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.1875rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: color-mix(in srgb, var(--sunk) 92%, transparent);
+  color: var(--ink-2);
+  font-size: calc(.875rem * var(--fs));
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s;
+}
+
+.btn:hover {
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+
+.btn .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.btn.icon-only {
+  padding: 0 .5rem;
+}
+
+.plot {
+  position: relative;
+  height: 25rem;
+}
+
+.chart-area:not(.over) .plot {
+  height: 21.5rem;
+  margin-top: .25rem;
+}
+
+.plot.compact,
+.chart-area:not(.over) .plot.compact {
+  height: 11.5rem;
+  margin: 0;
+}
+
+.plot canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.plot canvas:focus-visible {
+  outline-offset: -2px;
+}
+
+.live-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: .5rem;
+  height: .5rem;
+  margin: -.25rem 0 0 -.25rem;
+  border-radius: 50%;
+  background: var(--ok);
+  pointer-events: none;
+}
+
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: ping 2s var(--ease) infinite;
+}
+
+@keyframes ping {
+  from {
+    opacity: .55;
+  }
+
+  to {
+    transform: scale(3.6);
+    opacity: 0;
+  }
+}
+
+.live-dot.warn {
+  background: var(--warn);
+}
+
+.live-dot.alarm {
+  background: var(--alarm);
+}
+
+.live-dot.off {
+  display: none;
+}
+
+.brush {
+  position: absolute;
+  inset-block: 0 1.75rem;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-inline: 1px solid var(--ink-3);
+  pointer-events: none;
+  display: grid;
+  place-items: start center;
+}
+
+.brush span {
+  margin-top: 45%;
+  margin-top: 6rem;
+  font-size: calc(.8125rem * var(--fs));
+  font-weight: 500;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  padding: .1rem .6rem;
+  white-space: nowrap;
+}
+
+.key {
+  display: inline-block;
+  width: .875rem;
+  height: .1875rem;
+  border-radius: 99px;
+  flex: none;
+  background: var(--k);
+}
+
+.s0 {
+  --k: var(--s0);
+}
+
+.s1 {
+  --k: var(--s1);
+}
+
+.s2 {
+  --k: var(--s2);
+}
+
+.s3 {
+  --k: var(--s3);
+}
+
+.s4 {
+  --k: var(--s4);
+}
+
+.s5 {
+  --k: var(--s5);
+}
+
+.s6 {
+  --k: var(--s6);
+}
+
+.s7 {
+  --k: var(--s7);
+}
+
+.tip dt .key {
+  margin: 0 .5rem .2rem 0;
+}
+
+.stack-title {
+  padding: .625rem 1.125rem 0;
+}
+
+.stack-item + .stack-item {
+  border-top: 1px solid var(--line);
+}
+
+.stack-title .num {
+  font-weight: 550;
+}
+
+.series {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.series-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4rem;
+}
+
+.series-name small {
+  color: var(--ink-3);
+}
+
+.series-name:hover b {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.series-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+}
+
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem 1rem;
+  padding: .75rem 1.125rem;
+  border-top: 1px solid var(--line);
+}
+
+.compare-bar p {
+  flex-basis: 100%;
+  font-size: calc(.8125rem * var(--fs));
+}
+
+.count {
+  font-style: normal;
+  background: var(--raise);
+  border-radius: 99px;
+  padding: 0 .4rem;
+  color: var(--ink);
+}
+
+.tip {
+  position: absolute;
+  top: 5.25rem;
+  z-index: 3;
+  width: max-content;
+  max-width: 18rem;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--sunk) 74%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .18);
+  animation: fade .12s;
+  font-size: calc(.8125rem * var(--fs));
+  overflow: hidden;
+}
+
+.compact .tip {
+  top: 2rem;
+}
+
+.tip header {
+  background: color-mix(in srgb, var(--raise) 85%, transparent);
+  padding: .35rem .7rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip dl {
+  padding: .4rem .7rem;
+}
+
+.tip dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: .1rem 0;
+}
+
+.tip dt {
+  color: var(--ink-2);
+}
+
+.tip dd {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip p {
+  border-top: 1px solid var(--line);
+  padding: .4rem .7rem;
+  font-family: var(--mono);
+  font-size: calc(.75rem * var(--fs));
+}
+
+.bars-legend {
+  padding: .5rem 1.125rem .625rem;
+  border-top: 1px solid var(--line);
+}
+
+.hint {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+.hint.touch {
+  display: none;
+}
+
+.tc-key {
+  font-size: calc(.72rem * var(--fs));
+  background: var(--raise);
+  border: 1px solid var(--ink-3);
+  color: var(--ink);
+  border-radius: 99px;
+  padding: 0 .45rem;
+  margin-right: -.6rem;
+}
+
+.chart-table {
+  max-height: 21rem;
+  overflow: auto;
+  margin-top: .75rem;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border-top: 1px solid var(--line);
+}
+
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .5rem 1.125rem;
+  background: var(--card);
+}
+
+.stats dt {
+  color: var(--ink-2);
+}
+
+.stats dd {
+  font-weight: 500;
+}
+
+.chart-card.full {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border-radius: 0;
+  border: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  animation: grow .25s var(--ease);
+}
+
+.chart-card.full .chart-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-card.full .plot {
+  flex: 1 1 24rem;
+  min-height: 16rem;
+  height: auto;
+}
+
+.chart-card.full .stack-item {
+  flex: 1 1 12rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-card.full .stack-item:first-of-type {
+  flex-grow: 1.5;
+}
+
+.chart-card.full .plot.compact {
+  flex: 1 1 9rem;
+  min-height: 9rem;
+  height: auto;
+}
+
+.chart-card.full .plot canvas {
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(.985);
+  }
+}

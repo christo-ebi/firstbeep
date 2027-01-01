@@ -1,0 +1,7 @@
+runsheet: Mode switch
+watch: OBC.MODE, ADC.WHEEL
+hold Tell the team that the wheel will be blocked
+OBC.SET_MODE mode=SAFE
+watch OBC.MODE
+wait 5s
+OBC.SET_MODE mode=NOMINAL expect MODE = NOMINAL

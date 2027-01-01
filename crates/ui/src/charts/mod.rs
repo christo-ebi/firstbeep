@@ -1,0 +1,54 @@
+//! Charts of parameters over time.
+//!
+//! [`ChartCard`] is the whole card: heading, toolbar, charts and numbers.
+//! `TimeChart` is one chart. It draws on a canvas in these layers:
+//!
+//! - `lines`: the values, coloured by their limits
+//! - `axes`: grid, times, numbers and limit lines
+//! - `packet_bars`: received, damaged and missing packets at the foot
+//! - `markers`: events, commands and notes
+
+mod animation;
+mod axes;
+mod card;
+mod go_to_time;
+mod headline;
+mod lines;
+mod markers;
+mod marks_menu;
+mod numbers;
+mod packet_bars;
+mod picker;
+mod plot;
+mod pointer;
+mod scale;
+mod smooth;
+mod table;
+mod theme;
+mod time_chart;
+mod toolbar;
+mod tooltip;
+mod view;
+mod window;
+
+pub use card::ChartCard;
+pub use go_to_time::GoToTime;
+pub use picker::ComparePicker;
+
+use firstbeep_core::ground::{Event, EventKind};
+use firstbeep_core::mission::Unit;
+
+use crate::browser;
+use crate::state::Marks;
+
+/// Newest edge of a live chart. Slightly behind real time, so that each new
+/// sample slides in rather than popping up.
+fn live_edge() -> f64 {
+    browser::now() - 1.0
+}
+
+/// Whether an event is marked on a chart of these units.
+fn is_marked(event: &Event, marks: Marks, units: &[Unit]) -> bool {
+    marks.shows(Marks::of(EventKind::of(event)))
+        && (marks.shows(Marks::EVERY_UNIT) || event.app.is_some_and(|a| units.contains(&a.unit)))
+}

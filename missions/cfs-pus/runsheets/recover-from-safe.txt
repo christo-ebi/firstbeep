@@ -1,0 +1,9 @@
+runsheet: Recover from SAFE
+watch: OBC.MODE, EPS.SOC, EPS.BAT_I, EPS.XBT_LINE
+# After a low battery has cut the loads and the computer has gone to SAFE
+expect EPS.SOC > 40 in 10s
+hold Is the reason known, and is the battery charging?
+OBC.SET_MODE mode=NOMINAL
+EPS.SET_LINE line=XBT state=ON
+EPS.SET_LINE line=WHEELS state=ON
+EPS.SET_LINE line=CAMERA state=ON

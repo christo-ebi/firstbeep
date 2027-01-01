@@ -1,0 +1,31 @@
+[package]
+name = "firstbeep-tool"
+description = "The `firstbeep` command, for work without the screens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "firstbeep"
+path = "src/main.rs"
+
+[dependencies]
+firstbeep-core.workspace = true
+firstbeep-link = { workspace = true, features = ["database"] }
+firstbeep-users.workspace = true
+# Talks to the server, for test scripts.
+tungstenite = "0.30"
+# Reads the dictionary of an F´ deployment.
+serde_json = "1"
+# Ctrl+C stops a test in an orderly way.
+signal-hook = "0.3"
+# Says in a report which files it was made from.
+sha2 = "0.10"
+# Asks for a password without showing it.
+rpassword = "8"
+
+[dev-dependencies]
+firstbeep-sim.workspace = true
+
+[lints]
+workspace = true

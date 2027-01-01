@@ -1,0 +1,58 @@
+/* Event markers */
+
+.marks-pop {
+  width: 19rem;
+}
+
+.marks-pop hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.marks-pop .seg button {
+  min-height: 1.625rem;
+}
+
+.sev {
+  display: inline-grid;
+}
+
+.sev .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke-width: 2;
+}
+
+.info-text {
+  color: var(--ink-3);
+}
+
+.low-text,
+.event .chip.low {
+  color: var(--accent-ink);
+}
+
+.ev-key {
+  gap: .3rem !important;
+}
+
+.event-tip {
+  display: flex;
+  gap: .4rem;
+}
+
+.event-tip .icon {
+  width: .95rem;
+  height: .95rem;
+  stroke-width: 2;
+  margin-top: .1rem;
+}
+
+.marks-pop .group-name {
+  display: block;
+  padding: .125rem 0 .25rem;
+  color: var(--ink-3);
+  font-size: calc(.8125rem * var(--fs));
+}

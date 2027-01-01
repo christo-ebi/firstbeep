@@ -1,0 +1,8 @@
+runsheet: Heater check
+watch: EPS.HEATER, EPS.BUS_I, EPS.BAT_TEMP
+# Shows that the battery heater draws current and warms the battery
+OBC.PING
+EPS.SET_HEATER state=ON expect BUS_I > 1.9 in 15s
+expect EPS.BAT_TEMP > 24 in 60s
+note Heater confirmed on
+EPS.SET_HEATER state=OFF expect BUS_I < 1.6 in 15s

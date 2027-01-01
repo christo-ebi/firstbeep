@@ -1,0 +1,322 @@
+// Twelve apps that speak ECSS PUS, inside NASA's cFS 7.0.1. cFS only passes their
+// packets on. The services are those of AcubeSAT's ecss-services.
+//
+// The apps are real flight code. The hardware behind them is simulated, and all of
+// it hangs on one power bus: what a unit draws, the power unit measures. To see
+// things within minutes, the battery is small and an orbit takes five minutes.
+
+mission "cFS with PUS" standard="pus" {
+    pus report-id-bytes=1 event-id-bytes=2 function-id-bytes=1 step-id-bytes=1 {
+        // Tenths of a second, in four bytes.
+        time "count" bytes=4 tick=0.1 epoch="2020-01-01"
+    }
+    link "udp" ip="127.0.0.1" tm-port=2234 tc-port=1234 {
+        // TO_LAB sends nothing until it is told where to: function 6, "127.0.0.1".
+        on-start raw="18 80 C0 00 00 11 06 9B 31 32 37 2E 30 2E 30 2E 31 00 00 00 00 00 00 00"
+    }
+    failure 0 "Unknown function"
+    failure 5 "Unknown service"
+    failure 25 "No such report"
+    failure 101 "Busy with another function"
+    failure 102 "Out of range"
+    failure 103 "It is so already"
+    failure 104 "It was tried and failed"
+    failure 105 "It has no power"
+    failure 106 "Not allowed in SAFE"
+    failure 107 "Too hot"
+    failure 108 "The spacecraft turns too fast"
+    failure 109 "Attitude control is using the wheels"
+    failure 110 "The memory is full"
+    failure 111 "It does not point at the ground"
+    failure 112 "The battery is too low"
+}
+
+unit "EPS" name="Electrical power" origin="simulator" hero="BUS_V" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS app in cFS"
+    firmware "cFS 7.0.1"
+    about "Measures the bus, charges the battery from the solar array, and has a switch for each unit that draws much."
+
+    app "PCU" name="Power control" apid=0x101 {
+        services 1 3 5 8 17
+        param "BUS_V" name="Bus voltage" type="u16" scale=0.001 decimals=3 unit="V" { warning 24.5 32; alarm 22 33.6; }
+        param "BUS_I" name="Bus current" type="u16" scale=0.001 decimals=3 unit="A" { warning high=4; alarm high=6; }
+        param "BAT_TEMP" name="Battery temperature" type="i16" scale=0.01 decimals=2 unit="°C" { warning 0 40; alarm -10 50; }
+        param "HEATER" name="Heater" type="u8" { states "OFF" "ON"; }
+        param "LIMIT" name="Current limit" type="i16" scale=0.001 decimals=3 unit="A"
+        param "POWER" name="Power" type="f32" decimals=3 unit="W"
+        report 1 name="Housekeeping" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Heater switched" shows="HEATER"
+        event 3 "Bus current above its limit" shows="BUS_I"
+        command "PING" title="Connection test" does="ping"
+        command "SET_HEATER" title="Switch the heater" function=1 shows="BUS_I" {
+            arg "state" type="u8" { choice "OFF" "ON"; }
+        }
+        command "SET_LIMIT" title="Set the current limit" function=2 shows="LIMIT" {
+            arg "limit" type="i16" scale=0.001 unit="A" { range -30 30; }
+        }
+        command "SEND_DAMAGED" title="Damage the next report" function=3
+        command "NOTHING" title="A function that does not exist" function=9
+        command "REPORT_NOW" title="Send a report now" service=3 type=27 {
+            arg "reports" type="u8" default="1"
+            arg "report" type="u8" default="1"
+        }
+    }
+
+    app "BAT" name="Battery manager" apid=0x111 {
+        services 1 3 5 17
+        param "SOC" name="Battery charge" type="u16" scale=0.1 decimals=1 unit="%" { warning low=35; alarm low=20; }
+        param "BAT_I" name="Battery current" type="i16" scale=0.001 decimals=3 unit="A"
+        param "ARRAY_I" name="Solar array current" type="u16" scale=0.001 decimals=3 unit="A"
+        param "SUN" name="Sun" type="u8" { states "ECLIPSE" "LIGHT"; }
+        report 1 name="Battery" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Sunlight or eclipse" shows="ARRAY_I"
+        event 3 "Battery low" shows="SOC"
+        event 4 "Battery nearly empty" shows="SOC"
+        command "PING" title="Connection test" does="ping"
+    }
+
+    app "PDU" name="Power distribution" apid=0x121 {
+        services 1 3 5 8 17
+        param "XBT_LINE" name="X-band line" type="u8" { states "OFF" "ON" "TRIPPED"; }
+        param "XBT_I" name="X-band current" type="u16" scale=0.001 decimals=3 unit="A"
+        param "WHEEL_LINE" name="Wheel line" type="u8" { states "OFF" "ON" "TRIPPED"; }
+        param "WHEEL_I" name="Wheel current" type="u16" scale=0.001 decimals=3 unit="A"
+        param "CAM_LINE" name="Camera line" type="u8" { states "OFF" "ON" "TRIPPED"; }
+        param "CAM_I" name="Camera current" type="u16" scale=0.001 decimals=3 unit="A"
+        report 1 name="Power lines" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Line switched"
+        event 3 "Line cut, it drew too much"
+        event 4 "Loads cut to save the battery"
+        command "PING" title="Connection test" does="ping"
+        command "SET_LINE" title="Switch a power line" function=1 shows="BUS_I" {
+            help "A line that was cut is switched on again with this."
+            arg "line" type="u8" { choice "XBT" "WHEELS" "CAMERA"; }
+            arg "state" type="u8" { choice "OFF" "ON"; }
+        }
+    }
+}
+
+unit "OBC" name="On-board computer" origin="simulator" hero="CORE_TEMP" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS app in cFS"
+    firmware "cFS 7.0.1"
+    about "Runs the flight software and keeps the images. It goes to SAFE by itself when the battery is nearly empty."
+
+    app "CORE" name="Core software" apid=0x100 {
+        services 1 3 5 8 17
+        param "MODE" name="Mode" type="u8" { states "SAFE" "NOMINAL"; }
+        param "LOAD" name="Processor load" type="u8" unit="%" { warning high=80; alarm high=95; }
+        param "CORE_TEMP" name="Core temperature" type="i16" scale=0.01 decimals=2 unit="°C" { warning high=70; alarm high=85; }
+        param "UPTIME" name="Running for" type="u32" unit="s"
+        param "TESTS" name="Self-tests" type="u16"
+        report 1 name="Housekeeping" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Mode changed" shows="MODE"
+        event 3 "Asked for by the ground"
+        command "PING" title="Connection test" does="ping"
+        command "SET_MODE" title="Change the mode" function=1 critical=#true shows="MODE" {
+            arg "mode" type="u8" { choice "SAFE" "NOMINAL"; }
+        }
+        command "SELF_TEST" title="Self-test" function=2 shows="TESTS" {
+            arg "steps" type="u8" default="3" { range 1 20; }
+            arg "result" type="u8" { choice "PASS" "FAIL"; }
+        }
+        command "SEND_EVENT" title="Send an event" function=3 {
+            arg "severity" type="u8" { choice INFO=1 LOW=2 MEDIUM=3 HIGH=4; }
+        }
+        command "SEND_DAMAGED" title="Damage the next report" function=4
+    }
+
+    app "STORE" name="Mass memory" apid=0x120 {
+        services 1 3 5 8 17
+        param "STORED" name="Data stored" type="u16" scale=0.1 decimals=1 unit="MB"
+        param "STORE_USED" name="Memory used" type="u16" scale=0.1 decimals=1 unit="%" { warning high=80; alarm high=95; }
+        report 1 name="Mass memory" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Emptied" shows="STORED"
+        event 3 "Nearly full" shows="STORE_USED"
+        event 4 "Everything sent" shows="STORED"
+        command "PING" title="Connection test" does="ping"
+        command "DELETE_ALL" title="Empty the memory" function=1 shows="STORED" critical=#true
+    }
+}
+
+unit "COM" name="Communications" origin="simulator" hero="PA_TEMP" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS apps in cFS"
+    firmware "cFS 7.0.1"
+    about "An X-band transmitter that sends images, and an S-band transceiver for commands. The X-band transmitter draws more than any other unit."
+
+    app "XBT" name="X-band transmitter" apid=0x102 {
+        services 1 3 5 8 17
+        param "XBT" name="X-band transmitter" type="u8" { states "OFF" "STANDBY" "WARMING_UP" "ON"; }
+        param "RF_POWER" name="Radiated power" type="u16" scale=0.001 decimals=2 unit="W"
+        param "RATE" name="Data rate" type="u16" scale=0.1 decimals=0 unit="Mbit/s"
+        param "PA_TEMP" name="Amplifier temperature" type="i16" scale=0.01 decimals=2 unit="°C" { warning high=62; alarm high=72; }
+        param "SENT" name="Data sent" type="u32" scale=0.001 decimals=1 unit="MB"
+        report 1 name="X-band transmitter" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Transmitter switched" shows="PA_TEMP"
+        event 3 "Amplifier too hot" shows="PA_TEMP"
+        event 4 "Transmitter lost its power" shows="PA_TEMP"
+        command "PING" title="Connection test" does="ping"
+        command "TRANSMIT" title="Switch the X-band transmitter" function=1 shows="RF_POWER" {
+            help "Warms up for two seconds, then sends what is in the mass memory. Watch EPS.BUS_I."
+            arg "state" type="u8" { choice "OFF" "ON"; }
+        }
+        command "SET_POWER" title="Set the radiated power" function=2 shows="RF_POWER" {
+            arg "power" type="i16" scale=0.001 unit="W" default="2" { range 0 10; }
+        }
+        command "SET_RATE" title="Set the data rate" function=3 shows="RATE" {
+            arg "rate" type="i16" scale=0.1 unit="Mbit/s" default="100" { range 10 300; }
+        }
+    }
+
+    app "TRX" name="S-band transceiver" apid=0x112 {
+        services 1 3 5 8 17
+        param "RSSI" name="Received signal" type="i16" scale=0.1 decimals=1 unit="dBm" { warning low=-100; alarm low=-108; }
+        param "LOCK" name="Carrier lock" type="u8" { states "UNLOCKED" "LOCKED"; }
+        param "TX_POWER" name="Transmit power" type="i16" scale=0.1 decimals=1 unit="dBm"
+        report 1 name="S-band transceiver" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Carrier lost or found" shows="RSSI"
+        command "PING" title="Connection test" does="ping"
+        command "SET_TX_POWER" title="Set the S-band power" function=1 shows="TX_POWER" {
+            arg "power" type="i16" scale=0.1 unit="dBm" default="27" { range 20 33; }
+        }
+    }
+}
+
+unit "ADC" name="Attitude control" origin="simulator" hero="POINT_ERR" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS apps in cFS"
+    firmware "cFS 7.0.1"
+    about "Three reaction wheels and the control that points the spacecraft with them. Speeding up a wheel draws far more than keeping its speed."
+
+    app "CTL" name="Attitude control" apid=0x113 {
+        services 1 3 5 8 17
+        param "ATT_MODE" name="Control mode" type="u8" { states "IDLE" "DETUMBLE" "SUN" "NADIR"; }
+        param "TURN_RATE" name="Turning at" type="u16" scale=0.001 decimals=3 unit="°/s" { warning high=1; alarm high=2; }
+        param "POINT_ERR" name="Pointing error" type="u16" scale=0.01 decimals=2 unit="°"
+        report 1 name="Attitude" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Mode changed" shows="POINT_ERR"
+        event 3 "Turning too fast" shows="TURN_RATE"
+        event 4 "Pointing reached" shows="POINT_ERR"
+        event 5 "Pointing lost" shows="POINT_ERR"
+        command "PING" title="Connection test" does="ping"
+        command "SET_MODE" title="Change the control mode" function=1 shows="POINT_ERR" {
+            help "SUN and NADIR use the wheels. DETUMBLE stops a rotation with magnetic coils."
+            arg "mode" type="u8" { choice "IDLE" "DETUMBLE" "SUN" "NADIR"; }
+        }
+    }
+
+    app "RW" name="Reaction wheels" apid=0x103 {
+        services 1 3 5 8 17
+        param "DRIVE" name="Wheel drive" type="u8" { states "OFF" "ON"; }
+        param "WHEEL1" name="Wheel 1" type="i16" unit="rpm" { warning -4500 4500; alarm -5500 5500; }
+        param "WHEEL2" name="Wheel 2" type="i16" unit="rpm" { warning -4500 4500; alarm -5500 5500; }
+        param "WHEEL3" name="Wheel 3" type="i16" unit="rpm" { warning -4500 4500; alarm -5500 5500; }
+        param "WHEEL_TEMP" name="Wheel temperature" type="i16" scale=0.01 decimals=2 unit="°C" { warning high=50; alarm high=65; }
+        report 1 name="Reaction wheels" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Drive switched" shows="WHEEL1"
+        event 3 "At their speed" shows="WHEEL1"
+        event 4 "Wheel too slow" shows="WHEEL2"
+        event 5 "Wheels lost their power" shows="WHEEL1"
+        command "PING" title="Connection test" does="ping"
+        command "SET_DRIVE" title="Switch the wheel drive" function=1 shows="WHEEL1" {
+            arg "state" type="u8" { choice "OFF" "ON"; }
+        }
+        command "SPIN" title="Turn all wheels" function=2 shows="WHEEL1" {
+            help "Only while attitude control is IDLE. Watch EPS.BUS_I while they speed up."
+            arg "speed" type="i16" unit="rpm" default="2000" { range -6000 6000; }
+        }
+    }
+}
+
+unit "THM" name="Thermal" origin="simulator" hero="BAY_TEMP" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS app in cFS"
+    firmware "cFS 7.0.1"
+    about "Temperatures from across the spacecraft, and a thermostat that switches the battery heater."
+
+    app "HUB" name="Thermal control" apid=0x104 {
+        services 1 3 5 8 17
+        param "PANEL_TEMP" name="Side panel" type="i16" scale=0.01 decimals=2 unit="°C" { warning -40 70; alarm -60 85; }
+        param "BOARD_TEMP" name="Computer board" type="i16" scale=0.01 decimals=2 unit="°C" { warning -10 55; alarm -20 65; }
+        param "BAY_TEMP" name="Battery bay" type="i16" scale=0.01 decimals=2 unit="°C" { warning 2 34; alarm -5 45; }
+        param "THERMOSTAT" name="Thermostat" type="u8" { states "OFF" "ON"; }
+        param "SETPOINT" name="Thermostat set to" type="i16" scale=0.01 decimals=1 unit="°C"
+        report 1 name="Temperatures" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Thermostat switched" shows="BAY_TEMP"
+        event 3 "Battery too warm" shows="BAY_TEMP"
+        command "PING" title="Connection test" does="ping"
+        command "SET_THERMOSTAT" title="Set the thermostat" function=1 shows="BAY_TEMP" {
+            arg "state" type="u8" { choice "OFF" "ON"; }
+            arg "temperature" type="i16" scale=0.01 unit="°C" default="15" { range 0 30; }
+        }
+    }
+}
+
+unit "PLD" name="Camera" origin="simulator" hero="IMAGES" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS app in cFS"
+    firmware "cFS 7.0.1"
+    about "Takes an image a second, of 40 MB each. It has to point at the ground, and the mass memory needs room."
+
+    app "CAM" name="Camera" apid=0x105 {
+        services 1 3 5 8 17
+        param "CAMERA" name="Camera" type="u8" { states "OFF" "READY" "IMAGING"; }
+        param "IMAGES" name="Images taken" type="u16"
+        report 1 name="Camera" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Images stored" shows="IMAGES"
+        event 3 "Images failed" shows="IMAGES"
+        command "PING" title="Connection test" does="ping"
+        command "TAKE_IMAGES" title="Take images" function=1 shows="IMAGES" {
+            arg "count" type="u8" default="3" { range 1 10; }
+        }
+    }
+}
+
+unit "SIM" name="Test equipment" origin="simulator" hero="ORBIT" {
+    link "UDP, TO_LAB and CI_LAB"
+    model "PUS app in cFS"
+    about "Not part of the spacecraft. It moves the sun, sets the battery, and breaks things on purpose."
+
+    app "EGSE" name="Test equipment" apid=0x1F0 {
+        services 1 3 5 8 17
+        param "SUN_MODE" name="Sun follows" type="u8" { states "ORBIT" "LIGHT" "ECLIPSE"; }
+        param "ORBIT" name="Place in the orbit" type="u16" scale=0.1 decimals=0 unit="%"
+        param "FAULTS" name="Faults put in" type="u8"
+        report 1 name="Test equipment" period=1 { values "*"; }
+        event 1 "Started"
+        event 2 "Faults changed" shows="FAULTS"
+        command "PING" title="Connection test" does="ping"
+        command "SET_SUN" title="Move the sun" function=1 shows="ORBIT" {
+            help "ORBIT gives three minutes of light and two of eclipse, again and again."
+            arg "sun" type="u8" { choice "ORBIT" "LIGHT" "ECLIPSE"; }
+        }
+        command "SET_BATTERY" title="Set the battery charge" function=2 {
+            arg "charge" type="u8" unit="%" default="80" { range 0 100; }
+        }
+        command "SET_MEMORY" title="Fill the mass memory" function=3 {
+            arg "stored" type="i16" unit="MB" default="120" { range 0 1000; }
+        }
+        command "BREAK" title="Put in a fault" function=4 shows="FAULTS" {
+            arg "fault" type="u8" {
+                choice XBT_SHORT=1 HOT_AMPLIFIER=2 WHEEL_FRICTION=3 HEATER_STUCK=4 ARRAY_LOST=5 SIGNAL_LOST=6 CAMERA_BROKEN=7
+            }
+        }
+        command "REPAIR_ALL" title="Remove all faults" function=5 shows="FAULTS"
+        command "PUSH" title="Make the spacecraft turn" function=6 {
+            arg "rate" type="i16" scale=0.01 unit="°/s" default="5" { range 0 10; }
+        }
+    }
+}

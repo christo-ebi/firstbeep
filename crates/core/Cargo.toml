@@ -1,0 +1,18 @@
+[package]
+name = "firstbeep-core"
+description = "The mission, the ground side of the link and the command language. No screen, no server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Reads mission files.
+kdl = "6.7"
+firstbeep-proto.workspace = true
+
+[dev-dependencies]
+# Feeds the mission file reader random and damaged files.
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

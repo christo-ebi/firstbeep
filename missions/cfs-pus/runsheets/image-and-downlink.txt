@@ -1,0 +1,12 @@
+runsheet: Image and downlink
+watch: OBC.STORED, ADC.POINT_ERR, EPS.BUS_I, COM.PA_TEMP
+# From an image to the ground, with a person at each important point
+ADC.SET_MODE mode=NADIR
+expect ADC.POINT_ERR < 1 in 30s
+hold Is the camera free, and may it be used?
+PLD.TAKE_IMAGES count=3
+COM.TRANSMIT state=ON
+expect OBC.STORED < 1 in 60s
+COM.TRANSMIT state=OFF
+ADC.SET_MODE mode=IDLE
+ADC.SPIN speed=0

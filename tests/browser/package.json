@@ -1,0 +1,7 @@
+{
+  "name": "firstbeep-browser-tests",
+  "private": true,
+  "description": "Checks the whole app in a real browser. Not part of the shipped app.",
+  "scripts": { "test": "./run.sh" },
+  "devDependencies": { "playwright": "1.66.1" }
+}

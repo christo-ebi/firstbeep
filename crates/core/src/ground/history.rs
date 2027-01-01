@@ -1,0 +1,266 @@
+use std::collections::VecDeque;
+
+use crate::limits::{HISTORY_CUT, HISTORY_SECONDS};
+use crate::mission::{App, Contents, Param, Report, Table};
+
+/// Seconds after which a value no longer counts as current, if its report comes
+/// every second.
+const FRESH: f64 = 3.0;
+/// The same for reports that come less often, in periods. One may get lost.
+const FRESH_PERIODS: f64 = 2.5;
+
+/// Packets of one app in one second.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub struct PacketCounts {
+    pub received: u8,
+    /// Arrived with a wrong checksum.
+    pub damaged: u8,
+    /// Should have arrived and did not.
+    pub lost: u8,
+}
+
+/// One entry per second, for as long as the charts reach back.
+///
+/// All lists are equally long: position 0 is the second [`History::first_t`].
+pub struct History {
+    first_t: f64,
+    seconds: usize,
+    values: Table<Param, Vec<f32>>,
+    counts: Table<App, VecDeque<PacketCounts>>,
+    /// For how many seconds each value is current. Without end for one that is
+    /// only sent when it changes, as long as anything at all is received.
+    fresh: Table<Param, f64>,
+    /// The second in which something was last received.
+    heard: f64,
+    /// The last value of all, and exactly when it arrived.
+    newest: Table<Param, Option<(f64, f64)>>,
+}
+
+impl History {
+    pub(super) fn new(start: f64) -> Self {
+        let mut history = History {
+            first_t: start,
+            seconds: 0,
+            values: Table::filled(|| Vec::with_capacity(HISTORY_SECONDS + 1)),
+            counts: Table::filled(VecDeque::new),
+            newest: Table::filled(|| None),
+            fresh: Table::filled(|| FRESH),
+            heard: start,
+        };
+        history.open_second();
+        history
+    }
+
+    pub fn first_t(&self) -> f64 {
+        self.first_t
+    }
+
+    /// The second that is being filled.
+    pub fn last_t(&self) -> f64 {
+        self.first_t + self.seconds as f64 - 1.0
+    }
+
+    /// Adds the next second, still empty.
+    pub(super) fn open_second(&mut self) {
+        self.values.values_mut().for_each(|v| v.push(f32::NAN));
+        self.counts.values_mut().for_each(|c| c.push_back(PacketCounts::default()));
+        self.seconds += 1;
+        if self.seconds > HISTORY_SECONDS {
+            self.values.values_mut().for_each(|v| drop(v.drain(..HISTORY_CUT.min(v.len()))));
+            self.counts.values_mut().for_each(|c| drop(c.drain(..HISTORY_CUT.min(c.len()))));
+            self.seconds -= HISTORY_CUT;
+            self.first_t += HISTORY_CUT as f64;
+        }
+    }
+
+    /// Leaves the time up to `t` empty.
+    pub(super) fn skip_to(&mut self, t: f64) {
+        let missing = (t - self.last_t()).max(0.0);
+        if missing >= HISTORY_SECONDS as f64 {
+            // Nothing on record would still be visible.
+            let fresh = std::mem::replace(&mut self.fresh, Table::filled(|| FRESH));
+            *self = History { fresh, ..History::new(t.floor()) };
+            return;
+        }
+        (0..missing as usize).for_each(|_| self.open_second());
+    }
+
+    fn position(&self, t: f64) -> Option<usize> {
+        let at = (t - self.first_t).floor();
+        (at >= 0.0 && at < self.seconds as f64).then_some(at as usize)
+    }
+
+    /// Records a value. False if its second already has one.
+    pub(super) fn store(&mut self, param: Param, t: f64, value: f64) -> bool {
+        self.newest[param] = Some((t, value));
+        let slot = self.position(t).and_then(|at| self.values[param].get_mut(at));
+        match slot {
+            Some(slot) if slot.is_nan() => {
+                *slot = value as f32;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn counts_mut(&mut self, app: App, t: f64) -> Option<&mut PacketCounts> {
+        let at = self.position(t)?;
+        self.counts[app].get_mut(at)
+    }
+
+    pub(super) fn count_received(&mut self, app: Option<App>, t: f64, is_damaged: bool) {
+        self.heard = self.heard.max(t.floor());
+        if let Some(counts) = app.and_then(|app| self.counts_mut(app, t)) {
+            let count = if is_damaged { &mut counts.damaged } else { &mut counts.received };
+            *count = count.saturating_add(1);
+        }
+    }
+
+    pub(super) fn count_lost(&mut self, app: App, t: f64, lost: u16) {
+        if let Some(counts) = self.counts_mut(app, t) {
+            counts.lost = counts.lost.saturating_add(lost.min(255) as u8);
+        }
+    }
+
+    /// The current value. Not a number if the last one is too old.
+    pub fn latest(&self, param: Param) -> f64 {
+        let is_current = |t: f64| {
+            let age = self.last_t() - t.floor();
+            age <= self.fresh[param] && (self.fresh[param].is_finite() || self.last_t() - self.heard <= FRESH)
+        };
+        self.newest[param].filter(|(t, _)| is_current(*t)).map_or(f64::NAN, |(_, value)| value)
+    }
+
+    /// Longest pause between two values that is nothing unusual, in seconds.
+    pub fn usual_pause(&self, param: Param) -> f64 {
+        self.fresh[param] - 1.0
+    }
+
+    /// Learns how often each report is sent.
+    pub(super) fn expect_reports(&mut self, periods: &Table<Report, u32>) {
+        let mut fresh = Table::filled(|| f64::INFINITY);
+        for report in Report::all().filter(|report| periods[*report] > 0) {
+            let Contents::Values { slots, .. } = report.contents else { continue };
+            let seconds = (FRESH_PERIODS * f64::from(periods[report])).max(FRESH);
+            slots.iter().for_each(|slot| fresh[slot.param] = fresh[slot.param].min(seconds));
+        }
+        self.fresh = fresh;
+    }
+
+    /// The last value that arrived after a moment. For checks, which must not
+    /// take an old value for the answer to a command.
+    pub fn newer_than(&self, param: Param, t: f64) -> Option<f64> {
+        self.newest[param].filter(|(arrived, _)| *arrived > t).map(|(_, value)| value)
+    }
+
+    /// The last value that was received, and in which second.
+    pub fn last_received(&self, param: Param) -> Option<(f64, f64)> {
+        let values = &self.values[param];
+        let (at, value) = values.iter().enumerate().rev().find(|(_, v)| !v.is_nan())?;
+        Some((self.first_t + at as f64, f64::from(*value)))
+    }
+
+    /// Values from `t` to now, one per second. Seconds without a value are not
+    /// a number.
+    pub fn since(&self, param: Param, t: f64) -> &[f32] {
+        let from = (t - self.first_t).max(0.0) as usize;
+        self.values[param].get(from..).unwrap_or_default()
+    }
+
+    /// Values between two moments, one per second.
+    pub fn between(&self, param: Param, from: f64, to: f64) -> &[f32] {
+        let from = from.max(self.first_t);
+        let values = self.since(param, from);
+        let count = (to - from).max(-1.0) as usize + 1;
+        values.get(..count).unwrap_or(values)
+    }
+
+    /// The value in one second. Not a number if there is none.
+    pub fn at(&self, param: Param, t: f64) -> f64 {
+        self.position(t).and_then(|at| self.values[param].get(at)).map_or(f64::NAN, |v| f64::from(*v))
+    }
+
+    /// Packets of an app in `seconds` seconds from `t` on.
+    pub fn packets(&self, app: App, t: f64, seconds: usize) -> PacketTotals {
+        let from = (t - self.first_t).floor();
+        // A range that begins before the record is cut, not moved.
+        let skipped = (-from).max(0.0) as usize;
+        let counts = self.counts[app].iter().skip(from.max(0.0) as usize);
+        counts.take(seconds.saturating_sub(skipped)).fold(PacketTotals::default(), PacketTotals::add)
+    }
+
+    /// Packets of an app in the last `seconds` seconds.
+    pub fn recent_packets(&self, app: App, seconds: usize) -> PacketTotals {
+        self.counts[app].iter().rev().take(seconds).fold(PacketTotals::default(), PacketTotals::add)
+    }
+}
+
+/// Packets over a longer time.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub struct PacketTotals {
+    pub received: u32,
+    pub damaged: u32,
+    pub lost: u32,
+}
+
+impl PacketTotals {
+    fn add(self, counts: &PacketCounts) -> Self {
+        PacketTotals {
+            received: self.received + u32::from(counts.received),
+            damaged: self.damaged + u32::from(counts.damaged),
+            lost: self.lost + u32::from(counts.lost),
+        }
+    }
+
+    pub fn plus(self, other: Self) -> Self {
+        PacketTotals {
+            received: self.received + other.received,
+            damaged: self.damaged + other.damaged,
+            lost: self.lost + other.lost,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mission::demo::{apps, params};
+
+    const T: f64 = 1_000_000.0;
+
+    #[test]
+    fn the_record_is_bounded_and_stays_aligned() {
+        let mut history = History::new(T);
+        for i in 0..HISTORY_SECONDS * 2 {
+            assert!(history.store(params::BUS_V, T + i as f64 + 0.4, i as f64));
+            history.open_second();
+        }
+        assert!(history.since(params::BUS_V, 0.0).len() <= HISTORY_SECONDS);
+        assert_eq!(history.last_t(), T + 2.0 * HISTORY_SECONDS as f64);
+        assert_eq!(history.last_received(params::BUS_V).unwrap().0, history.last_t() - 1.0);
+        assert_eq!(history.since(params::BUS_V, history.last_t() - 10.0)[0] as usize, HISTORY_SECONDS * 2 - 10);
+    }
+
+    #[test]
+    fn old_values_are_not_shown_as_current() {
+        let mut history = History::new(T);
+        history.store(params::BUS_V, T, 28.0);
+        (0..3).for_each(|_| history.open_second());
+        assert_eq!(history.latest(params::BUS_V), 28.0);
+        history.open_second();
+        assert!(history.latest(params::BUS_V).is_nan());
+        assert_eq!(history.last_received(params::BUS_V), Some((T, 28.0)));
+    }
+
+    #[test]
+    fn skipped_time_stays_empty() {
+        let mut history = History::new(T);
+        history.count_received(Some(apps::PCU), T, false);
+        history.skip_to(T + 500.0);
+        assert_eq!((history.first_t(), history.last_t()), (T, T + 500.0));
+        assert_eq!(history.packets(apps::PCU, T - 5.0, 6).received, 1);
+        assert_eq!(history.packets(apps::PCU, T - 5.0, 5).received, 0);
+        history.skip_to(T + 1e6);
+        assert_eq!((history.first_t(), history.last_t()), (T + 1e6, T + 1e6));
+    }
+}

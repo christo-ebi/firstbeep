@@ -1,0 +1,683 @@
+/* Loading, problem and 404 screens */
+
+.screen {
+  --room: 15rem;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: .625rem;
+  padding: 1.5rem;
+  overflow: hidden auto;
+  background: var(--page);
+  color: var(--ink);
+  text-align: center;
+  transition: opacity .4s var(--ease);
+}
+
+.screen.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#problem {
+  --room: 25rem;
+}
+
+/* Ordinary page content: must stay below menus and dialogs. */
+.screen.inline {
+  --room: 21.5rem;
+  position: static;
+  z-index: auto;
+  background: none;
+  overflow: visible;
+  padding: 0;
+}
+
+.screen h1 {
+  margin-top: 1rem;
+  font-size: calc(clamp(1.625rem, 1.1rem + 1.4vw, 2.25rem) * var(--fs));
+  font-weight: 550;
+  letter-spacing: -.008em;
+}
+
+.screen p {
+  max-width: 38rem;
+  font-size: calc(1.0625rem * var(--fs));
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+.screen code {
+  font-family: var(--mono);
+  font-size: .9em;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.screen-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+
+.screen-buttons .btn {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font-size: calc(1rem * var(--fs));
+}
+
+.screen details {
+  width: min(44rem, 100%);
+  margin-top: 1rem;
+  font-size: calc(.8125rem * var(--fs));
+  color: var(--ink-2);
+}
+
+.screen summary {
+  cursor: pointer;
+}
+
+.screen pre {
+  margin: .625rem 0 0;
+  padding: .875rem 1rem;
+  max-height: 30dvh;
+  overflow: auto;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 calc(.78rem * var(--fs))/1.55 var(--mono);
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  user-select: text;
+}
+
+.boot-bar {
+  width: 13rem;
+  height: .1875rem;
+  margin-top: .5rem;
+  border-radius: 99px;
+  background: var(--raise);
+  overflow: hidden;
+}
+
+.boot-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .2s;
+}
+
+/* Something goes on, but nobody knows for how long. */
+.boot-bar i.waiting {
+  transition: none;
+  animation: gl-waiting 1.4s ease-in-out infinite;
+}
+
+@keyframes gl-waiting {
+  from {
+    translate: -100%;
+  }
+
+  to {
+    translate: 100%;
+  }
+}
+
+/* A satellite passing over a ground station. Drawn in flat shapes on a 960 by
+   540 sheet. Each moving part is a layer of its own, so the graphics card only
+   moves finished pictures. Nothing is masked at the outer edge: parts fade out
+   before they reach it. */
+.scene {
+  --beam: var(--ok);
+  --lamp: var(--ok);
+  --t1: var(--ok);
+  --t2: var(--ok);
+  --metal: color-mix(in srgb, var(--ink) 82%, var(--page));
+  --u: calc(100cqw / 960);
+  position: relative;
+  flex: none;
+  width: min(100%, max(18rem, (100dvh - var(--room)) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+}
+
+.scene svg,
+.scene div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.scene :is(.dish, .beam, .data, .pass, .sat, .right, .lamp, .bright) {
+  will-change: transform, opacity;
+}
+
+.scene .c-deep {
+  stop-color: var(--page);
+}
+
+.scene .c-limb {
+  stop-color: color-mix(in srgb, var(--accent) 40%, var(--page));
+}
+
+.scene .c-air {
+  stop-color: var(--accent);
+}
+
+.scene .a1 {
+  stop-opacity: .34;
+}
+
+.scene .c-beam {
+  stop-color: var(--beam);
+}
+
+.scene .t0 {
+  stop-color: var(--ok);
+}
+
+.scene .t1 {
+  stop-color: var(--t1);
+}
+
+.scene .t2 {
+  stop-color: var(--t2);
+}
+
+.scene .stars {
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  opacity: .6;
+}
+
+.scene .bright {
+  stroke: var(--ink-2);
+  stroke-width: 3;
+  animation: gl-twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes gl-twinkle {
+  from {
+    opacity: .25;
+  }
+
+  to {
+    opacity: .9;
+  }
+}
+
+.scene .orbit {
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 9;
+  mask-image: linear-gradient(90deg, transparent 6%, #000 28%, #000 72%, transparent 94%);
+}
+
+.scene .planet {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 4%, #000 34%, #000 66%, transparent 96%), linear-gradient(#000 84%, transparent 99%);
+  mask-composite: intersect;
+}
+
+.scene .rim {
+  stroke: color-mix(in srgb, var(--accent) 75%, var(--ink));
+  stroke-width: 2;
+}
+
+.scene .pass {
+  transform-origin: 50% 207.407%;
+  animation: gl-pass 9s linear infinite;
+}
+
+@keyframes gl-pass {
+  from {
+    transform: rotate(-26deg);
+    opacity: 0;
+  }
+
+  14%,
+  86% {
+    opacity: 1;
+  }
+
+  to {
+    transform: rotate(26deg);
+    opacity: 0;
+  }
+}
+
+.scene .trail {
+  stroke-linecap: butt;
+}
+
+.scene .sat {
+  inset: auto;
+  left: 37.500%;
+  top: 29.630%;
+  width: 25.000%;
+  height: 22.222%;
+}
+
+.scene .wing rect {
+  fill: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+
+.scene .boom {
+  stroke: var(--metal);
+  stroke-width: 4;
+}
+
+.scene .bus rect,
+.scene .horn {
+  fill: var(--metal);
+}
+
+.scene .eye {
+  fill: var(--page);
+}
+
+.scene .lamp {
+  position: absolute;
+  left: calc(50% - 4 * var(--u));
+  top: calc(50% - 21 * var(--u));
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  border-radius: 50%;
+  background: var(--lamp);
+  animation: gl-lamp 1.5s ease-in-out infinite;
+}
+
+@keyframes gl-lamp {
+  50% {
+    opacity: .2;
+  }
+}
+
+.scene .dish {
+  inset: auto;
+  left: 45.833%;
+  top: 44.444%;
+  width: 8.333%;
+  height: 38.889%;
+  transform-origin: 50% 87.619%;
+  animation: gl-track 9s linear infinite;
+}
+
+@keyframes gl-track {
+  0% {
+    transform: rotate(-74.03deg);
+  }
+
+  5% {
+    transform: rotate(-70.02deg);
+  }
+
+  10% {
+    transform: rotate(-65.55deg);
+  }
+
+  15% {
+    transform: rotate(-60.51deg);
+  }
+
+  20% {
+    transform: rotate(-54.78deg);
+  }
+
+  25% {
+    transform: rotate(-48.21deg);
+  }
+
+  30% {
+    transform: rotate(-40.65deg);
+  }
+
+  35% {
+    transform: rotate(-31.97deg);
+  }
+
+  40% {
+    transform: rotate(-22.16deg);
+  }
+
+  45% {
+    transform: rotate(-11.37deg);
+  }
+
+  50% {
+    transform: rotate(0.00deg);
+  }
+
+  55% {
+    transform: rotate(11.37deg);
+  }
+
+  60% {
+    transform: rotate(22.16deg);
+  }
+
+  65% {
+    transform: rotate(31.97deg);
+  }
+
+  70% {
+    transform: rotate(40.65deg);
+  }
+
+  75% {
+    transform: rotate(48.21deg);
+  }
+
+  80% {
+    transform: rotate(54.78deg);
+  }
+
+  85% {
+    transform: rotate(60.51deg);
+  }
+
+  90% {
+    transform: rotate(65.55deg);
+  }
+
+  95% {
+    transform: rotate(70.02deg);
+  }
+
+  100% {
+    transform: rotate(74.03deg);
+  }
+}
+
+.scene .bowl path {
+  fill: var(--metal);
+  stroke: var(--metal);
+  stroke-width: 3;
+}
+
+.scene .bowl circle,
+.scene .base {
+  fill: var(--metal);
+}
+
+.scene .beam {
+  inset: auto;
+  left: 20.000%;
+  top: 3.810%;
+  width: 60.000%;
+  height: 71.429%;
+  overflow: hidden;
+  transform-origin: 50% 100%;
+  animation: gl-reach 9s linear infinite;
+}
+
+@keyframes gl-reach {
+  0% {
+    transform: scaleY(2.242);
+    opacity: 0.00;
+  }
+
+  5% {
+    transform: scaleY(2.042);
+    opacity: 0.36;
+  }
+
+  10% {
+    transform: scaleY(1.847);
+    opacity: 0.71;
+  }
+
+  15% {
+    transform: scaleY(1.660);
+    opacity: 1.00;
+  }
+
+  20% {
+    transform: scaleY(1.482);
+    opacity: 1.00;
+  }
+
+  25% {
+    transform: scaleY(1.317);
+    opacity: 1.00;
+  }
+
+  30% {
+    transform: scaleY(1.169);
+    opacity: 1.00;
+  }
+
+  35% {
+    transform: scaleY(1.044);
+    opacity: 1.00;
+  }
+
+  40% {
+    transform: scaleY(0.948);
+    opacity: 1.00;
+  }
+
+  45% {
+    transform: scaleY(0.888);
+    opacity: 1.00;
+  }
+
+  50% {
+    transform: scaleY(0.867);
+    opacity: 1.00;
+  }
+
+  55% {
+    transform: scaleY(0.888);
+    opacity: 1.00;
+  }
+
+  60% {
+    transform: scaleY(0.948);
+    opacity: 1.00;
+  }
+
+  65% {
+    transform: scaleY(1.044);
+    opacity: 1.00;
+  }
+
+  70% {
+    transform: scaleY(1.169);
+    opacity: 1.00;
+  }
+
+  75% {
+    transform: scaleY(1.317);
+    opacity: 1.00;
+  }
+
+  80% {
+    transform: scaleY(1.482);
+    opacity: 1.00;
+  }
+
+  85% {
+    transform: scaleY(1.660);
+    opacity: 1.00;
+  }
+
+  90% {
+    transform: scaleY(1.847);
+    opacity: 0.71;
+  }
+
+  95% {
+    transform: scaleY(2.042);
+    opacity: 0.36;
+  }
+
+  100% {
+    transform: scaleY(2.242);
+    opacity: 0.00;
+  }
+}
+
+.scene .data {
+  stroke: var(--beam);
+  stroke-width: 3;
+  animation: gl-data .9s linear infinite;
+}
+
+@keyframes gl-data {
+  to {
+    transform: translateY(calc(25 * var(--u)));
+  }
+}
+
+.scene .expect {
+  display: none;
+  stroke: var(--ink-3);
+  stroke-width: 2;
+}
+
+/* Not found: its place is empty, the dish searches, the satellite drifts. */
+/* Turning layers have large empty corners; keep them from widening the page. */
+.lost {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.lost .scene {
+  --beam: var(--ink-3);
+  --lamp: var(--warn);
+}
+
+.lost :is(.trail, .data) {
+  display: none;
+}
+
+.lost .expect {
+  display: block;
+  animation: gl-lamp 3s ease-in-out infinite;
+}
+
+.lost .pass {
+  animation: gl-stray 14s ease-in-out infinite alternate;
+}
+
+@keyframes gl-stray {
+  from {
+    transform: rotate(13deg) translateY(calc(-30 * var(--u)));
+  }
+
+  to {
+    transform: rotate(17deg) translateY(calc(-64 * var(--u)));
+  }
+}
+
+.lost .sat {
+  animation: gl-roll 12s ease-in-out infinite alternate;
+}
+
+@keyframes gl-roll {
+  from {
+    transform: rotate(-34deg);
+  }
+
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+.lost .dish {
+  animation: gl-seek 7s ease-in-out infinite alternate;
+}
+
+@keyframes gl-seek {
+  from {
+    transform: rotate(-52deg);
+  }
+
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+.lost .beam {
+  animation: none;
+}
+
+/* Failed: the line ends in red, as an alarm does on a chart. */
+.failed.scene {
+  --lamp: var(--alarm);
+  --t1: var(--warn);
+  --t2: var(--alarm);
+}
+
+.failed .pass {
+  animation: gl-sag 6s ease-in-out infinite alternate;
+}
+
+@keyframes gl-sag {
+  from {
+    transform: rotate(2deg);
+  }
+
+  to {
+    transform: rotate(3.500deg) translateY(calc(10 * var(--u)));
+  }
+}
+
+.failed .sat {
+  animation: gl-tilt 6s ease-in-out infinite alternate;
+}
+
+@keyframes gl-tilt {
+  from {
+    transform: rotate(14deg);
+  }
+
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+.failed .right {
+  transform-origin: 60% 50%;
+  animation: gl-torn 6s ease-in-out infinite alternate;
+}
+
+@keyframes gl-torn {
+  from {
+    transform: translate(calc(8 * var(--u)), calc(4 * var(--u))) rotate(14deg);
+  }
+
+  to {
+    transform: translate(calc(16 * var(--u)), calc(10 * var(--u))) rotate(26deg);
+  }
+}
+
+.failed .beam {
+  display: none;
+}
+
+.failed .dish {
+  animation: none;
+  transform: rotate(-34deg);
+}
+
+.failed .lamp {
+  animation-duration: .8s;
+}

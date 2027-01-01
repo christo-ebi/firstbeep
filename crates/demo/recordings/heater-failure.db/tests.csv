@@ -1,0 +1,48 @@
+time_utc,record,test,line,result,text,note
+2027-01-01T08:45:40.833Z,112,heater.star:test_heater_draws_current,0,started,EPS-REQ-0121: the heater draws current,
+2027-01-01T08:45:41.133Z,131,heater.star:test_heater_draws_current,6,ok,Send EPS.SET_HEATER state=ON,Completed in 0.1 s
+2027-01-01T08:45:42.026Z,138,heater.star:test_heater_draws_current,7,ok,Expect Heater equal to ON,ON after 0.9 s
+2027-01-01T08:45:42.026Z,139,heater.star:test_heater_draws_current,8,ok,Expect Bus current above 1.464 A,2.065 A after 0.0 s
+2027-01-01T08:45:42.026Z,140,heater.star:test_heater_draws_current,0,,Tidying up,
+2027-01-01T08:45:42.129Z,157,heater.star:test_heater_draws_current,19,ok,Send EPS.SET_HEATER state=OFF,Completed in 0.1 s
+2027-01-01T08:45:42.129Z,158,heater.star:test_heater_draws_current,0,Passed,End,
+2027-01-01T08:45:42.161Z,159,heater.star:test_heater_goes_off,0,started,EPS-REQ-0122: the heater can be switched off,
+2027-01-01T08:45:42.632Z,170,heater.star:test_heater_goes_off,12,ok,Send EPS.SET_HEATER state=ON,Completed in 0.5 s
+2027-01-01T08:45:43.131Z,190,heater.star:test_heater_goes_off,13,ok,Send EPS.SET_HEATER state=OFF,Completed in 0.5 s
+2027-01-01T08:45:44.026Z,198,heater.star:test_heater_goes_off,14,ok,Expect Heater equal to OFF,OFF after 0.9 s
+2027-01-01T08:45:44.026Z,199,heater.star:test_heater_goes_off,0,,Tidying up,
+2027-01-01T08:45:44.026Z,200,heater.star:test_heater_goes_off,0,Passed,End,
+2027-01-01T08:45:50.465Z,320,heater.star:test_heater_draws_current,0,started,EPS-REQ-0121: the heater draws current,
+2027-01-01T08:45:51.127Z,344,heater.star:test_heater_draws_current,6,ok,Send EPS.SET_HEATER state=ON,Completed in 0.1 s
+2027-01-01T08:45:52.018Z,351,heater.star:test_heater_draws_current,7,ok,Expect Heater equal to ON,ON after 0.9 s
+2027-01-01T08:46:12.025Z,693,heater.star:test_heater_draws_current,8,wrong,Expect Bus current above 2.257 A,Still 2.039 A after 20 s
+2027-01-01T08:46:12.025Z,694,heater.star:test_heater_draws_current,0,,Tidying up,
+2027-01-01T08:46:12.128Z,712,heater.star:test_heater_draws_current,19,ok,Send EPS.SET_HEATER state=OFF,Completed in 0.1 s
+2027-01-01T08:46:12.128Z,713,heater.star:test_heater_draws_current,0,Failed,End,Line 8: Expect Bus current above 2.257 A. Still 2.039 A after 20 s
+2027-01-01T08:46:12.162Z,714,heater.star:test_heater_goes_off,0,started,EPS-REQ-0122: the heater can be switched off,
+2027-01-01T08:46:12.633Z,724,heater.star:test_heater_goes_off,12,ok,Send EPS.SET_HEATER state=ON,Completed in 0.5 s
+2027-01-01T08:46:13.134Z,744,heater.star:test_heater_goes_off,13,ok,Send EPS.SET_HEATER state=OFF,Completed in 0.5 s
+2027-01-01T08:46:14.028Z,752,heater.star:test_heater_goes_off,14,ok,Expect Heater equal to OFF,OFF after 0.9 s
+2027-01-01T08:46:14.028Z,753,heater.star:test_heater_goes_off,0,,Tidying up,
+2027-01-01T08:46:14.028Z,754,heater.star:test_heater_goes_off,0,Passed,End,
+2027-01-01T08:46:29.481Z,1027,heater.star:test_heater_draws_current,0,started,EPS-REQ-0121: the heater draws current,
+2027-01-01T08:46:30.126Z,1051,heater.star:test_heater_draws_current,6,ok,Send EPS.SET_HEATER state=ON,Completed in 0.0 s
+2027-01-01T08:46:31.022Z,1058,heater.star:test_heater_draws_current,7,ok,Expect Heater equal to ON,ON after 0.9 s
+2027-01-01T08:46:31.022Z,1059,heater.star:test_heater_draws_current,8,ok,Expect Bus current above 1.464 A,2.063 A after 0.0 s
+2027-01-01T08:46:31.022Z,1060,heater.star:test_heater_draws_current,0,,Tidying up,
+2027-01-01T08:46:31.134Z,1077,heater.star:test_heater_draws_current,19,ok,Send EPS.SET_HEATER state=OFF,Completed in 0.1 s
+2027-01-01T08:46:31.134Z,1078,heater.star:test_heater_draws_current,0,Passed,End,
+2027-01-01T08:46:31.167Z,1079,heater.star:test_heater_goes_off,0,started,EPS-REQ-0122: the heater can be switched off,
+2027-01-01T08:46:31.627Z,1090,heater.star:test_heater_goes_off,12,ok,Send EPS.SET_HEATER state=ON,Completed in 0.5 s
+2027-01-01T08:46:32.126Z,1110,heater.star:test_heater_goes_off,13,ok,Send EPS.SET_HEATER state=OFF,Completed in 0.5 s
+2027-01-01T08:46:33.023Z,1128,heater.star:test_heater_goes_off,14,ok,Expect Heater equal to OFF,OFF after 0.9 s
+2027-01-01T08:46:33.024Z,1129,heater.star:test_heater_goes_off,0,,Tidying up,
+2027-01-01T08:46:33.024Z,1130,heater.star:test_heater_goes_off,0,Passed,End,
+2027-01-01T08:46:33.065Z,1131,commands.star:test_refusals,0,started,"The app refuses what makes no sense, and says why",
+2027-01-01T08:46:33.131Z,1137,commands.star:test_refusals,15,ok,Send EPS.SET_LIMIT limit=20,"Refused, as it should be. Out of range"
+2027-01-01T08:46:33.629Z,1146,commands.star:test_refusals,16,ok,Send EPS.NOTHING,"Refused, as it should be. Unknown function"
+2027-01-01T08:46:34.129Z,1164,commands.star:test_refusals,17,ok,Send EPS.REPORT_NOW reports=1 report=9,"Refused, as it should be. No such report"
+2027-01-01T08:46:34.129Z,1165,commands.star:test_refusals,19,ok,Expect Current limit equal to 4.000 A,4.000 A after 0.0 s
+2027-01-01T08:46:34.130Z,1166,commands.star:test_refusals,0,,Tidying up,
+2027-01-01T08:46:34.637Z,1176,commands.star:test_refusals,41,ok,Send EPS.SET_LIMIT limit=4,Completed in 0.5 s
+2027-01-01T08:46:35.024Z,1179,commands.star:test_refusals,0,Passed,End,

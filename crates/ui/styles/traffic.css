@@ -1,0 +1,424 @@
+/* Traffic page */
+
+.traffic-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 2.5rem;
+}
+
+.traffic-totals > p {
+  flex: 1 1 16rem;
+  font-size: calc(.8125rem * var(--fs));
+}
+
+.figure {
+  display: grid;
+  justify-items: start;
+}
+
+.figure strong {
+  font-size: calc(1.75rem * var(--fs));
+  font-weight: 550;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Colours of subsystems. The grey one is for everything without a place of its
+   own. */
+.layer {
+  background: var(--k, var(--ink-3));
+}
+
+.layer.rest {
+  --k: var(--ink-3);
+}
+
+/* Stacked bars */
+
+.traffic-chart {
+  display: grid;
+  gap: .625rem;
+}
+
+.bars-plot {
+  position: relative;
+  height: 16rem;
+  margin-top: .75rem;
+}
+
+.bars-grid i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--grid);
+  font-style: normal;
+}
+
+.bars-grid span {
+  position: absolute;
+  left: 0;
+  bottom: .125rem;
+  font-size: calc(.75rem * var(--fs));
+  color: var(--ink-3);
+}
+
+.bars-area {
+  position: absolute;
+  inset: 0 0 0 5.5rem;
+  display: flex;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.bar-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.bar-slot.on {
+  background: color-mix(in srgb, var(--raise) 70%, transparent);
+}
+
+/* The border keeps neighbouring colours apart. */
+.bar-slot .layer {
+  width: min(70%, 1.5rem);
+  min-width: 2px;
+  box-sizing: border-box;
+  border-top: 2px solid var(--card);
+  background-clip: padding-box;
+}
+
+.bar-slot .layer:first-child {
+  border-top: 0;
+  border-radius: .25rem .25rem 0 0;
+}
+
+/* Commands, in a row of their own so that nothing covers the bars */
+
+.sent-row {
+  display: flex;
+  margin-top: .375rem;
+}
+
+.sent-row > span {
+  flex: none;
+  width: 5.5rem;
+  font-size: calc(.75rem * var(--fs));
+  color: var(--ink-3);
+}
+
+.sent-row > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.sent-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1.125rem;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+
+.sent-slot.on {
+  background: color-mix(in srgb, var(--raise) 70%, transparent);
+}
+
+.sent-slot i {
+  width: .3125rem;
+  height: .3125rem;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.sent-slot span {
+  display: none;
+}
+
+/* With room for a number. Otherwise a dot says that there was something. */
+@container (min-width: 1.125rem) {
+  .sent-slot i {
+    display: grid;
+    place-items: center;
+    width: auto;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    padding: 0 .1875rem;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent-ink);
+    font-size: calc(.6875rem * var(--fs));
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .sent-slot span {
+    display: inline;
+  }
+}
+
+.sent-list {
+  margin: 0;
+  padding: .375rem .7rem .5rem;
+  border-top: 1px solid var(--line);
+}
+
+.sent-list li {
+  display: flex;
+  gap: .5rem;
+  white-space: nowrap;
+}
+
+.sent-list span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sent-list .num {
+  color: var(--ink-3);
+}
+
+.bars-times {
+  position: relative;
+  height: 1.25rem;
+  margin-left: 5.5rem;
+  font-size: calc(.75rem * var(--fs));
+  color: var(--ink-3);
+}
+
+.bars-times span {
+  position: absolute;
+}
+
+.bars-plot .tip {
+  top: 0;
+}
+
+/* Table */
+
+.scroll-x {
+  overflow-x: auto;
+}
+
+.table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+  padding: 0 1.125rem .75rem;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: .125rem;
+  color: inherit;
+  font: inherit;
+}
+
+.sort:hover {
+  color: var(--ink);
+}
+
+.sort .icon {
+  width: .875rem;
+  height: .875rem;
+}
+
+.traffic-table .share {
+  white-space: nowrap;
+}
+
+.share-bar {
+  display: inline-block;
+  width: 4rem;
+  height: .375rem;
+  margin-right: .5rem;
+  border-radius: 99px;
+  background: var(--sunk);
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.share-text {
+  display: inline-block;
+  min-width: 3.25rem;
+}
+
+.share-bar i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+}
+
+/* Where the bytes of a message go. Values stand out; overhead is quieter. */
+
+.traffic-details {
+  display: grid;
+  gap: .625rem;
+}
+
+.traffic-details small {
+  display: block;
+  color: var(--ink-3);
+}
+
+.traffic-details h3 {
+  margin-top: .5rem;
+}
+
+.parts-bar {
+  display: flex;
+  gap: 2px;
+  height: 1.25rem;
+  border-radius: .375rem;
+  overflow: hidden;
+}
+
+.parts-bar i {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.traffic-details .sw,
+.tip .sw {
+  display: inline-block;
+  flex: none;
+  margin-right: .5rem;
+}
+
+.link-card .pills {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.part-values {
+  background: var(--s0);
+}
+
+.part-1 {
+  background: var(--s1);
+}
+
+.part-2 {
+  background: var(--s2);
+}
+
+.part-3 {
+  background: var(--s3);
+}
+
+.part-4 {
+  background: var(--s4);
+}
+
+.part-5 {
+  background: var(--s5);
+}
+
+.part-6 {
+  background: var(--ink-3);
+}
+
+.finding {
+  display: grid;
+  gap: .125rem;
+  width: 100%;
+  padding: .625rem 1.125rem;
+  text-align: left;
+}
+
+.finding:hover {
+  background: var(--raise);
+}
+
+.finding small {
+  color: var(--ink-3);
+}
+
+.finding .num {
+  white-space: nowrap;
+}
+
+.advice li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Planner */
+
+.plan-unit th {
+  padding-top: 1.25rem;
+  font-size: calc(.875rem * var(--fs));
+  color: var(--ink);
+}
+
+.plan-table .done td {
+  color: var(--ink-3);
+}
+
+.num-in.narrow {
+  width: 7rem;
+}
+
+.plan-table .num-in.narrow {
+  width: 5.5rem;
+}
+
+.plan-summary,
+.link-card {
+  display: grid;
+  gap: .5rem;
+}
+
+.link-fields {
+  display: grid;
+  gap: .5rem;
+}
+
+.link-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Going through time */
+
+.traffic-chart > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+
+.time-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+
+.not-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+
+/* One finger moves through time, and up and down scrolls the page. */
+.bars-hand {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.bars-hand.dragging {
+  cursor: grabbing;
+}
