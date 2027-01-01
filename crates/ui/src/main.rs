@@ -13,6 +13,7 @@ mod browser;
 mod charts;
 mod command_box;
 mod components;
+mod folder;
 mod link;
 mod pages;
 mod shell;

@@ -57,7 +57,7 @@
   function drawPanel(groups) {
     const row = ({ id, title, about, look }) => make('a', {
       // The first place to look at opens by itself.
-      href: look[0].page,
+      href: demo.link(look[0].page),
       className: 'menu-row',
       onclick: () => play(id),
     }, make('span', {}, make('b', { textContent: title }), make('small', { textContent: about })));
@@ -77,7 +77,7 @@
       make('p', { textContent: 'No real spacecraft is connected, so nothing can break. Play a scenario to see what FirstBeep does.' }),
       ...groups.map(group),
       make('div', { className: 'demo-standard' }, make('span', { textContent: 'Packet standard' }), make('div', { className: 'seg' }, ...STANDARDS.map(standard))),
-      make('a', { className: 'demo-licence', href: '/licenses.txt', target: '_blank', textContent: 'FirstBeep is free software under the GNU AGPL' }),
+      make('a', { className: 'demo-licence', href: demo.link('/licenses.txt'), target: '_blank', textContent: 'FirstBeep is free software under the GNU AGPL' }),
     );
   }
 
@@ -90,7 +90,7 @@
     if (!shown) return;
     const isOver = left <= 0;
     tick();
-    const places = shown.look.map(({ page, text }) => make('li', {}, make('a', { href: page, textContent: text })));
+    const places = shown.look.map(({ page, text }) => make('li', {}, make('a', { href: demo.link(page), textContent: text })));
     line.replaceChildren(
       make('div', { className: 'demo-head' },
         clock,

@@ -5,6 +5,7 @@ use firstbeep_core::mission::{Health, Param, Unit};
 use leptos::prelude::*;
 
 use crate::components::{health_class, icon, param_href, unit_href};
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 /// One tile per parameter, coloured by health and by the margin to its limits.
@@ -57,7 +58,7 @@ fn Group(unit: Unit) -> impl IntoView {
     };
     view! {
         <div class="map-group">
-            <a href=unit_href(unit) class="map-title"><b>{unit.name}</b><span>{unit.origin.label()}</span></a>
+            <a href=in_folder(&unit_href(unit)) class="map-title"><b>{unit.name}</b><span>{unit.origin.label()}</span></a>
             <div class="tiles">
                 <For each=params key=|param| *param children=|param| view! { <Tile param=param/> }/>
             </div>
@@ -90,7 +91,7 @@ fn Tile(param: Param) -> impl IntoView {
     };
     view! {
         <a
-            href=param_href(param)
+            href=in_folder(&param_href(param))
             class=class
             title=move || format!("{}: {}", param.name, health.get().label())
         >

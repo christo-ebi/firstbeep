@@ -11,6 +11,7 @@ use super::packets::PacketPanel;
 use super::telemetry::TelemetryTable;
 use crate::charts::ChartCard;
 use crate::components::{EventPanel, HealthChip, ReportsHelp, ScopePills, scope_of, unit_href};
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 #[component]
@@ -62,7 +63,7 @@ fn UnitView(unit: Unit) -> impl IntoView {
     let tab_link = move |(to, key, label): (Tab, &'static str, &'static str)| {
         let address = if key.is_empty() { unit_href(unit) } else { format!("{}?tab={key}", unit_href(unit)) };
         view! {
-            <a href=address data-noscroll="true" class=move || if tab.get() == to { "on" } else { "" }>{label}</a>
+            <a href=in_folder(&address) data-noscroll="true" class=move || if tab.get() == to { "on" } else { "" }>{label}</a>
         }
     };
     let content = move || match tab.get() {

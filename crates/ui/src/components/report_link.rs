@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use crate::folder::in_folder;
 use crate::link::report_address;
 
 /// Opens the report on something that began at `started`, in a new tab. Nothing
@@ -9,7 +10,7 @@ pub fn report_link(started: f64) -> impl IntoView {
         view! {
             <a
                 class="link"
-                href=address
+                href=in_folder(&address)
                 target="_blank"
                 rel="external noopener"
                 title="Opens a page to print or to mail"

@@ -6,6 +6,7 @@ use firstbeep_core::mission::{Origin, Param, Unit, mission};
 use leptos::prelude::*;
 
 use crate::components::{HealthChip, Spark, icon, unit_href};
+use crate::folder::in_folder;
 use crate::state::{Topic, may_change, use_ctx};
 use editor::BenchEditor;
 use map::HealthMap;
@@ -57,7 +58,7 @@ fn UnitCard(unit: Unit) -> impl IntoView {
     let value = ctx.live_value(param);
     let health = ctx.memo(Topic::Values, move |ground| ground.unit_health(unit));
     view! {
-        <a href=unit_href(unit) class="card unit-card">
+        <a href=in_folder(&unit_href(unit)) class="card unit-card">
             <div class="row"><b>{unit.name}</b><HealthChip health=health/></div>
             <p class="mono faint">{format!("{} · {}", unit.key, unit.origin.label())}</p>
             <div class="row end">

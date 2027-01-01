@@ -7,6 +7,7 @@ use crate::components::{
     HealthChip, LimitBar, LimitHelp, PageHead, ScopePills, SearchField, Spark, app_tag, go_to_param, matches,
     param_href,
 };
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 #[component]
@@ -89,7 +90,7 @@ fn Row(param: Param, selected: Signal<Option<Param>>) -> impl IntoView {
             on:click=click
         >
             <td>
-                <a href=param_href(param) class="row-link">
+                <a href=in_folder(&param_href(param)) class="row-link">
                     <b>{param.name}</b><small class="mono">{param.path()}{app_tag(param.app)}</small>
                 </a>
             </td>

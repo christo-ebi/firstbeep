@@ -7,6 +7,7 @@ use leptos::prelude::*;
 use super::ask::Wish;
 use super::shelf::{Recording, ShelfState, minute};
 use crate::components::{icon, place_popover};
+use crate::folder::in_folder;
 use crate::link::open_recording;
 
 const DOWNLOADS: [(&str, &str); 5] = [
@@ -129,14 +130,14 @@ fn downloads_of(recording: &Recording, menu: Menu) -> impl IntoView + use<> {
     let name = recording.name.clone();
     let row = move |(end, label): (&str, &'static str)| {
         view! {
-            <a href=format!("/recordings/{name}{end}") download="" class="menu-row" on:click=move |_| menu.close()>
+            <a href=in_folder(&format!("/recordings/{name}{end}")) download="" class="menu-row" on:click=move |_| menu.close()>
                 {icon("download")}{label}
             </a>
         }
     };
     let report = view! {
         <a
-            href=format!("/recordings/{}/report.html", recording.name)
+            href=in_folder(&format!("/recordings/{}/report.html", recording.name))
             target="_blank"
             rel="external noopener"
             class="menu-row"

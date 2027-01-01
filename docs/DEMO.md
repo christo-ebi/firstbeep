@@ -53,12 +53,11 @@ the address follow from it. `cargo test -p firstbeep-demo` plays all of them to 
 
 ## Publishing
 
-`.github/workflows/demo.yml` builds the demo and shows it on GitHub Pages, only when someone starts it by hand. The
-demo has to be at the top of its address, so the repository has to be called `<organisation>.github.io`, or needs a
-domain of its own.
+`.github/workflows/demo.yml` builds the demo and shows it on GitHub Pages, only when someone starts it by hand. It
+works in the folder that GitHub gives a repository, `https://<name>.github.io/<repository>/`, and on a domain of its
+own. To build it for a folder yourself: `crates/demo/build.sh <output> /<repository>`.
 
 Before the first time:
 
-1. Create the organisation and the repository on GitHub, and push.
-2. Under **Settings → Pages → Source**, choose **GitHub Actions**.
-3. Under **Actions → Public demo**, press **Run workflow**.
+1. Under **Settings → Pages → Source**, choose **GitHub Actions**.
+2. Under **Actions → Public demo**, press **Run workflow**.

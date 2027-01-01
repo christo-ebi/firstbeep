@@ -7,6 +7,8 @@ use leptos::prelude::{document, window};
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, HtmlElement};
 
+use crate::folder;
+
 /// What the time on the page follows.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Clock {
@@ -51,9 +53,9 @@ pub fn load_for_tab(key: &str) -> Option<String> {
     window().session_storage().ok().flatten()?.get_item(&format!("gl.{key}")).ok().flatten()
 }
 
-/// Loads the page anew at an address.
+/// Loads the page anew at an address of the app.
 pub fn go_to(address: &str) {
-    let _ = window().location().assign(address);
+    let _ = window().location().assign(&folder::in_folder(address));
 }
 
 pub fn reload() {
@@ -103,10 +105,10 @@ pub fn has_network() -> bool {
     window().navigator().on_line()
 }
 
-/// Path and query of the page, such as `/unit/EPS` and `?t=1`.
+/// Path in the app and query of the page, such as `/unit/EPS` and `?t=1`.
 pub fn address() -> (String, String) {
     let location = window().location();
-    (location.pathname().unwrap_or_default(), location.search().unwrap_or_default())
+    (folder::in_app(&location.pathname().unwrap_or_default()), location.search().unwrap_or_default())
 }
 
 /// True while the user is selecting text, so that a drag does not navigate away.

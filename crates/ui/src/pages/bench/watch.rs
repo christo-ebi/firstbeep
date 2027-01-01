@@ -5,6 +5,7 @@ use firstbeep_core::mission::{Health, Param};
 use leptos::prelude::*;
 
 use crate::components::{EventRow, health_class, param_href};
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 const ROWS_IN_WATCH_LIST: usize = 5;
@@ -86,7 +87,7 @@ fn WatchRow(param: Param) -> impl IntoView {
         _ => health.get().label().to_string(),
     };
     view! {
-        <a href=param_href(param) class="watch-row">
+        <a href=in_folder(&param_href(param)) class="watch-row">
             <span>
                 <b>{param.name}</b><small class="mono">{format!("{} · {}", param.app.label(), param.id)}</small>
             </span>
@@ -104,7 +105,7 @@ pub fn LatestEvents() -> impl IntoView {
         .memo(Topic::Activity, |ground| ground.events.iter().rev().take(LATEST_EVENTS).cloned().collect::<Vec<_>>());
     view! {
         <section>
-            <div class="row"><h2>"Latest events"</h2><a href="/events" class="link">"See all"</a></div>
+            <div class="row"><h2>"Latest events"</h2><a href=in_folder("/events") class="link">"See all"</a></div>
             <div class="card flush">
                 <ul class="events tight">
                     <For each=move || events.get() key=|e| e.id children=|e| view! { <EventRow event=e/> }/>

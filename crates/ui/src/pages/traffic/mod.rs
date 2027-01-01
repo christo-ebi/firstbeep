@@ -24,6 +24,7 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 
 use crate::components::{Choice, Help, PageHead, ScopePills};
+use crate::folder::in_folder;
 use crate::state::{Ctx, Topic, use_ctx};
 use advice::Advice;
 use chart::TrafficChart;
@@ -38,7 +39,7 @@ pub fn TrafficPage() -> impl IntoView {
     let is_plan = Memo::new(move |_| query.with(|q| q.get("view")).as_deref() == Some("plan"));
     let tab = move |to_plan: bool, address: &'static str, label: &'static str| {
         let class = move || if is_plan.get() == to_plan { "on" } else { "" };
-        view! { <a href=address data-noscroll="true" class=class>{label}</a> }
+        view! { <a href=in_folder(address) data-noscroll="true" class=class>{label}</a> }
     };
     let text = "Which message, app and subsystem uses the link, and how much of it is overhead.";
     view! {

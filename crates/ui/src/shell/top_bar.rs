@@ -6,12 +6,13 @@ use leptos_router::hooks::use_location;
 
 use super::{ControlMenu, LinkMenu, PAGES};
 use crate::components::icon;
+use crate::folder::{in_folder, use_path};
 use crate::state::{Topic, use_ctx};
 
 #[component]
 pub fn TopBar() -> impl IntoView {
     let ctx = use_ctx();
-    let path = use_location().pathname;
+    let path = use_path();
     let place = move || {
         let path = path.get();
         if let Some(key) = path.strip_prefix("/unit/") {
@@ -24,7 +25,7 @@ pub fn TopBar() -> impl IntoView {
         <header class="top">
             <div class="lead">
                 <HistoryButtons/>
-                <div class="crumbs" class:deep=move || place().is_some()><a href="/">{mission().name}</a>{crumb}</div>
+                <div class="crumbs" class:deep=move || place().is_some()><a href=in_folder("/")>{mission().name}</a>{crumb}</div>
             </div>
             <button type="button" class="search-btn" on:click=move |_| ctx.shows_palette.set(true)>
                 {icon("search")}<span>"Search the bench"</span><kbd>"Ctrl K"</kbd>
@@ -112,7 +113,7 @@ fn RunningChips() -> impl IntoView {
             view! {
                 <span class=class>
                     <a
-                        href="/runsheets"
+                        href=in_folder("/runsheets")
                         title=name
                         on:click=move |_| ctx.sheets.select_key(&key)
                     >
@@ -127,7 +128,7 @@ fn RunningChips() -> impl IntoView {
         {queue}{sheet}
         <Show when=move || scheduled.get() != 0>
             <a
-                href="/commands"
+                href=in_folder("/commands")
                 class="chip sched"
                 title="Time-tagged commands waiting on board"
             >

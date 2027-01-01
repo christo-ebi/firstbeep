@@ -26,7 +26,10 @@ jobs:
         with:
           tool: trunk@0.22.2,wasm-bindgen@0.2.130
       - run: cargo test -p firstbeep-demo
-      - run: crates/demo/build.sh site
+      # Says in which folder of the address the page will be.
+      - id: place
+        uses: actions/configure-pages@v5
+      - run: crates/demo/build.sh site "${{ steps.place.outputs.base_path }}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

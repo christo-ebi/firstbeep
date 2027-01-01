@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use firstbeep_core::mission::Unit;
 use leptos::prelude::*;
-use leptos_router::hooks::use_location;
 
 use super::{APP_NAME, PAGES, Page};
 use crate::components::{health_class, icon, unit_href};
+use crate::folder::{in_folder, use_path};
 use crate::state::{Topic, use_ctx};
 
 /// Delays keep the sidebar still when the pointer only passes by, or slips off
@@ -35,7 +35,7 @@ fn current(is_current: bool) -> &'static str {
 pub fn Sidebar() -> impl IntoView {
     let ctx = use_ctx();
     let settings = ctx.settings;
-    let path = use_location().pathname;
+    let path = use_path();
     Effect::new(move |_| {
         path.track();
         ctx.shows_drawer.set(false);
@@ -63,7 +63,7 @@ pub fn Sidebar() -> impl IntoView {
     let page_link = move |page: Page| {
         view! {
             <a
-                href=page.address
+                href=in_folder(page.address)
                 class="nav"
                 title=page.title
                 aria-current=move || current(path.get() == page.address)
@@ -74,7 +74,7 @@ pub fn Sidebar() -> impl IntoView {
     };
     let bottom_link = move |page: Page| {
         view! {
-            <a href=page.address aria-current=move || current(path.get() == page.address)>
+            <a href=in_folder(page.address) aria-current=move || current(path.get() == page.address)>
                 {icon(page.symbol)}<span>{page.title}</span>
             </a>
         }
@@ -145,7 +145,7 @@ fn Brand() -> impl IntoView {
     };
     view! {
         <div class="brand">
-            <a href="/" class="wordmark" aria-label=APP_NAME>{logo()}<span>{APP_NAME}</span></a>
+            <a href=in_folder("/") class="wordmark" aria-label=APP_NAME>{logo()}<span>{APP_NAME}</span></a>
             <button
                 type="button"
                 class="icon-btn"
@@ -163,10 +163,10 @@ fn Brand() -> impl IntoView {
 #[component]
 fn UnitLink(unit: Unit) -> impl IntoView {
     let health = use_ctx().memo(Topic::Values, move |ground| ground.unit_health(unit));
-    let path = use_location().pathname;
+    let path = use_path();
     view! {
         <a
-            href=unit_href(unit)
+            href=in_folder(&unit_href(unit))
             class="nav unit"
             title=move || format!("{}: {}", unit.name, health.get().label())
             aria-current=move || current(path.get() == unit_href(unit))

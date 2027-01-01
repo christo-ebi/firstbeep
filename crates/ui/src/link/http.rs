@@ -1,5 +1,6 @@
 //! Questions and requests to the server that are not about live data.
 
+use crate::folder::in_folder;
 use leptos::prelude::window;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -7,7 +8,7 @@ use web_sys::{RequestInit, Response};
 
 /// Text that the server has at an address.
 pub async fn fetch_text(path: &str) -> Option<String> {
-    let response = JsFuture::from(window().fetch_with_str(path)).await.ok()?;
+    let response = JsFuture::from(window().fetch_with_str(&in_folder(path))).await.ok()?;
     let response: Response = response.dyn_into().ok()?;
     let text = text_of(&response).await?;
     response.ok().then_some(text)
@@ -21,7 +22,7 @@ pub async fn request(method: &str, path: &str, body: Option<JsValue>) -> Result<
     if let Some(body) = body {
         init.set_body(&body);
     }
-    let response = JsFuture::from(window().fetch_with_str_and_init(path, &init)).await;
+    let response = JsFuture::from(window().fetch_with_str_and_init(&in_folder(path), &init)).await;
     let response = response.ok().and_then(|response| response.dyn_into::<Response>().ok());
     let response = response.ok_or("The server did not answer")?;
     if response.ok() {

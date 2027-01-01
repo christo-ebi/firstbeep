@@ -1,6 +1,7 @@
 use leptos::prelude::*;
 
 use crate::components::{icon, param_href};
+use crate::folder::in_folder;
 use crate::state::use_ctx;
 
 /// Raised alerts, on every page.
@@ -23,7 +24,7 @@ pub fn Toasts() -> impl IntoView {
                             {toast
                                 .param
                                 .map(|param| {
-                                    view! { <a href=param_href(param) class="link" on:click=dismiss>"Open"</a> }
+                                    view! { <a href=in_folder(&param_href(param)) class="link" on:click=dismiss>"Open"</a> }
                                 })}
                             <button
                                 type="button"

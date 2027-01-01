@@ -1,3 +1,4 @@
+use crate::folder::in_folder;
 use firstbeep_core::format;
 use firstbeep_core::mission::{Param, Unit};
 use leptos::prelude::*;
@@ -31,7 +32,7 @@ pub fn EventTime(t: f64, param: Option<Param>) -> impl IntoView {
 #[component]
 pub fn TimeLink(t: f64, param: Param) -> impl IntoView {
     let title = format!("Show {} at this moment", param.name);
-    view! { <a href=param_at(param, t) class="time-link num" title=title>{format::clock(t)}</a> }
+    view! { <a href=in_folder(&param_at(param, t)) class="time-link num" title=title>{format::clock(t)}</a> }
 }
 
 /// Opens a parameter's chart. The flag replaces the page in the history instead

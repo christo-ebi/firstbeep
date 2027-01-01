@@ -2,12 +2,16 @@
 # Builds the public demo into a folder that any web server can serve, such as
 # GitHub Pages:
 #
-#   crates/demo/build.sh <folder>
+#   crates/demo/build.sh <folder> [<where>]
 #
-# It is the app as it is, and next to it, in demo/, the pretend server. The folder
-# has to be at the top of its address: https://name.github.io/, not /something/.
+# It is the app as it is, and next to it, in demo/, the pretend server. <where> is
+# the folder in its address: /firstbeep for https://name.github.io/firstbeep/.
+# Without it, the demo is at the top of its address.
 set -euo pipefail
-out=$(realpath -m "${1:?Usage: build.sh <folder>}")
+out=$(realpath -m "${1:?Usage: build.sh <folder> [<where>]}")
+where=${2:-}
+where=${where%/}/
+[[ $where =~ ^/([A-Za-z0-9._-]+/)*$ ]] || { echo "Not a folder in an address: $2" >&2; exit 1; }
 cd "$(dirname "$0")/../.."
 profile=${DEMO_PROFILE:-release}
 target=${CARGO_TARGET_DIR:-$PWD/target}
@@ -47,10 +51,15 @@ for folder in crates/demo/recordings/*/; do
   cp "$folder"/*.html "$folder"/*.csv "$out/recordings/$name/"
 done
 
+# The app is built for the top of an address. Its page names all its files.
+sed -i "s#href=\"/#href=\"$where#g; s#from '/#from '$where#; s#(init, '/#(init, '$where#" "$out/index.html"
 # Before everything else, because the app must not see the real WebSocket.
-sed -i 's#<head>#<head>\n  <script src="/demo/demo.js"></script>\n  <script src="/demo/panel.js"></script>#' "$out/index.html"
-sed -i 's#</head>#  <link rel="stylesheet" href="/demo/demo.css">\n</head>#' "$out/index.html"
-grep -q "/demo/demo.js" "$out/index.html" && grep -q "/demo/demo.css" "$out/index.html"
+scripts="<script src=\"${where}demo/demo.js\"></script>\n  <script src=\"${where}demo/panel.js\"></script>"
+sed -i "s#<head>#<head>\n  $scripts#" "$out/index.html"
+sed -i "s#</head>#  <link rel=\"stylesheet\" href=\"${where}demo/demo.css\">\n</head>#" "$out/index.html"
+for part in "<base href=\"$where\">" "from '${where}firstbeep-ui" "(init, '${where}firstbeep-ui" demo/demo.js demo/demo.css; do
+  grep -qF "$part" "$out/index.html" || { echo "The page does not contain $part" >&2; exit 1; }
+done
 # What others wrote, and how all of it may be used.
 cp LICENSE "$out/LICENSE.txt"
 crates/demo/notices.py > "$out/licenses.txt"

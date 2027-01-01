@@ -6,10 +6,11 @@ use leptos::ev::KeyboardEvent;
 use leptos::html::{Input, Li};
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
-use leptos_router::hooks::{use_location, use_navigate};
+use leptos_router::hooks::use_navigate;
 
 use super::PAGES;
 use crate::components::{icon, param_href, unit_href};
+use crate::folder::use_path;
 use crate::state::use_ctx;
 
 #[derive(Clone, PartialEq)]
@@ -78,7 +79,7 @@ fn unit_words(unit: Unit) -> String {
 pub fn Palette() -> impl IntoView {
     let ctx = use_ctx();
     let navigate = StoredValue::new_local(use_navigate());
-    let path = use_location().pathname;
+    let path = use_path();
     let text = RwSignal::new(String::new());
     let marked = RwSignal::new(0usize);
     let input = NodeRef::<Input>::new();

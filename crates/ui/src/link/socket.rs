@@ -16,6 +16,7 @@ use web_sys::{BinaryType, Event, MessageEvent, WebSocket};
 use super::control::Asked;
 use super::{LINK, Link, TEST_TAG, sign_in};
 use crate::browser;
+use crate::folder::in_folder;
 
 /// The server speaks once a second. After a longer silence nothing is live any
 /// more, even if nobody said so.
@@ -57,7 +58,7 @@ impl Socket {
     fn open(number: u32, first: Vec<u8>) -> Option<Socket> {
         let location = window().location();
         let kind = if location.protocol().is_ok_and(|p| p == "https:") { "wss" } else { "ws" };
-        let address = format!("{kind}://{}/link", location.host().unwrap_or_default());
+        let address = format!("{kind}://{}{}", location.host().unwrap_or_default(), in_folder("/link"));
         let socket = WebSocket::new(&address).ok()?;
         socket.set_binary_type(BinaryType::Arraybuffer);
         let hello = socket.clone();

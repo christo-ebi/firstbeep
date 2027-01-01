@@ -8,6 +8,7 @@ use leptos::prelude::*;
 use super::damage::DamageReport;
 use super::list::packet_param;
 use crate::components::{icon, param_at};
+use crate::folder::in_folder;
 
 /// Colour of the bytes with a purpose, as named in the stylesheet.
 fn part_class(part: Part) -> &'static str {
@@ -59,7 +60,7 @@ pub fn Inspector(
     let bytes = packet.bytes.iter().enumerate().map(byte).collect_view();
     let time = format!("{} UTC, {} bytes", format::clock_ms(packet.t), packet.bytes.len());
     let chart = packet_param(&packet).map(|param| {
-        view! { <a href=param_at(param, packet.t) class="link">"Show on chart"</a> }
+        view! { <a href=in_folder(&param_at(param, packet.t)) class="link">"Show on chart"</a> }
     });
     let note = packet.is_damaged().then(|| damage_note(packet.is_command(), fields.is_empty()));
     let unchecked = (packet.integrity == Integrity::NotChecked && !packet.is_foreign).then(|| {

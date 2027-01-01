@@ -6,6 +6,7 @@ use leptos::html::Div;
 use leptos::prelude::*;
 
 use crate::components::{icon, place_popover};
+use crate::folder::in_folder;
 use crate::link::{Cause, Mode, Trouble, View, close_recording, sign_out, start_link};
 use crate::state::use_ctx;
 
@@ -24,7 +25,7 @@ pub fn LinkBanner() -> impl IntoView {
                 <button type="button" class="btn" on:click=|_| close_recording()>"Back to now"</button>
             }
         });
-        let start = (symbol == "stop").then(|| view! { <a href="/recordings" class="btn">"Recordings"</a> });
+        let start = (symbol == "stop").then(|| view! { <a href=in_folder("/recordings") class="btn">"Recordings"</a> });
         Some(view! {
             <div class=format!("link-banner {class}") role="status">
                 {icon(symbol)}<span class="grow">{text}</span>
@@ -207,10 +208,10 @@ pub fn LinkMenu() -> impl IntoView {
         <div node_ref=popover id="link-menu" popover="auto" class="pop menu link-pop">
             {details}
             {restart}
-            <a href="/interfaces" class="menu-row">
+            <a href=in_folder("/interfaces") class="menu-row">
                 {icon("plug")}<span><b>"Interfaces"</b><small>"Networks, addresses and ports"</small></span>
             </a>
-            <a href="/recordings" class="menu-row">
+            <a href=in_folder("/recordings") class="menu-row">
                 {icon("clock")}<span><b>"Recordings"</b><small>"Start, stop, open and download"</small></span>
             </a>
             {leave}

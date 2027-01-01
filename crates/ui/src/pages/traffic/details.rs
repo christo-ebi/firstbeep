@@ -6,6 +6,7 @@ use firstbeep_core::traffic::{Stream, UplinkFrame};
 use leptos::prelude::*;
 
 use super::Filters;
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 #[derive(Clone, PartialEq)]
@@ -67,7 +68,7 @@ pub fn MessageDetails(filters: Filters) -> impl IntoView {
             });
             let text = format!("{:.0} bytes per packet{}", shown.size, interval.unwrap_or_default());
             let link = shown.last_packet.map(|id| {
-                view! { <a href=format!("/packets?id={id}") class="link">"Show the latest packet"</a> }
+                view! { <a href=in_folder(&format!("/packets?id={id}")) class="link">"Show the latest packet"</a> }
             });
             let uplink = (shown.direction == Direction::Command).then(|| uplink_note(shown.size));
             view! {

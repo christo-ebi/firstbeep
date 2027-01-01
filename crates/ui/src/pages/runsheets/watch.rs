@@ -5,6 +5,7 @@ use leptos::html::Div;
 use leptos::prelude::*;
 
 use crate::components::{EventRow, SearchField, TickRow, health_class, icon, matches, param_href, place_popover};
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 const MAX_TILES: usize = 12;
@@ -162,7 +163,7 @@ pub fn ValueTile(param: Param, #[prop(optional)] on_remove: Option<Callback<Para
     view! {
         <div class=move || format!("wtile {}", health_class(health.get())) class:fresh=is_news>
             <span class="wname">
-                <a href=param_href(param) title="Open chart">{param.name}</a>
+                <a href=in_folder(&param_href(param)) title="Open chart">{param.name}</a>
                 <small class="mono">{param.app.label()}</small>
                 {remove}
             </span>

@@ -18,6 +18,7 @@ use super::smooth::bucket_mid;
 use super::view::ChartView;
 use super::window::DEFAULT_SPAN;
 use crate::browser;
+use crate::folder::in_folder;
 use crate::state::{ChartLine, Ctx};
 
 /// Pixels a press may move and still be a click.
@@ -273,7 +274,7 @@ impl Pointer {
         let here = super::card::address_with_moment(&path, &search, Some(mark.t));
         if let Ok(history) = window().history() {
             let state = history.state().unwrap_or(JsValue::NULL);
-            let _ = history.replace_state_with_url(&state, "", Some(&here));
+            let _ = history.replace_state_with_url(&state, "", Some(&in_folder(&here)));
         }
         self.navigate.with_value(|go| go(&format!("/packets?id={}", mark.id), NavigateOptions::default()));
     }

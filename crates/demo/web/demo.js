@@ -4,13 +4,16 @@
 // Loaded before the app, and only in the demo. See build.sh.
 (() => {
   const KEPT = 'demo.files';
+  /** Where the app is: `/`, or a folder such as `/firstbeep/`. This file is in demo/ there. */
+  const TOP = new URL('..', document.currentScript.src).pathname;
+  const inApp = (path) => (path.startsWith(TOP) ? path.slice(TOP.length - 1) : path);
   const PRESENT = '/recordings/demo.db';
   // What the pretend server answers. Everything else is a file of the page.
   const ANSWERS = /^\/(sign-in|sign-out|tests\.txt|bench|runsheets|recordings)(\/|\.txt|$)/;
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* A private window. */ } };
 
-  const worker = new Worker('/demo/worker.js', { type: 'module' });
+  const worker = new Worker(`${TOP}demo/worker.js`, { type: 'module' });
   const tell = (what, more) => worker.postMessage({ what, ...more });
   const sockets = new Map();
   const questions = new Map();
@@ -44,9 +47,10 @@
   const realFetch = window.fetch.bind(window);
   window.fetch = (target, options = {}) => {
     const address = new URL(target.url || target, location.href);
-    if (address.origin !== location.origin || !ANSWERS.test(address.pathname)) return realFetch(target, options);
+    const asked = inApp(address.pathname);
+    if (address.origin !== location.origin || !ANSWERS.test(asked)) return realFetch(target, options);
     const number = last += 1;
-    const path = decodeURIComponent(address.pathname + address.search);
+    const path = decodeURIComponent(asked + address.search);
     const body = typeof options.body === 'string' ? options.body : '';
     tell('ask', { number, method: options.method || 'GET', path, body });
     return new Promise((answer) => questions.set(number, answer));
@@ -84,8 +88,8 @@
 
   // Files of the recording that is being made do not exist here.
   addEventListener('click', (event) => {
-    const link = event.target.closest?.('a[href^="/recordings/"]');
-    const path = link && new URL(link.href).pathname;
+    const link = event.target.closest?.('a[href*="/recordings/"]');
+    const path = link && inApp(new URL(link.href).pathname);
     if (!path || !(path.startsWith(PRESENT) || path.endsWith('.db'))) return;
     event.preventDefault();
     event.stopPropagation();
@@ -100,6 +104,8 @@
   /** For panel.js. */
   window.firstbeepDemo = {
     standard,
+    /** The address of something in the app, such as `/events`. */
+    link: (address) => TOP + address.slice(1),
     listen: (listener) => listeners.push(listener),
     play: (id) => tell('play', { id }),
     stop: () => tell('stop'),

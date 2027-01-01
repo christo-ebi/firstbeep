@@ -22,4 +22,7 @@ export FIRSTBEEP_PROGRAMS="$CARGO_TARGET_DIR/checked"
 # The demo is the app with a pretend server next to it. Most checks use it.
 export FIRSTBEEP_DEMO="$cache/checked-demo"
 DEMO_PROFILE=checked DEMO_APP="$FIRSTBEEP_DIST" ../../crates/demo/build.sh "$FIRSTBEEP_DEMO"
+# Once more for a folder, as on GitHub Pages.
+export FIRSTBEEP_DEMO_IN_FOLDER="$cache/checked-demo-in-folder"
+DEMO_PROFILE=checked DEMO_APP="$FIRSTBEEP_DIST" ../../crates/demo/build.sh "$FIRSTBEEP_DEMO_IN_FOLDER" /firstbeep
 npx playwright test "$@"

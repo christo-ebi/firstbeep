@@ -5,6 +5,7 @@ use firstbeep_core::proto::PrimaryHeader;
 use leptos::prelude::*;
 
 use crate::components::{icon, param_at};
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 /// A packet that never arrived has no bytes, so this shows how we know, and
@@ -37,7 +38,7 @@ pub fn GapReport(gap: Gap, on_open: Callback<Packet>) -> impl IntoView {
                 <div>
                     <h2>{title}</h2>
                     <p class="muted num">{place}</p>
-                    <a href=move || param_at(app.hero(), gap.with(|g| g.t)) class="link">"Show on chart"</a>
+                    <a href=move || in_folder(&param_at(app.hero(), gap.with(|g| g.t))) class="link">"Show on chart"</a>
                 </div>
             </header>
             <p class="damage-note gap">{icon("alarm")}<span>{move || gap.with(explain)}</span></p>

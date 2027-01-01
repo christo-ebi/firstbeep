@@ -15,6 +15,7 @@ use super::toolbar::Toolbar;
 use super::view::ChartView;
 use crate::browser;
 use crate::components::{Choice, go_to_param, icon};
+use crate::folder::in_folder;
 use crate::state::series::LEAD_COLOUR;
 use crate::state::{ChartLine, use_ctx};
 
@@ -198,7 +199,7 @@ fn CompareBar(
             view! { <div class="series-list">{lines.get().into_iter().map(chip).collect_view()}</div> }
         })
     };
-    let compare = move || address_with_moment("/compare", "", view.moment.get());
+    let compare = move || in_folder(&address_with_moment("/compare", "", view.moment.get()));
     view! {
         <div class="compare-bar">
             <div class="seg" role="group" aria-label="Layout">

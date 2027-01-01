@@ -22,10 +22,11 @@ use leptos::ev::KeyboardEvent;
 use leptos::html::Input;
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
-use leptos_router::hooks::{use_location, use_navigate};
+use leptos_router::hooks::use_navigate;
 
 use crate::browser;
 use crate::components::{SendButton, icon, param_href, unit_href};
+use crate::folder::use_path;
 use crate::link::note_unsent;
 use crate::state::{Ctx, use_ctx};
 use fold::Fold;
@@ -233,7 +234,7 @@ fn press_key(state: BoxState, take: Callback<Completion>, e: &KeyboardEvent) {
 #[component]
 pub fn CommandBox() -> impl IntoView {
     let ctx = use_ctx();
-    let path = use_location().pathname;
+    let path = use_path();
     let unit = Memo::new(move |_| path.with(|path| path.strip_prefix("/unit/").and_then(Unit::by_key)));
     let unit: Signal<Option<Unit>> = unit.into();
     let state = BoxState::new(ctx, unit);

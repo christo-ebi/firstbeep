@@ -6,6 +6,7 @@ use leptos_router::path;
 use wasm_bindgen::JsCast;
 
 use crate::command_box::CommandBox;
+use crate::folder::folder;
 use crate::link::Session;
 use crate::pages::*;
 use crate::shell::*;
@@ -17,7 +18,7 @@ pub fn App(session: Session) -> impl IntoView {
     let shortcuts = window_event_listener(leptos::ev::keydown, move |e| press_shortcut(ctx, &e));
     on_cleanup(move || shortcuts.remove());
     view! {
-        <Router>
+        <Router base=folder()>
             <div class="app">
                 <Sidebar/>
                 <div class="body">

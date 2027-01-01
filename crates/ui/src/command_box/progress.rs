@@ -5,6 +5,7 @@ use leptos::prelude::*;
 
 use super::BoxState;
 use crate::components::{StartedBy, icon, outcome_class, stage_dots, step_mark, step_rows};
+use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 /// Progress of the command that was sent last.
@@ -96,7 +97,7 @@ fn queue_review(state: BoxState, steps: &[Step]) -> AnyView {
         <div class="plan">
             <div class="row">
                 <b>"Review"</b>
-                <a href="/runsheets" class="link" on:click=save>"Save as runsheet"</a>
+                <a href=in_folder("/runsheets") class="link" on:click=save>"Save as runsheet"</a>
             </div>
             <ol>{steps.iter().enumerate().map(row).collect_view()}</ol>
         </div>
