@@ -137,6 +137,7 @@ struct Loop {
     inbox: Arc<Mutex<VecDeque<Received>>>,
     /// How a run stood last. Said again once the recorder is back, which may have missed it.
     told: Option<Box<Run>>,
+    had_recorder: bool,
     /// Signs the commands of the present run.
     by: Arc<Mutex<String>>,
 }
@@ -151,7 +152,7 @@ impl Loop {
             }
         }
         *lock(&hub.desk.alerts) = Alert::list_to_text(&runner.alerts);
-        Loop { hub, runner, session: None, inbox: Arc::default(), told: None, by: Arc::default() }
+        Loop { hub, runner, session: None, inbox: Arc::default(), told: None, had_recorder: false, by: Arc::default() }
     }
 
     fn run(mut self, wishes: &Receiver<Wish>) {
@@ -165,6 +166,7 @@ impl Loop {
                 Err(RecvTimeoutError::Disconnected) => return,
             }
             self.keep_seat();
+            self.say_again();
             self.listen();
             let t = seconds(now()) - BEHIND;
             let Some(session) = &mut self.session else { continue };
@@ -236,6 +238,18 @@ impl Loop {
         }
     }
 
+    /// While the recorder was away, nobody could write down how a run went on, and every
+    /// screen would show it as it stood before.
+    fn say_again(&mut self) {
+        let has_recorder = self.hub.state().has_recorder;
+        if !std::mem::replace(&mut self.had_recorder, has_recorder)
+            && has_recorder
+            && let Some(run) = &self.told
+        {
+            self.hub.write(RecordKind::Run, run.to_text().into_bytes());
+        }
+    }
+
     /// Takes a seat, or another one if it was taken away.
     fn keep_seat(&mut self) {
         if self.session.as_ref().is_some_and(|session| session.seat.is_some()) {
@@ -256,10 +270,6 @@ impl Loop {
             records.into_iter().for_each(|record| receive(&self.inbox, record));
         }
         session.seat = Some(seat);
-        // While the recorder was away, nobody could write down how a run went on.
-        if let Some(run) = self.told.as_ref().filter(|_| is_same) {
-            self.hub.write(RecordKind::Run, run.to_text().into_bytes());
-        }
     }
 
     /// Goes over to another session. Whatever was running belongs to the old one.
@@ -270,6 +280,7 @@ impl Loop {
         let link = Link { hub: self.hub.clone(), inbox: self.inbox.clone(), answers: vec![], by: self.by.clone() };
         let ground = Ground::new(Box::new(link), start.unwrap_or_else(|| seconds(now())).floor() - 1.0);
         self.session = Some(Session { name: name.into(), ground, seat: None, last: from });
+        self.told = None;
         if self.runner.active().is_some() {
             if let Ok(News::Run(mut run)) = self.runner.act(Action::Stop, "", seconds(now())) {
                 run.note = "Another recording began".into();

@@ -10,11 +10,11 @@ mod grid;
 mod map;
 mod watch;
 
-use firstbeep_core::mission::{Origin, Param, Subsystem, mission};
+use firstbeep_core::mission::{Health, Origin, Param, Subsystem, mission};
 use leptos::prelude::*;
 
 use crate::components::icon;
-use crate::state::{may_change, use_ctx};
+use crate::state::{Topic, may_change, use_ctx};
 use editing::{Draft, EditBar, Editor};
 use grid::{Grid, Item};
 use watch::{LatestEvents, WatchList};
@@ -65,11 +65,18 @@ pub fn BenchPage() -> impl IntoView {
 fn Heading() -> impl IntoView {
     let ctx = use_ctx();
     let connected = Subsystem::all().filter(|subsystem| subsystem.origin != Origin::Absent).count();
-    let subsystems = format!("{connected} of {} subsystems connected.", Subsystem::all().count());
+    let silent = ctx.memo(Topic::Values, |ground| {
+        let is_silent = |subsystem: &Subsystem| {
+            subsystem.origin != Origin::Absent && ground.subsystem_health(*subsystem) == Health::Stale
+        };
+        Subsystem::all().filter(is_silent).count()
+    });
     let text = move || {
+        let quiet = if silent.get() > 0 { format!(", {} silent", silent.get()) } else { String::new() };
+        let subsystems = format!("{connected} of {} subsystems connected{quiet}.", Subsystem::all().count());
         let (shown, all) = (ctx.bench.with(|layout| layout.params().count()), Param::all().count());
         match (ctx.bench.with(|layout| layout.has_tiles()), shown == all) {
-            (false, _) => subsystems.clone(),
+            (false, _) => subsystems,
             (true, true) => format!("{subsystems} Every parameter on the bench, grouped by subsystem."),
             (true, false) => format!("{subsystems} Showing {shown} of {all} parameters."),
         }

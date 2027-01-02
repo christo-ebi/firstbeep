@@ -289,15 +289,17 @@ impl CommandLog {
     }
 
     /// An order with the same contents that the server never answered.
-    pub(super) fn unanswered_like(&self, request: &CommandRequest, t: f64) -> Option<u32> {
-        /// Long enough that an answer would have come, if the connection still stood.
-        const WAITED: std::ops::Range<f64> = -2.0..60.0;
+    pub(super) fn unanswered_like(&self, request: &CommandRequest, t: f64, now: f64) -> Option<u32> {
+        /// Seconds after which an answer would have come, if the connection still stood.
+        const ANSWERED: f64 = 2.0;
+        /// The packet was sent at about the time of the order.
+        const SENT: std::ops::Range<f64> = -2.0..10.0;
         let same = |c: &&SentCommand| {
             c.is_ordered
-                && c.outcome == Outcome::TimedOut
+                && now - c.t > ANSWERED
                 && c.command == Some(request.command)
                 && c.args == request.args
-                && WAITED.contains(&(t - c.t))
+                && SENT.contains(&(t - c.t))
         };
         self.commands.iter().find(same).map(|c| c.id)
     }

@@ -192,6 +192,9 @@ pub fn f32_at(bytes: &[u8], at: usize) -> Option<f32> {
     array(bytes, at).map(f32::from_be_bytes)
 }
 
+/// UDP cannot carry more.
+const LONGEST_DATAGRAM: usize = 65_535;
+
 /// The packets in a datagram: usually one, but a sender may put several into it.
 /// What does not look like a packet comes last, as it is.
 pub fn split(datagram: &[u8]) -> impl Iterator<Item = &[u8]> {
@@ -200,7 +203,9 @@ pub fn split(datagram: &[u8]) -> impl Iterator<Item = &[u8]> {
         if rest.is_empty() {
             return None;
         }
-        let length = PrimaryHeader::read(rest).map_or(rest.len(), |header| header.length);
+        // Only a damaged recording has longer ones. They would fall into millions of pieces.
+        let header = PrimaryHeader::read(rest).filter(|_| datagram.len() <= LONGEST_DATAGRAM);
+        let length = header.map_or(rest.len(), |header| header.length);
         let (packet, after) = rest.split_at_checked(length).unwrap_or((rest, &[]));
         rest = after;
         Some(packet)

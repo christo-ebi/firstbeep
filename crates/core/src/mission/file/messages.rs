@@ -126,6 +126,9 @@ impl Place<'_, '_> {
                 return None;
             }
         }
+        if bit > LARGEST * 8 {
+            node.complain("The report is longer than a packet can be");
+        }
         // In cFS, the counters of commands can be all there is.
         let has_counters = !profile_of(self.header.standard).report_prefix(0, 0).is_empty();
         if slots.is_empty() && !has_counters {

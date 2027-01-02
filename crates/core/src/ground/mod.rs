@@ -621,7 +621,7 @@ impl Ground {
         let position = self.expected.iter().position(|(_, packet)| *packet == bytes);
         // If the connection broke before the answer came, the order is still open. It is this
         // command, and not a second one.
-        let same = |raw: &RawPacket| self.commands.unanswered_like(raw.request.as_ref()?, t);
+        let same = |raw: &RawPacket| self.commands.unanswered_like(raw.request.as_ref()?, t, self.history.last_t());
         let id = position.map(|i| self.expected.remove(i).0);
         let id = id.or_else(|| RawPacket::from_bytes(bytes.clone()).ok().as_ref().and_then(same));
         let raw = RawPacket::from_bytes(bytes.clone()).ok();
