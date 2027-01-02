@@ -136,6 +136,8 @@ impl SentCommand {
         match self.outcome {
             Outcome::Running if self.is_ordered => "Sending".into(),
             Outcome::Running => self.last_stage().map_or("Waiting for the first report", stage_label).into(),
+            // Only the way into the schedule is completed, not the command.
+            Outcome::Done if matches!(self.kind, Kind::Schedule(_)) => "On board, and waits for its time".into(),
             Outcome::Done => {
                 let completed = self.stages.get(Stage::Completed).map_or(self.t, |r| r.t);
                 format!("Completed in {:.1} s", completed - self.t)
@@ -284,6 +286,20 @@ impl CommandLog {
         if let Some(command) = self.commands.last_mut() {
             (command.is_ordered, command.outcome) = (true, Outcome::Running);
         }
+    }
+
+    /// An order with the same contents that the server never answered.
+    pub(super) fn unanswered_like(&self, request: &CommandRequest, t: f64) -> Option<u32> {
+        /// Long enough that an answer would have come, if the connection still stood.
+        const WAITED: std::ops::Range<f64> = -2.0..60.0;
+        let same = |c: &&SentCommand| {
+            c.is_ordered
+                && c.outcome == Outcome::TimedOut
+                && c.command == Some(request.command)
+                && c.args == request.args
+                && WAITED.contains(&(t - c.t))
+        };
+        self.commands.iter().find(same).map(|c| c.id)
     }
 
     /// Takes out an order whose packet is about to be logged.

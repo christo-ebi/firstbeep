@@ -1,7 +1,7 @@
 //! Beside the map: what needs attention, and the latest events.
 
 use firstbeep_core::ground::Ground;
-use firstbeep_core::mission::{Health, Param};
+use firstbeep_core::mission::{Health, Origin, Param};
 use leptos::prelude::*;
 
 use crate::components::{EventRow, health_class, param_href};
@@ -58,9 +58,18 @@ pub fn WatchList() -> impl IntoView {
             </button>
         }
     };
+    let is_silent = |ground: &Ground, param: &Param| {
+        param.app.subsystem.origin != Origin::Absent && ground.health.of(*param) == Health::Stale
+    };
+    let silent = ctx.memo(Topic::Values, move |ground| Param::all().filter(|param| is_silent(ground, param)).count());
     let nothing = move || match watch.get() {
-        Watch::OutOfLimits => "Everything is within limits.",
-        Watch::NearLimit | Watch::Stale => "Nothing here right now.",
+        // Of what does not arrive, nobody knows.
+        Watch::OutOfLimits => match silent.get() {
+            0 => "Everything is within limits.".to_string(),
+            1 => "Nothing known is out of limits. 1 value is stale.".into(),
+            stale => format!("Nothing known is out of limits. {stale} values are stale."),
+        },
+        Watch::NearLimit | Watch::Stale => "Nothing here right now.".into(),
     };
     view! {
         <section>

@@ -36,10 +36,10 @@ use crate::wire::{self, RawPacket};
 pub use commands::{CommandLog, Kind, Outcome, SentCommand, StageReport, TIMEOUT};
 pub use effect::Effect;
 pub use event_kind::EventKind;
+use firstbeep_proto::packet::Turn;
 pub use health::{HealthMonitor, check_name};
 pub use history::{History, PacketTotals};
 use links::Links;
-use packets::Turn;
 pub use packets::{Flaw, Gap, Packet, PacketLog};
 pub use schedule::{Activity, Schedule, Slot};
 
@@ -201,6 +201,7 @@ impl Ground {
         while self.history.last_t() + 1.0 <= t {
             self.close_second(self.history.last_t());
             self.history.open_second();
+            self.lose_old();
             self.revisions.values += 1;
         }
     }
@@ -218,6 +219,10 @@ impl Ground {
             self.raise(second, subsystem.hero, Severity::High, text);
         }
         self.work_out(second);
+    }
+
+    /// Forgets the state of what is too old.
+    fn lose_old(&mut self) {
         for param in Param::all() {
             if self.history.latest(param).is_nan() {
                 self.health.lose(param);
@@ -238,7 +243,7 @@ impl Ground {
             return self.traffic.count(t, None, &bytes, &reading);
         }
         let is_damaged = reading.integrity == Integrity::Wrong;
-        let turn = if is_damaged { Turn::Usual } else { self.packets.turn(&reading, &bytes) };
+        let turn = if is_damaged { Turn::Usual { missing: None } } else { self.packets.turn(&reading, &bytes, t) };
         if turn == Turn::Again {
             // Shown, but not believed twice: a second report could be taken for
             // the answer to another command.
@@ -260,7 +265,12 @@ impl Ground {
             self.raise(t, subsystem.hero, Severity::Info, format!("{} telemetry is back", subsystem.name));
         }
         self.traffic.count(t, app, &bytes, &reading);
-        let missing = if is_damaged { None } else { self.packets.missing_before(&reading, app) };
+        if let (Turn::Late, Some(app)) = (turn, app) {
+            // It was counted as missing.
+            self.history.find_late(app, t);
+        }
+        let missing =
+            if is_damaged || turn == Turn::Late { None } else { self.packets.missing_before(&reading, app, t) };
         self.packets.close_gap(app, t, missing, &mut self.ids, &mut self.history);
         self.history.count_received(app, t, is_damaged);
         for other in heard.into_iter().filter(|other| Some(*other) != app) {
@@ -279,7 +289,7 @@ impl Ground {
             MessageKind::CommandReport => self.take_report(t, &bytes, &reading, app),
             MessageKind::Housekeeping => {
                 // An old value must not replace a newer one.
-                if turn == Turn::Usual {
+                if turn != Turn::Late {
                     self.take_values(t, &bytes, &reading, app);
                 }
                 (messages::describe(&bytes, &reading), app)
@@ -596,7 +606,11 @@ impl Ground {
         self.commands.follow(&bytes);
         // Sequence counts differ, so equal bytes mean the same command.
         let position = self.expected.iter().position(|(_, packet)| *packet == bytes);
+        // If the connection broke before the answer came, the order is still open. It is this
+        // command, and not a second one.
+        let same = |raw: &RawPacket| self.commands.unanswered_like(raw.request.as_ref()?, t);
         let id = position.map(|i| self.expected.remove(i).0);
+        let id = id.or_else(|| RawPacket::from_bytes(bytes.clone()).ok().as_ref().and_then(same));
         let raw = RawPacket::from_bytes(bytes.clone()).ok();
         let known = raw.and_then(|raw| Some((raw.app?, raw)));
         let Some((app, raw)) = known else {

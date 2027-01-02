@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use firstbeep_core::mission::packets;
-use firstbeep_core::proto::packet::{IDLE_APID, is_late, next_count, skipped};
+use firstbeep_core::proto::packet::{IDLE_APID, Sequence, Turn};
 use firstbeep_core::proto::{Direction, Integrity, PrimaryHeader};
 
 #[derive(Clone, Default)]
@@ -17,12 +17,14 @@ pub struct PacketCounts {
 }
 
 /// The sequence counts of an APID.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Counts {
-    last: Option<u16>,
+    sequence: Sequence,
+    has_begun: bool,
     missing: u64,
     jumps: u64,
     late: u64,
+    again: u64,
 }
 
 impl PacketCounts {
@@ -33,29 +35,25 @@ impl PacketCounts {
             return;
         };
         self.telemetry += 1;
-        if packets().read(packet).is_ok_and(|reading| reading.integrity == Integrity::Wrong) {
-            self.damaged += 1;
-            // Its count can be damaged as well, and is believed only if it is the next one.
-            let last = self.counts.get(&header.apid).and_then(|counts| counts.last);
-            if last.map(next_count) != Some(header.count) {
-                return;
-            }
-        }
         // Fills up frames, and has no count that would mean anything.
         if header.apid == IDLE_APID {
             return;
         }
+        let reading = packets().read(packet).ok();
         let counts = self.counts.entry(header.apid).or_default();
-        match counts.last.map(|last| skipped(last, header.count)) {
-            Some(Some(missing)) => counts.missing += u64::from(missing),
-            Some(None) if counts.last.is_some_and(|last| is_late(last, header.count)) => counts.late += 1,
-            Some(None) => counts.jumps += 1,
-            None => {}
+        if reading.as_ref().is_some_and(|reading| reading.integrity == Integrity::Wrong) {
+            self.damaged += 1;
+            counts.sequence.take_damaged(header.count);
+            return;
         }
-        // One that was overtaken on its way does not turn the count back.
-        if counts.last.is_none_or(|last| !is_late(last, header.count)) {
-            counts.last = Some(header.count);
+        match counts.sequence.take(header.count, packet, reading.and_then(|reading| reading.time)) {
+            Turn::Usual { missing: Some(missing) } => counts.missing += u64::from(missing),
+            Turn::Usual { missing: None } => counts.jumps += u64::from(counts.has_begun),
+            // It was counted as missing.
+            Turn::Late => (counts.late, counts.missing) = (counts.late + 1, counts.missing.saturating_sub(1)),
+            Turn::Again => counts.again += 1,
         }
+        counts.has_begun = true;
     }
 
     /// What has gone wrong since `before`, which is a copy from an earlier moment.
@@ -69,7 +67,7 @@ impl PacketCounts {
             ));
         }
         for (apid, now) in &self.counts {
-            let before = before.counts.get(apid).copied().unwrap_or_default();
+            let before = before.counts.get(apid).cloned().unwrap_or_default();
             let missing = now.missing.saturating_sub(before.missing);
             let late = now.late.saturating_sub(before.late);
             let jumps = now.jumps.saturating_sub(before.jumps);
@@ -77,14 +75,15 @@ impl PacketCounts {
                 problems.push(format!("APID 0x{apid:03X}: {} missing, by the sequence count", many(missing, "packet")));
             }
             if late > 0 {
-                problems.push(format!(
-                    "APID 0x{apid:03X}: {} came late or twice. Late ones are among the missing",
-                    many(late, "packet")
-                ));
+                problems.push(format!("APID 0x{apid:03X}: {} came late", many(late, "packet")));
+            }
+            let again = now.again.saturating_sub(before.again);
+            if again > 0 {
+                problems.push(format!("APID 0x{apid:03X}: {} came twice", many(again, "packet")));
             }
             if jumps > 0 {
                 problems.push(format!(
-                    "APID 0x{apid:03X}: the sequence count jumped {}. The app has probably restarted",
+                    "APID 0x{apid:03X}: the sequence count began again or stood still {}. The app has probably restarted",
                     many(jumps, "time")
                 ));
             }

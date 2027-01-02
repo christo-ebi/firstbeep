@@ -93,7 +93,7 @@ fn Tile(param: Param) -> impl IntoView {
         format!("tile {} {margin}", health_class(health.get()))
     };
     let sign = move || {
-        let is_bad = matches!(health.get(), Health::Warning | Health::Alarm);
+        let is_bad = health.get() != Health::Nominal;
         is_bad.then(|| icon(health_class(health.get())))
     };
     view! {

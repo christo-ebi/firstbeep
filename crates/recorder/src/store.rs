@@ -119,6 +119,9 @@ impl Store {
             }
             if self.last_status.elapsed() >= STATUS_EVERY {
                 self.last_status = Instant::now();
+                if self.parts.recording.is_gone() {
+                    self.replace_removed();
+                }
                 self.note_losses();
                 self.tell_status();
                 if self.counters.journal_is_long.swap(false, Relaxed)
@@ -175,6 +178,7 @@ impl Store {
             Ok(()) => {
                 self.counters.stored.add(count);
                 if !std::mem::replace(&mut self.can_store, true) {
+                    self.parts.recording.writer.be_patient(true);
                     let lost = std::mem::take(&mut self.not_stored);
                     self.note(IncidentKind::NotStored, lost);
                     self.tell_status();
@@ -184,6 +188,8 @@ impl Store {
                 self.leave_out(records);
                 self.not_stored += count;
                 if std::mem::replace(&mut self.can_store, false) {
+                    // Live telemetry waits behind each attempt. So the next ones are short.
+                    self.parts.recording.writer.be_patient(false);
                     say!("NOT RECORDING: {problem}");
                     self.tell_status();
                 }
@@ -248,6 +254,23 @@ impl Store {
         self.tell_all(self.welcome().to_bytes());
         self.tell_status();
         Ok(())
+    }
+
+    /// The recording was removed while it was written. What was in it is lost, but the rest
+    /// must not be lost too, and people have to hear of it.
+    fn replace_removed(&mut self) {
+        let path = self.parts.recording.writer.path().display().to_string();
+        say!("{path} was removed while it was written");
+        if let Err(problem) = self.start_new("") {
+            if std::mem::replace(&mut self.can_store, false) {
+                say!("NOT RECORDING: {problem}");
+            }
+            return;
+        }
+        let text = format!("The recording {path} was removed while it was written. A new one has begun");
+        let mut records = [Record { id: 0, t: now(), kind: RecordKind::Note, bytes: text.into_bytes() }];
+        self.write(&mut records, Safety::Program);
+        self.publish(&records);
     }
 
     /// Stores a command, sends it, and answers whoever asked.

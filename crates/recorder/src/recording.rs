@@ -1,6 +1,7 @@
 //! Which session is written to: opens one at the start, and changes to another
 //! or stops when a person asks for it.
 
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 
@@ -20,6 +21,8 @@ pub struct Change {
 }
 
 pub struct Recording {
+    /// Number of the file, which a new one with the same name would not have.
+    file: Option<u64>,
     pub writer: Writer,
     pub is_stopped: bool,
     /// Where recordings go unless a person chose another folder.
@@ -46,7 +49,13 @@ impl Recording {
             open_in(&usual, starts_new)
         });
         let writer = writer.map_err(|e| format!("{}: {e}", usual.display()))?;
-        Ok(Recording { writer, is_stopped: false, usual, changes })
+        Ok(Recording { file: number_of(&writer), writer, is_stopped: false, usual, changes })
+    }
+
+    /// Whether the file is not there any more, or is another one: someone has removed it or
+    /// its folder. Writing goes on without an error then, but nothing can be found later.
+    pub fn is_gone(&self) -> bool {
+        !self.is_stopped && std::fs::metadata(self.writer.path()).ok().map(|file| file.ino()) != self.file
     }
 
     fn folder(&self) -> &Path {
@@ -72,6 +81,7 @@ impl Recording {
             folder::choose(&self.usual, &folder).map_err(|e| format!("The folder cannot be remembered: {e}"))?;
         }
         self.close();
+        self.file = number_of(&next);
         let before = std::mem::replace(&mut self.writer, next);
         self.is_stopped = false;
         // If nobody takes it, the disk thread has failed, and the program ends.
@@ -88,6 +98,10 @@ impl Recording {
             }
         }
     }
+}
+
+fn number_of(writer: &Writer) -> Option<u64> {
+    std::fs::metadata(writer.path()).ok().map(|file| file.ino())
 }
 
 fn open_in(folder: &Path, starts_new: bool) -> session::Result<Writer> {

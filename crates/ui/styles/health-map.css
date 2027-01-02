@@ -109,8 +109,9 @@
   margin-right: 0;
 }
 
+/* Hatched, so that nobody takes it for a live value without limits. */
 .tile.stale {
-  background: var(--stale-bg);
+  background: repeating-linear-gradient(135deg, var(--stale-bg) 0 6px, var(--line) 6px 7px);
 }
 
 .tile.stale b {

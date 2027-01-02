@@ -1,7 +1,6 @@
 use std::collections::HashMap;
-use std::hash::{DefaultHasher, Hash, Hasher};
 
-use firstbeep_proto::packet::{is_late, next_count, skipped};
+use firstbeep_proto::packet::{MAX_COUNT, Sequence, Turn};
 use firstbeep_proto::{Direction, Integrity, MessageKey, MessageKind, PrimaryHeader, Reading};
 
 use super::{History, Ids};
@@ -77,31 +76,13 @@ pub struct Flaw {
     pub t: f64,
 }
 
-/// Whether a packet came in its turn.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Turn {
-    Usual,
-    /// Others overtook it, so its values are old.
-    Late,
-    /// It was here already. Networks sometimes deliver a datagram twice.
-    Again,
-}
-
-#[derive(Clone, Copy)]
+/// The last packet of an APID.
 struct Last {
-    /// The counts before, to recognise a packet that comes again, each with a
-    /// fingerprint: some apps never count, and then only the contents differ.
-    recent: [Option<(u16, u64)>; 4],
-    count: u16,
-    print: u64,
+    sequence: Sequence,
+    /// How many are missing before the newest one.
+    missing: Option<u16>,
     t: f64,
     app: Option<App>,
-}
-
-fn fingerprint(bytes: &[u8]) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    bytes.hash(&mut hasher);
-    hasher.finish()
 }
 
 pub struct PacketLog {
@@ -176,28 +157,26 @@ impl PacketLog {
     }
 
     /// Whether a good packet comes in its turn.
-    pub(super) fn turn(&self, reading: &Reading, bytes: &[u8]) -> Turn {
-        let Some(last) = self.last.get(&reading.header.apid) else { return Turn::Usual };
-        let count = reading.header.count;
-        if reading.kind == MessageKind::Idle || !is_late(last.count, count) {
-            return Turn::Usual;
+    pub(super) fn turn(&mut self, reading: &Reading, bytes: &[u8], t: f64) -> Turn {
+        if reading.kind == MessageKind::Idle {
+            return Turn::Usual { missing: None };
         }
-        let print = fingerprint(bytes);
-        if (last.count, last.print) == (count, print) || last.recent.contains(&Some((count, print))) {
-            Turn::Again
-        } else if last.count == count {
-            Turn::Usual
-        } else {
-            Turn::Late
-        }
+        let new = || Last { sequence: Sequence::default(), missing: None, t, app: None };
+        let last = self.last.entry(reading.header.apid).or_insert_with(new);
+        let turn = last.sequence.take(reading.header.count, bytes, reading.time);
+        last.missing = if let Turn::Usual { missing } = turn { missing } else { None };
+        turn
     }
 
-    /// Compares the sequence count with the packet before.
-    pub(super) fn missing_before(&mut self, reading: &Reading, app: Option<App>) -> Option<Missing> {
-        let last = *self.last.get(&reading.header.apid)?;
-        let number = skipped(last.count, reading.header.count)?;
-        let missing = Missing { first: next_count(last.count), number, since: last.t };
-        if last.app == app {
+    /// What is missing between the packet before and this one, which was asked about with
+    /// [`Self::turn`].
+    pub(super) fn missing_before(&mut self, reading: &Reading, app: Option<App>, t: f64) -> Option<Missing> {
+        let last = self.last.get_mut(&reading.header.apid)?;
+        let (since, before) = (std::mem::replace(&mut last.t, t), std::mem::replace(&mut last.app, app));
+        let number = last.missing?;
+        let first = reading.header.count.wrapping_sub(number) & MAX_COUNT;
+        let missing = Missing { first, number, since };
+        if before == app {
             return Some(missing);
         }
         if number > 0 {
@@ -264,30 +243,12 @@ impl PacketLog {
     ) {
         let direction = reading.header.direction;
         let is_wrong = reading.integrity == Integrity::Wrong;
-        if direction == Direction::Telemetry {
-            // The count of a damaged packet may itself be damaged. It is used
-            // only if it is the expected one.
-            let expected = self.last.get(&reading.header.apid).map(|last| next_count(last.count));
-            if !is_wrong || expected == Some(reading.header.count) {
-                let (count, print) = (reading.header.count, fingerprint(&bytes));
-                let before = self.last.get(&reading.header.apid).copied();
-                let mut recent = before.map_or([None; 4], |last| last.recent);
-                recent.rotate_right(1);
-                if let Some(newest) = recent.first_mut() {
-                    *newest = before.map(|last| (last.count, last.print));
-                }
-                // One that was overtaken does not turn the count back.
-                let next = match before.filter(|last| is_late(last.count, count)) {
-                    Some(last) => {
-                        if let Some(newest) = recent.first_mut() {
-                            *newest = Some((count, print));
-                        }
-                        Last { recent, ..last }
-                    }
-                    None => Last { recent, count, print, t, app },
-                };
-                self.last.insert(reading.header.apid, next);
-            }
+        if direction == Direction::Telemetry
+            && is_wrong
+            && let Some(last) = self.last.get_mut(&reading.header.apid)
+            && last.sequence.take_damaged(reading.header.count)
+        {
+            (last.t, last.app) = (t, app);
         }
         let is_good_report = reading.kind == MessageKind::Housekeeping && !is_wrong;
         let is_neighbour = is_good_report && app.is_some_and(|a| std::mem::take(&mut self.follows_flaw[a]));

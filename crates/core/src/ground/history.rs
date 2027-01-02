@@ -4,8 +4,10 @@ use crate::limits::{HISTORY_CUT, HISTORY_SECONDS};
 use crate::mission::{App, Contents, Param, Report, Table};
 
 /// Seconds after which a value no longer counts as current, if its report comes
-/// every second.
-const FRESH: f64 = 3.0;
+/// every second or more often.
+const FRESH: f64 = 2.5;
+/// Shortest silence that a line on a chart does not cross.
+const SHORTEST_GAP: f64 = 3.0;
 /// The same for reports that come less often, in periods. One may get lost.
 const FRESH_PERIODS: f64 = 2.5;
 
@@ -156,6 +158,19 @@ impl History {
         }
     }
 
+    /// One that was missing has come after all.
+    pub(super) fn find_late(&mut self, app: App, t: f64) {
+        const LOOKED_AT: usize = 60;
+        let Some(at) = self.position(t) else { return };
+        let recent = (at.saturating_sub(LOOKED_AT)..=at).rev();
+        for i in recent {
+            if let Some(counts) = self.counts[app].get_mut(i).filter(|counts| counts.lost > 0) {
+                counts.lost -= 1;
+                return;
+            }
+        }
+    }
+
     /// Now the sequence counts say how many packets a silence has swallowed. Until then
     /// there was only the guess of one each time that one was due.
     pub(super) fn correct_lost(&mut self, app: App, from: f64, to: f64, lost: u16) {
@@ -172,8 +187,8 @@ impl History {
     /// The current value. Not a number if the last one is too old.
     pub fn latest(&self, param: Param) -> f64 {
         let is_current = |t: f64| {
-            let age = self.last_t() - t.floor();
-            age <= self.fresh[param] && (self.fresh[param].is_finite() || self.last_t() - self.heard <= FRESH)
+            let age = self.last_t() - t;
+            age <= self.fresh[param] && (self.fresh[param].is_finite() || self.last_t() - self.heard <= SHORTEST_GAP)
         };
         // What is worked out is as old as what it is made of.
         if let Some(formula) = &param.formula
@@ -197,7 +212,7 @@ impl History {
 
     /// Longest pause between two values that is nothing unusual, in seconds.
     pub fn usual_pause(&self, param: Param) -> f64 {
-        self.fresh[param] - 1.0
+        self.fresh[param].max(SHORTEST_GAP) - 1.0
     }
 
     /// Learns how often each report is sent.
@@ -361,7 +376,7 @@ mod tests {
     fn old_values_are_not_shown_as_current() {
         let mut history = History::new(T);
         history.store(params::BUS_V, T, 28.0);
-        (0..3).for_each(|_| history.open_second());
+        (0..2).for_each(|_| history.open_second());
         assert_eq!(history.latest(params::BUS_V), 28.0);
         history.open_second();
         assert!(history.latest(params::BUS_V).is_nan());

@@ -29,7 +29,7 @@ pub fn Present(state: ShelfState, wish: RwSignal<Option<Wish>>, menu: Menu) -> i
             ("Length", format::span(recording.length()), ""),
             ("Records", recording.records.to_string(), ""),
             ("Size", size_text(recording.bytes as f64), ""),
-            ("Lost", recording.lost.to_string(), if recording.lost > 0 { "warn-text" } else { "" }),
+            ("Lost in the recorder", recording.lost.to_string(), if recording.lost > 0 { "warn-text" } else { "" }),
         ]
         .map(|(name, value, class)| view! { <div><dt>{name}</dt><dd class=format!("num {class}")>{value}</dd></div> })
         .into_iter()

@@ -135,6 +135,8 @@ struct Loop {
     runner: Runner,
     session: Option<Session>,
     inbox: Arc<Mutex<VecDeque<Received>>>,
+    /// How a run stood last. Said again once the recorder is back, which may have missed it.
+    told: Option<Box<Run>>,
     /// Signs the commands of the present run.
     by: Arc<Mutex<String>>,
 }
@@ -149,7 +151,7 @@ impl Loop {
             }
         }
         *lock(&hub.desk.alerts) = Alert::list_to_text(&runner.alerts);
-        Loop { hub, runner, session: None, inbox: Arc::default(), by: Arc::default() }
+        Loop { hub, runner, session: None, inbox: Arc::default(), told: None, by: Arc::default() }
     }
 
     fn run(mut self, wishes: &Receiver<Wish>) {
@@ -210,9 +212,10 @@ impl Loop {
         *lock(&self.by) = by.unwrap_or_default();
     }
 
-    fn tell(&self, news: News) {
+    fn tell(&mut self, news: News) {
         match news {
             News::Run(run) => {
+                self.told = Some(run.clone());
                 self.hub.write(RecordKind::Run, run.to_text().into_bytes());
                 self.say_what_runs();
             }
@@ -253,6 +256,10 @@ impl Loop {
             records.into_iter().for_each(|record| receive(&self.inbox, record));
         }
         session.seat = Some(seat);
+        // While the recorder was away, nobody could write down how a run went on.
+        if let Some(run) = self.told.as_ref().filter(|_| is_same) {
+            self.hub.write(RecordKind::Run, run.to_text().into_bytes());
+        }
     }
 
     /// Goes over to another session. Whatever was running belongs to the old one.

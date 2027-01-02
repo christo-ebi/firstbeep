@@ -43,6 +43,8 @@ const TABLES: &str = "
 const PAGE: i64 = 1024;
 /// How long to wait for another program that uses the file.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// The same while recording. What arrives is shown only after it, and must not get old.
+const WRITE_WITHIN: Duration = Duration::from_secs(1);
 
 /// How safe a commit has to be before it returns.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -81,11 +83,17 @@ impl Writer {
         // Imported files may bring definitions of their own. They must not run.
         database.pragma_update(None, "trusted_schema", "OFF")?;
         let last: Option<i64> = database.query_row("SELECT max(id) FROM record", [], |row| row.get(0))?;
+        database.busy_timeout(WRITE_WITHIN)?;
         Ok(Writer { database, path: path.into(), next_id: last.map_or(1, |id| id.unsigned_abs() + 1) })
     }
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// How long to wait for a file that another program keeps to itself.
+    pub fn be_patient(&self, is_patient: bool) {
+        let _ = self.database.busy_timeout(if is_patient { WRITE_WITHIN } else { Duration::from_millis(20) });
     }
 
     /// The number that the next record gets.
