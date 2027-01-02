@@ -57,12 +57,15 @@ The **?** on each card says how to read it.
 | What limits miss | Usual range, Slow drift, Outlook |
 
 **The last three are hints, never alarms.** They learn from what was there before, so a fault that was there from
-the beginning looks usual. All cards look back at most 4 hours.
+the beginning looks usual. A new level that stays is not learned, however long it lasts. All cards look back at most 4 hours.
 
 **Arrange tiles**, on the card with the coloured tiles, chooses which parameters have a tile. Drag the dots to move
 a tile within its subsystem, or the whole subsystem. Hidden ones are still received, checked and
 recorded, and appear by themselves while they are out of limits. Without the card with the tiles, **Out of limits**
 beside the cards still lists them.
+
+Where several values come in a second, charts show their average and the true lowest and highest. Change is always the
+present value less the first one in view.
 
 ## More on a chart
 
@@ -94,7 +97,7 @@ shrink to a small button whenever you click beside it or move the mouse away. `/
 | `EPS.SET_HEATER state=ON expect BAT_TEMP > 25 in 60s` | Sends it, then passes or fails on the value |
 | `OBC.PING; wait 10s; THM.PING` | Runs a queue. Stops at the first step that fails |
 | `note swapped harness` | Marks the charts and the test record |
-| `alert BUS_V < 27` | Alerts everyone each time this becomes true, also while no page is open |
+| `alert BUS_V < 27` | Alerts everyone each time this becomes true, also while no page is open. Again only after five good seconds, so that noise alerts once |
 | `raw 19 01 C0 33 …` | Decodes a packet, and can send it exactly as typed |
 
 In ECSS PUS, every command also takes two options:

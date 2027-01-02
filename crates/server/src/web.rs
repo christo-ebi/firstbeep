@@ -254,7 +254,8 @@ pub fn has_trusted_name(headers: &HeaderMap) -> bool {
     let own = nix::unistd::gethostname().ok().and_then(|own| own.into_string().ok()).unwrap_or_default();
     let is_own =
         !own.is_empty() && (name.eq_ignore_ascii_case(&own) || name.eq_ignore_ascii_case(&format!("{own}.local")));
-    is_own || name.to_ascii_lowercase().ends_with(".ts.net")
+    // Names under `localhost` never leave the computer.
+    is_own || [".ts.net", ".localhost"].iter().any(|end| name.to_ascii_lowercase().ends_with(end))
 }
 
 /// The test scripts, as `firstbeep-script --list` writes them.
@@ -304,6 +305,18 @@ mod tests {
 
     fn headers(list: &[(&'static str, &'static str)]) -> HeaderMap {
         list.iter().map(|(name, value)| (HeaderName::from_static(name), HeaderValue::from_static(value))).collect()
+    }
+
+    #[test]
+    fn a_page_under_a_foreign_name_sees_nothing() {
+        let is_ok = |host| has_trusted_name(&headers(&[("host", host)]));
+        for host in ["127.0.0.1:8090", "[::1]:8090", "192.168.1.5", "localhost", "bench.tail1.ts.net", "a.localhost:80"]
+        {
+            assert!(is_ok(host), "{host}");
+        }
+        for host in ["evil.example:8090", "evil.example", "ts.net.evil.example", "localhost.evil.example:8090"] {
+            assert!(!is_ok(host), "{host}");
+        }
     }
 
     #[test]

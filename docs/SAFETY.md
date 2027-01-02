@@ -99,6 +99,7 @@ that arrive while the recorder restarts are lost, and only sequence counts show 
 | Something is missing after an interruption | Screens ask for the records after the last one they have | `server.rs`: `nothing_is_missed_when_the_server_is_killed` |
 | Someone looks at the wrong port or network and waits for telemetry | The Interfaces page shows what the recorder really listens on, whether a network leads to the spacecraft, and if the mission file says something else | `interfaces.spec.js`: `says which port`, `says when the mission file wants something else` |
 | Someone else on the network sends commands | The server listens on its own computer only. Other devices can only look, until whoever has control hands it to them. With users, everyone has to sign in as well | `server.rs`: `others_can_only_look_and_other_pages_are_turned_away` |
+| Another web page reads telemetry under a name of its own | Without users, only numbers, `localhost`, this computer's own name and Tailscale names are answered | `web.rs`: `a_page_under_a_foreign_name_sees_nothing` |
 | Another web page sends commands through the browser | Connections from other pages are refused. Commands from this computer need an address that is a number or `localhost`, because any page can make a name lead here | the same test; `web.rs`: `only_this_computer_counts_as_here` |
 | A command is sent twice | Nothing is sent again by itself, also not after a crash. The one exception are the `on-start` packets, see below | by review of `server/src/recorder.rs` |
 | A queue or runsheet ends halfway because a page was closed | The server carries them out, and every screen shows them | `runs.rs`: `a_queue_goes_on_when_every_screen_is_closed` |
@@ -132,7 +133,10 @@ These count as soon as there is a user, see the [user guide](USER-GUIDE.md).
 | Hazard | Safeguard | Shown by |
 |---|---|---|
 | A datagram that arrives twice answers two commands | The second one is listed as "received again" and not believed | `bad_link.rs`: `a_datagram_that_comes_twice_is_believed_once` |
-| A packet that was overtaken replaces newer values | Its values are not used, and it is counted as missing once | `bad_link.rs`: `lost_packets_are_counted_and_overtaken_ones_only_once` |
+| A packet that was overtaken replaces newer values | Its values are not used, even if 500 others overtook it | `packet.rs`: `counts_wrap_around`, `bad_link.rs`: `lost_packets_are_counted_and_overtaken_ones_only_once` |
+| A short peak in fast telemetry is missed | Limits and alerts see every value, and charts keep the lowest and highest of each second | `history.rs`: `a_short_peak_between_two_seconds_is_kept` |
+| A value hops between warning and alarm, and neither lasts | Each of them counts as at least a warning | `health.rs`: `hopping_between_warning_and_alarm_is_not_overlooked` |
+| A number in a command is changed on its way | Whole numbers keep all 64 bits. One that does not fit its field is refused, not cut | `mission_file.rs`: `whole_numbers_keep_all_their_digits` |
 | Losses, doubles and wrong order together confuse the screens | Values stay those of the spacecraft in all three standards | `bad_link.rs`: `nothing_wrong_is_shown_whatever_the_link_does` |
 
 ## Test scripts
@@ -177,8 +181,9 @@ and compares the values with those the apps wrote into their logs. Commands are 
 - **Link frames are not decoded,** so damage that only a frame check can find is not seen.
 - **Damage that changes the APID of a PUS packet** can make it look like one of an app that is not in the
   mission file. It is then marked "Not in mission file", not "Damaged".
-- **A packet that was overtaken on its way** stays marked as missing on the charts, although it is in the
-  list of packets.
+- **A packet that was overtaken on its way** keeps its mark on the chart, although it is in the list of packets and is
+  not counted as missing any more.
+- **A wrong date on board** is shown only in the packet inspector. Values are placed by when they arrived.
 - **F´ subsystems can fall silent unnoticed,** unless one of their channels has `period=`. F´ usually sends a
   channel only when it changes, so silence proves nothing.
 - **F´ packets that span two datagrams** are not put together. This is off in F´ by default.

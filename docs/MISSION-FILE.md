@@ -108,6 +108,13 @@ The value shown is *number in the packet × scale + offset*.
 | `warning 24 32`, `alarm 22 33.6` | Lowest and highest good value. One side only: `alarm high=60` |
 | `calc="BUS_V * BUS_I"` | In no packet: worked out on the ground from others, see below |
 
+**When a limit counts.** Every value is compared with its limits, however quickly they come. An event is raised once
+three values in a row are beyond a limit, so that one odd value does not flood the list, and is over after three good
+ones. A value that is only sent when it changes (`period=0`) counts at once. Exactly on a limit is still good.
+
+**Precision.** Values are kept with 64 bits, as about 16 digits. Whole numbers above 9 007 199 254 740 992 are rounded
+on the screens, but exact in CSV exports and in commands. A state number without a name is shown as `? (9)`.
+
 **Values that are worked out** have no `type`. They have limits, charts and alarms like any other:
 
 ```kdl
@@ -130,7 +137,7 @@ another one that stands above it. Exports to CSV contain only what was in packet
 | `skip 2`, `skip bits=4` | Bytes or bits that are not used |
 | `block=96` | Instead of values: bytes that are only shown and counted |
 | `text=#true` | F´ channels: a text. It is not shown, but what follows it in the packet can be read |
-| `period=5` | Usual seconds between two reports. A value is stale after two and a half of them |
+| `period=5` | Usual seconds between two reports. A value is stale after two and a half of them, and after 2.5 s if they come more often than once a second |
 | `period=0` | Only sent when something changes. The last value stays, as long as anything is received. Usual for channels |
 
 cFS housekeeping starts with the two command counters. FirstBeep expects them, so leave them out.

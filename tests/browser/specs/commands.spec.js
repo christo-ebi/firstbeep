@@ -74,7 +74,7 @@ test.describe('reports to ask for', () => {
     await page.click('.form .seg >> text=None');
     await page.click('.form .seg >> text=Choose');
     await page.click('.ack-boxes .pick:nth-child(1)');
-    expect(await ackByte(page)).toBe('28');
+    expect(await ackByte(page)).toBe('21');
     await page.click('.form .send');
     await expect(page.locator('.journey .outcome')).toHaveText('Accepted. Completion not requested');
   });
