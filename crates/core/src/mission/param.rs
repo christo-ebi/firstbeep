@@ -6,7 +6,9 @@ use super::{App, Encoding, Formula, handle};
 pub const NOT_SET: f64 = f64::NAN;
 
 /// Added to the number of a state that has no name.
-const NAMELESS: f64 = 1e12;
+const NAMELESS: f64 = 1e15;
+/// Larger ones would not keep all their digits. They are only known to have no name.
+const LARGEST_NAMELESS: f64 = 1e14;
 
 /// Health of a value. The order is by severity, so the worst of several is
 /// their maximum.
@@ -100,7 +102,8 @@ impl Param {
         }
         let position = self.state_numbers.iter().position(|n| *n as f64 == number);
         // One without a name keeps its number, far away from all positions.
-        position.map_or(NAMELESS + number, |position| position as f64)
+        let nameless = if number.abs() <= LARGEST_NAMELESS { NAMELESS + number } else { f64::INFINITY };
+        position.map_or(nameless, |position| position as f64)
     }
 
     /// The number that stands for a value in a packet.
@@ -150,6 +153,7 @@ impl Param {
             let position = (value.round() >= 0.0).then_some(value.round() as usize);
             return match position.and_then(|at| self.states.get(at)) {
                 Some(name) => (*name).into(),
+                None if value.is_infinite() => "?".into(),
                 None if value > NAMELESS / 2.0 => format!("? ({})", value - NAMELESS),
                 None => format!("? ({value})"),
             };
@@ -222,6 +226,24 @@ mod tests {
             (MODE.text(0.0), MODE.text(9.0), MODE.text(-1.0), CPU.text(f64::NAN)),
             ("SAFE".into(), "? (9)".into(), "? (-1)".into(), "—".into())
         );
+    }
+
+    #[test]
+    fn a_value_on_its_limit_is_good_whatever_its_type() {
+        let encoding = |name, scale| Encoding { scale, ..Encoding::named(name).unwrap() };
+        // How the numbers arrive: 3 × 0.1 is a little too much, 4.85 in 32 bits too little.
+        for (encoding, value, limit) in [
+            (encoding("u8", 0.1), 3.0 * 0.1, 0.3),
+            (encoding("u16", 0.01), 57.0 * 0.01, 0.57),
+            (encoding("f32", 1.0), f64::from(4.85f32), 4.85),
+            (encoding("f64", 1.0), 50.0, 50.0),
+        ] {
+            let slack = encoding.slack(limit);
+            assert!((value - limit).abs() <= slack, "{value} {limit}");
+            // The next number that can arrive is beyond it.
+            let next = if encoding.bits == 32 { f64::from(4.85f32.next_up()) } else { limit + limit.max(1.0) * 1e-2 };
+            assert!(next - limit > slack, "{next}");
+        }
     }
 
     #[test]

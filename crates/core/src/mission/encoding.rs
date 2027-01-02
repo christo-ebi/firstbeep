@@ -77,10 +77,6 @@ impl Encoding {
     pub fn read(self, bytes: &[u8], bit: usize) -> Option<f64> {
         let raw = self.read_bits(bytes, bit)?;
         let number = match self.kind {
-            // With a scale, the exact number is what counts.
-            NumberKind::Float if self.bits == 32 && self.scale == 1.0 && self.offset == 0.0 => {
-                shortest(f32::from_bits(raw as u32))
-            }
             NumberKind::Float if self.bits == 32 => f64::from(f32::from_bits(raw as u32)),
             NumberKind::Float => f64::from_bits(raw),
             NumberKind::Unsigned => raw as f64,
@@ -103,8 +99,14 @@ impl Encoding {
     /// 3 × 0.1 is a little more than 0.3. Much less than one step of the value.
     pub fn slack(self, limit: f64) -> f64 {
         let rounding = 4.0 * f64::EPSILON * limit.abs();
+        let is_plain = self.scale == 1.0 && self.offset == 0.0;
         match self.kind {
-            NumberKind::Float if self.scale == 1.0 && self.offset == 0.0 => 0.0,
+            // With 32 bits, 4.85 is 4.849999904632568. That is still on a limit of 4.85.
+            NumberKind::Float if self.bits == 32 => {
+                let nearest = (f64::from(limit as f32) - limit).abs() * 1.000_001;
+                if is_plain { nearest } else { limit.abs() * f64::from(f32::EPSILON) }
+            }
+            NumberKind::Float if is_plain => 0.0,
             NumberKind::Float => rounding,
             NumberKind::Unsigned | NumberKind::Signed => rounding.max(self.scale.abs() * 1e-6),
         }
@@ -169,16 +171,6 @@ impl Encoding {
     pub fn is_exact(value: f64) -> bool {
         value.abs() <= EXACT
     }
-}
-
-/// The number that someone meant by 32 bits: 4.85, not 4.849999904632568. So it can be
-/// compared with a limit that is written as 4.85.
-fn shortest(value: f32) -> f64 {
-    // The very smallest have less than a digit, and would be changed.
-    if value.fract() == 0.0 || !value.is_normal() {
-        return f64::from(value);
-    }
-    value.to_string().parse().unwrap_or(f64::from(value))
 }
 
 #[cfg(test)]

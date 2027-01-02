@@ -149,6 +149,8 @@ impl Tables {
             let shown = match value.whole {
                 Some(whole) if param.is_number() => whole.to_string(),
                 None if param.is_number() => value.value.to_string(),
+                // A state without a name, with all digits of its number.
+                Some(whole) if shown.starts_with('?') => format!("? ({whole})"),
                 _ => shown,
             };
             self.values.row(&[time, id, &param.path(), &shown, param.eng])?;
