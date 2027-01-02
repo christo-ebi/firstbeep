@@ -2,11 +2,13 @@
 //! arguments; the text, with places for the arguments, is in the dictionary.
 
 use super::command::{ArgDef, ArgKind};
-use super::packets;
+use super::{NumberKind, packets};
 
 /// The value of an argument.
 enum Value {
     Number(f64),
+    /// With 32 bits. As text it has fewer digits: 0.1, not 0.10000000149011612.
+    Short(f32),
     /// A whole number, with its bits as they are in the packet.
     Whole(i128, u8),
     Word(String),
@@ -57,7 +59,9 @@ fn read_one<'a>(arg: &ArgDef, data: &'a [u8]) -> Option<(Value, &'a [u8])> {
     let rest = data.get(usize::from(arg.encoding.bits / 8)..)?;
     let ArgKind::Choice { options, numbers } = arg.kind else {
         let whole = arg.encoding.read_whole(data, 0).map(|whole| Value::Whole(whole, arg.encoding.bits));
-        return Some((whole.unwrap_or(Value::Number(number)), rest));
+        let is_short = arg.encoding.kind == NumberKind::Float && arg.encoding.bits == 32;
+        let plain = if is_short { Value::Short(number as f32) } else { Value::Number(number) };
+        return Some((whole.unwrap_or(plain), rest));
     };
     let position = numbers
         .iter()
@@ -71,6 +75,8 @@ fn read_one<'a>(arg: &ArgDef, data: &'a [u8]) -> Option<(Value, &'a [u8])> {
 fn show(value: &Value, how: &str) -> String {
     let (number, whole) = match value {
         Value::Word(word) => return word.clone(),
+        Value::Short(number) if how.is_empty() => return number.to_string(),
+        Value::Short(number) => (f64::from(*number), None),
         Value::Number(number) => (*number, None),
         Value::Whole(whole, bits) => (*whole as f64, Some((*whole, *bits))),
     };
@@ -138,6 +144,7 @@ mod tests {
         data.extend(1.5f32.to_be_bytes());
         data.extend([255, 0, 0xAB]);
         assert_eq!(fill("{} is {.3f}, {} {{x}} 0x{x}", &args, &data), "-2 is 1.500, ON {x} 0xab");
+        assert_eq!(fill("{}", &[arg("f32", FREE)], &0.1f32.to_be_bytes()), "0.1");
         // A number that has no name is shown as it is.
         data[6] = 7;
         assert_eq!(fill("{}{}{}", &args, &data), "-21.57");

@@ -110,7 +110,8 @@ test('every kind shows something and explains itself', async ({ page }) => {
   for (const kind of KINDS) {
     const card = page.locator(`.k-${kind}`);
     await card.scrollIntoViewIfNeeded();
-    const shown = card.locator(kind === 'tests' ? '.nothing' : '.sketch path, .rows li, .tile');
+    // No tests yet, and the last command of the demo is a ping, which changes nothing.
+    const shown = card.locator(['tests', 'after'].includes(kind) ? '.nothing, .rows li' : '.sketch path, .rows li, .tile');
     await expect(shown.first(), kind).toBeAttached();
     await card.getByRole('button', { name: /^Help/ }).click();
     const help = page.locator('.help-pop:popover-open');
