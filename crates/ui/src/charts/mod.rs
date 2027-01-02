@@ -7,10 +7,13 @@
 //! - `axes`: grid, times, numbers and limit lines
 //! - `packet_bars`: received, damaged and missing packets at the foot
 //! - `markers`: events, commands and notes
+//!
+//! What is not shown by itself is in `extras`, behind one button.
 
 mod animation;
 mod axes;
 mod card;
+mod extras;
 mod go_to_time;
 mod headline;
 mod lines;

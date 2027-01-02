@@ -144,6 +144,10 @@ impl History {
             let seconds = (FRESH_PERIODS * f64::from(periods[report])).max(FRESH);
             slots.iter().for_each(|slot| fresh[slot.param] = fresh[slot.param].min(seconds));
         }
+        // Worked out every second, as long as there is something to work with.
+        for param in Param::all().filter(|param| param.formula.is_some()) {
+            fresh[param] = FRESH;
+        }
         self.fresh = fresh;
     }
 

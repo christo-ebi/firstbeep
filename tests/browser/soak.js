@@ -12,6 +12,10 @@ const CHANGES = 100;
 const MOST_GROWTH_MB = 1;
 const PAGES = ['/telemetry', '/compare', '/commands', '/events', '/runsheets', '/packets', '/traffic', '/tests',
   '/subsystem/EPS', '/subsystem/OBC', '/subsystem/COM', '/subsystem/ADC', '/'];
+/** One card of each kind. */
+const CARDS = ['tiles', 'health', 'value', 'limits', 'watch', 'movers', 'trend', 'compare', 'ranges', 'spread', 'pair',
+  'many', 'orbit', 'states', 'duty', 'packets', 'rhythm', 'commands', 'after', 'again', 'answer', 'tests', 'usual',
+  'drift', 'outlook'].map((kind) => `card kind="${kind}"`).join('\n');
 
 (async () => {
   const browser = await chromium.launch(config.use.launchOptions);
@@ -26,11 +30,15 @@ const PAGES = ['/telemetry', '/compare', '/commands', '/events', '/runsheets', '
       return result;
     };
     localStorage.setItem('gl.compare', 'EPS.BUS_V:0,COM.RSSI:1');
+    // With everything switched on that can be.
+    localStorage.setItem('gl.chart-extras', '31 15');
+    localStorage.setItem('gl.telemetry-table', '240 room 111');
   });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await page.goto(base);
   await page.waitForSelector('.page');
+  await page.evaluate((body) => fetch('/bench', { method: 'POST', body }), CARDS);
   const rows = [];
   for (let round = 0; round <= ROUNDS; round++) {
     if (round > 0) {

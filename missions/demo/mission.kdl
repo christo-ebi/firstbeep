@@ -46,6 +46,12 @@ subsystem "EPS" name="Electrical Power" origin="hardware" hero="BAT_TEMP" {
         }
         param "HEATER" name="Battery heater" type="f32" { states "OFF" "ON"; }
         param "PLD_RAIL" name="Payload rail" type="f32" { states "OFF" "ON"; }
+        // In no packet: worked out on the ground, once a second.
+        param "POWER" name="Power" unit="W" decimals=1 calc="BUS_V * BUS_I" {
+            warning high=110
+            alarm high=140
+            simulate swing=1.5 noise=0.9
+        }
         report 1 name="Housekeeping report 1" period=1 { values "*"; }
         report 2 name="Housekeeping report 2" period=5 { values "*"; }
         report 3 name="Switch settings" period=10 block=96 changes=#false

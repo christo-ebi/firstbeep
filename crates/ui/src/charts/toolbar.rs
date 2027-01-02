@@ -1,6 +1,7 @@
 use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
 
+use super::extras::MoreMenu;
 use super::go_to_time::GoToTime;
 use super::marks_menu::MarksMenu;
 use super::picker::ComparePicker;
@@ -18,6 +19,8 @@ pub fn Toolbar(
     extras: RwSignal<Vec<ChartLine>>,
     shows_table: RwSignal<bool>,
     is_full_screen: RwSignal<bool>,
+    /// One line only.
+    is_single: Signal<bool>,
 ) -> impl IntoView {
     let is_live = Memo::new(move |_| view.is_live());
     let range = move |(seconds, label): (f64, &'static str)| {
@@ -93,6 +96,7 @@ pub fn Toolbar(
             >
                 <ComparePicker lines=extras lead=lead is_wide=false/>
             </Show>
+            <MoreMenu view=view is_single=is_single/>
             <button
                 type="button"
                 class="btn icon-only"

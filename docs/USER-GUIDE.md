@@ -39,13 +39,48 @@ With the demo spacecraft Pip-1, from `firstbeep up` or the public demo:
 
 ## Your own Bench page
 
-**Customize** at the top of the Bench page lets you choose:
+The Bench page consists of cards. **Customize** lets you add, move, resize and remove them:
 
-- **Parameters:** which ones have a tile, and in what order.
-- **Subsystems:** which ones have a card, in what order, and which value is on it.
+1. Press **Add a card**, choose a kind, and what it is about. The preview shows the real thing.
+2. Drag a card to move it, with a finger by the dots in its corner. Or use its arrows. **S**, **M** and **L** make it one, two or three columns wide.
+3. Press **Save**. The page is then the same on every screen.
 
-Drag to move something, or use Shift and an arrow key. What you save is for every screen. Hidden parameters
-are still received, checked and recorded, and appear by themselves while they are out of limits.
+The **?** on each card says how to read it.
+
+| For | Cards |
+|---|---|
+| A quick look | Coloured tiles, Health history |
+| Single values | Value, Limits, Watch list, Biggest changes |
+| Charts | Trend, Compare, Ranges, Distribution, One against another, Many values at once, Orbit on orbit |
+| States and packets | Modes and switches, On time, Packets, Packet rhythm |
+| Commands and tests | Commands, After a command, Same command again, Time to answer, Tests |
+| What limits miss | Usual range, Slow drift, Outlook |
+
+**The last three are hints, never alarms.** They learn from what was there before, so a fault that was there from
+the beginning looks usual. All cards look back at most 4 hours.
+
+**Arrange tiles**, on the card with the coloured tiles, chooses which parameters have a tile. Drag the dots to move
+a tile within its subsystem, or the whole subsystem. Hidden ones are still received, checked and
+recorded, and appear by themselves while they are out of limits. Without the card with the tiles, **Out of limits**
+beside the cards still lists them.
+
+## More on a chart
+
+The button **···** above a chart switches on what it does not show by itself. What you choose stays so in this browser.
+
+| | |
+|---|---|
+| **Fit the line** | Uses the whole height for the line, so small changes can be seen. Limits can be out of sight |
+| **Low and high** | Marks the lowest and the highest value in view |
+| **Modes and switches** | Strips below the chart, on the same time axis. **Choose** adds those of other subsystems |
+| **Overview** | All there is on record. Click or drag to go to another time |
+| **Earlier time** | The same value from 5 minutes to 2 hours before, in grey |
+| **Measure** | Drag from A to B: time, change, change per minute, low, average, high. With the keyboard: arrows and Enter |
+| **Try a limit** | How often another limit would have warned. It changes nothing |
+| **Frequency** | Whether the value swings in a rhythm. Telemetry once a second only shows rhythms slower than 2 seconds |
+
+On the **Telemetry** page, **Options** sets the time of the small curves, puts what is nearest to its limit first, and
+adds a column with the change, the range on the limit bars, and a chart for the row you point at.
 
 ## The command box
 

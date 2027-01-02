@@ -56,6 +56,9 @@ pub fn TimeChart(
         }
         if time.get_untracked() != drawn.time {
             time.set(drawn.time);
+            if !is_compact {
+                view.plot_share.set(drawn.time.plot_width / drawn.time.width.max(1.0));
+            }
         }
     });
 
@@ -73,6 +76,16 @@ pub fn TimeChart(
             let seconds = (to - from) * time.get().seconds_per_pixel();
             let style = format!("left:{from:.1}px;width:{:.1}px", to - from);
             view! { <div class="brush" style=style><span>{firstbeep_core::format::span(seconds)}</span></div> }
+        })
+    };
+    // What was measured stays in place while the chart moves.
+    let measured = move || {
+        let (a, b) = view.measured.get()?;
+        let time = time.get();
+        let (from, to) = (time.x(a).clamp(0.0, time.plot_width), time.x(b).clamp(0.0, time.plot_width));
+        let style = format!("left:{from:.1}px;width:{:.1}px", to - from);
+        (time.contains(a) || time.contains(b) || (a < time.t0 && b > time.t1)).then(|| {
+            view! { <div class="brush ab" style=style><b>"A"</b><b>"B"</b></div> }
         })
     };
     view! {
@@ -95,6 +108,7 @@ pub fn TimeChart(
             ></canvas>
             <div node_ref=live_dot class="live-dot off"></div>
             {selection}
+            {measured}
             <Tooltip lines=lines view=view time=time pointer=pointer/>
         </div>
     }

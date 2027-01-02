@@ -336,7 +336,7 @@
 }
 
 .cmdbox-wrap.small .cmdbox,
-.app:has(.bench-editor) .cmdbox-wrap {
+.app:has(.edit-bar) .cmdbox-wrap {
   /* The bench editor has buttons of its own there. */
   display: none;
 }
@@ -472,7 +472,7 @@
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin: 0 0 .5rem -.375rem;
+  margin: 0 1.5rem .5rem -.375rem;
   padding: .3rem .375rem .3rem .625rem;
   border-radius: var(--r-s);
   background: var(--sunk);

@@ -50,6 +50,9 @@ pub fn Headline(param: Param, view: ChartView, #[prop(into)] subsystems: Signal<
                     <strong class="num">{move || param.number(value.get())}</strong><span>{param.eng}</span>{trend}
                 </p>
                 <p class="when num">{when}" "<GoToTime subsystems=subsystems on_go=Callback::new(move |t| view.jump_to(t)) is_link=true/></p>
+                {param.formula.as_ref().map(|formula| {
+                    view! { <p class="when">"Worked out on the ground: "<code>{formula.text}</code></p> }
+                })}
             </div>
             <HealthChip health=health/>
         </header>

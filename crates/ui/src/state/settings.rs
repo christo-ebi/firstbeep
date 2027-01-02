@@ -2,6 +2,7 @@ use firstbeep_core::ground::EventKind;
 use firstbeep_core::proto::Severity;
 use leptos::prelude::*;
 
+use super::extras::Extras;
 use super::shared::renew_listeners;
 
 use super::storage::{load, load_value, save};
@@ -103,6 +104,8 @@ pub struct Settings {
     /// The command box stays open. Otherwise it is a small button until used.
     pub keeps_box: RwSignal<bool>,
     pub marks: RwSignal<Marks>,
+    /// What charts show beyond the usual.
+    pub extras: RwSignal<Extras>,
 }
 
 const DARK_QUERY: &str = "(prefers-color-scheme: dark)";
@@ -117,6 +120,7 @@ impl Settings {
         renew_listeners(self.keeps_sidebar);
         renew_listeners(self.keeps_box);
         renew_listeners(self.marks);
+        renew_listeners(self.extras);
     }
 
     pub(super) fn load() -> Settings {
@@ -135,6 +139,7 @@ impl Settings {
             keeps_sidebar: RwSignal::new(load("sidebar.mode").as_deref() == Some("open")),
             keeps_box: RwSignal::new(load("command-box").as_deref() != Some("small")),
             marks: RwSignal::new(Marks::saved().unwrap_or(Marks::usual())),
+            extras: RwSignal::new(Extras::saved()),
         };
         settings.apply();
         settings
@@ -157,6 +162,7 @@ impl Settings {
         });
         Effect::new(move |_| save("sidebar.mode", if self.keeps_sidebar.get() { "open" } else { "auto" }));
         Effect::new(move |_| save("command-box", if self.keeps_box.get() { "open" } else { "small" }));
+        Effect::new(move |_| save("chart-extras", &self.extras.get().to_text()));
         Effect::new(move |_| save("chart-marks", &self.marks.get().0.to_string()));
         let resize = window_event_listener(leptos::ev::resize, move |_| self.measure());
         on_cleanup(move || resize.remove());

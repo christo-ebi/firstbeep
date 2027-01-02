@@ -113,6 +113,50 @@ button.row-link:hover {
   border-radius: 99px;
 }
 
+.limits .went {
+  position: absolute;
+  top: -.3125rem;
+  height: .125rem;
+  border-radius: 99px;
+  background: var(--ink-2);
+}
+
+.long-spark .sketch {
+  flex: none;
+  width: 6rem;
+  height: 1.5rem;
+  min-height: 0;
+}
+
+/* Beside the table, so that the row under the mouse stays in sight. */
+.peek {
+  position: fixed;
+  right: 1.5rem;
+  z-index: 20;
+  width: min(27rem, 45vw);
+  height: 14rem;
+  box-shadow: var(--shadow);
+  border-color: var(--line-2);
+  pointer-events: none;
+  animation: rise-in .15s var(--ease);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.table-pop > div {
+  display: grid;
+  gap: .375rem;
+}
+
+.table-pop .seg {
+  margin: 0;
+  justify-self: start;
+}
+
 .pin {
   position: absolute;
   top: 50%;

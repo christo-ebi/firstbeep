@@ -24,6 +24,7 @@ spacecraft is still that moment. FirstBeep is for hearing it, and for everything
 | | |
 |---|---|
 | **Live telemetry** | Every value with its limits, history and charts. Old values never look like live ones |
+| **Your own Bench page** | 25 kinds of cards to arrange: trends, limits, modes, health, packets, and hints that something is unusual before a limit is crossed |
 | **Commanding** | Type, search or use a form. See the exact bytes before sending, and each stage until completion |
 | **Three packet standards** | ECSS PUS, NASA cFS and F´, each with its own way to report commands and events |
 | **Automated tests** | Scripts that look like Python, runsheets and procedures, with a report for each requirement |
@@ -44,6 +45,8 @@ spacecraft is still that moment. FirstBeep is for hearing it, and for everything
     <td align="center">A test with its evidence</td>
   </tr>
 </table>
+
+![A Bench page with cards of your choice: trends, limits, health, modes, and three runs of the same command on top of each other](docs/images/cards.png)
 
 ## Quick start
 

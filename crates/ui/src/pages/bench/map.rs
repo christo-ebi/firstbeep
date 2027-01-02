@@ -1,16 +1,18 @@
 //! The chosen parameters at a glance.
 
 use firstbeep_core::ground::Ground;
-use firstbeep_core::mission::{Health, Param, Subsystem};
+use firstbeep_core::mission::{Health, Kind, Param, Subsystem};
 use leptos::prelude::*;
 
+use super::grid::Tiles;
+use crate::cards::CardHelp;
 use crate::components::{health_class, icon, param_href, subsystem_href};
 use crate::folder::in_folder;
 use crate::state::{Topic, use_ctx};
 
 /// One tile per parameter, coloured by health and by the margin to its limits.
 #[component]
-pub fn HealthMap() -> impl IntoView {
+pub fn HealthMap(tiles: Memo<Tiles>) -> impl IntoView {
     let ctx = use_ctx();
     // A subsystem that is not shown appears while something in it is out of limits.
     let urgent = ctx.memo(Topic::Values, move |ground| {
@@ -18,14 +20,13 @@ pub fn HealthMap() -> impl IntoView {
         Subsystem::all().filter(is_urgent).collect::<Vec<_>>()
     });
     let subsystems = move || {
-        let chosen: Vec<Subsystem> =
-            ctx.bench.with(|layout| layout.tiles.iter().map(|(subsystem, _)| *subsystem).collect());
+        let chosen: Vec<Subsystem> = tiles.with(|tiles| tiles.iter().map(|(subsystem, _)| *subsystem).collect());
         let more: Vec<Subsystem> = urgent.get().into_iter().filter(|subsystem| !chosen.contains(subsystem)).collect();
         [chosen, more].concat()
     };
-    let group = |subsystem| view! { <Group subsystem=subsystem/> };
+    let group = move |subsystem| view! { <Group subsystem=subsystem tiles=tiles/> };
     view! {
-        <section class="card map" aria-label="Health map">
+        <div class="map" role="group" aria-label="Health map">
             <For each=subsystems key=|subsystem| *subsystem children=group/>
             <p class="legend">
                 <span class="ramp">
@@ -36,8 +37,9 @@ pub fn HealthMap() -> impl IntoView {
                 <span><i class="sw warn"></i>"Warning"</span>
                 <span><i class="sw alarm"></i>"Alarm"</span>
                 <span><i class="sw stale"></i>"Stale"</span>
+                <CardHelp kind=Kind::Tiles id="help-tiles"/>
             </p>
-        </section>
+        </div>
     }
 }
 
@@ -48,13 +50,14 @@ fn is_out_of_limits(ground: &Ground, param: Param) -> bool {
 /// The chosen parameters of a subsystem, and those that are out of limits, whether
 /// they were chosen or not.
 #[component]
-fn Group(subsystem: Subsystem) -> impl IntoView {
+fn Group(subsystem: Subsystem, tiles: Memo<Tiles>) -> impl IntoView {
     let ctx = use_ctx();
     let urgent = ctx.memo(Topic::Values, move |ground| {
         subsystem.params().filter(|param| is_out_of_limits(ground, *param)).collect::<Vec<_>>()
     });
     let params = move || {
-        let chosen = ctx.bench.with(|layout| layout.of(subsystem).to_vec());
+        let of = |tiles: &Tiles| tiles.iter().find(|(own, _)| *own == subsystem).map(|(_, params)| params.clone());
+        let chosen = tiles.with(of).unwrap_or_default();
         let more: Vec<Param> = urgent.get().into_iter().filter(|param| !chosen.contains(param)).collect();
         [chosen, more].concat()
     };

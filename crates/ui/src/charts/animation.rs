@@ -8,14 +8,16 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
+use super::extras::Trial;
 use super::live_edge;
 use super::plot::{LiveEnd, Plot, ScaledLine};
-use super::scale::{Range, TimeScale, has_own_scales, value_range};
+use super::scale::{Fit, Range, TimeScale, has_own_scales, value_range};
 use super::smooth::bucket_size;
 use super::theme::Theme;
 use super::view::ChartView;
 use super::window::Win;
 use crate::browser;
+use crate::state::extras::{Extra, Extras};
 use crate::state::{ChartLine, Ctx, Marks};
 
 /// Milliseconds in which a movement is mostly over.
@@ -40,6 +42,8 @@ struct Contents {
     moment: Option<f64>,
     is_smooth: bool,
     marks: Marks,
+    extras: Extras,
+    trial: Option<Trial>,
     /// Changes with every command, event and note. New values need no entry of
     /// their own: the right edge moves on with them.
     activity: u64,
@@ -122,6 +126,8 @@ impl Animation {
             moment: view.moment.get_untracked(),
             is_smooth: view.is_smooth.get_untracked(),
             marks: ctx.settings.marks.get_untracked(),
+            extras: ctx.settings.extras.get_untracked(),
+            trial: view.trial.get_untracked(),
             activity: ctx.peek(|ground| ground.revisions.activity),
         };
         if !self.is_moving && self.contents.as_ref() == Some(&contents) {
@@ -235,6 +241,8 @@ impl Animation {
             bottom: time.height - if self.is_compact { 1.9 * em } else { 3.95 * em },
             event_lane,
             marks: now.marks,
+            extras: now.extras,
+            trial: now.trial,
             is_smooth: now.is_smooth,
             has_packet_bars: !self.is_compact,
             moment: now.moment,
@@ -244,13 +252,30 @@ impl Animation {
 }
 
 fn wanted_ranges(ground: &Ground, now: &Contents, edge: f64, is_shared: bool) -> Vec<Range> {
-    let is_single = now.lines.len() == 1;
-    let range = |line: &ChartLine| value_range(&ground.history, line.param, edge - now.window.span, edge, is_single);
+    let fit = match (now.extras.has(Extra::Fit), now.lines.len()) {
+        (true, _) => Fit::Line,
+        (false, 1) => Fit::WithLimits,
+        (false, _) => Fit::Plain,
+    };
+    let range = |line: &ChartLine| {
+        let of =
+            |shift: f64| value_range(&ground.history, line.param, (edge - now.window.span - shift, edge - shift), fit);
+        let earlier = now.extras.shift().filter(|shift| now.lines.len() == 1 && has_values(ground, now, edge - shift));
+        let own = earlier.map_or(of(0.0), |shift| of(0.0).joined(of(shift)));
+        // A limit that is being tried is always in sight.
+        now.trial.map_or(own, |trial| own.joined(Range { low: trial.limit, high: trial.limit }))
+    };
     let ranges: Vec<Range> = now.lines.iter().map(range).collect();
     match ranges.iter().copied().reduce(Range::joined).filter(|_| is_shared) {
         Some(all) => vec![all; ranges.len()],
         None => ranges,
     }
+}
+
+/// Whether the single line has anything in a time that ends at `edge`.
+fn has_values(ground: &Ground, now: &Contents, edge: f64) -> bool {
+    let values = |line: &ChartLine| ground.history.between(line.param, edge - now.window.span, edge);
+    edge > ground.history.first_t() && now.lines.first().is_some_and(|line| values(line).iter().any(|v| !v.is_nan()))
 }
 
 /// Clears the canvas and makes it as sharp as the screen.

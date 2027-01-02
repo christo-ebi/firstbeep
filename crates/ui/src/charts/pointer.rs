@@ -118,7 +118,11 @@ impl Pointer {
             // Keeps the drag when the mouse leaves the chart.
             let _ = target.set_pointer_capture(e.pointer_id());
         }
-        if !is_mouse(e) {
+        if !is_mouse(e) && self.view.is_measuring() {
+            // One finger measures as the mouse does.
+            self.drag.set(Some((x, x)));
+            self.read_time(self.scale().time_at(x));
+        } else if !is_mouse(e) {
             self.fingers.update_value(|fingers| {
                 fingers.retain(|(id, _)| *id != e.pointer_id());
                 fingers.push((e.pointer_id(), x));
@@ -215,7 +219,11 @@ impl Pointer {
         self.drag.set(None);
         if (from - to).abs() > SHORTEST_DRAG {
             let time = self.scale();
-            self.view.select(time.time_at(from), time.time_at(to));
+            let (a, b) = (time.time_at(from.min(to)), time.time_at(from.max(to)));
+            match self.view.is_measuring() {
+                true => self.view.measured.set(Some((a.round(), b.round()))),
+                false => self.view.select(a, b),
+            }
         }
     }
 
@@ -243,6 +251,7 @@ impl Pointer {
             ("+" | "=", _) => self.zoom_with_key(0.6),
             ("-" | "_", _) => self.zoom_with_key(1.0 / 0.6),
             ("0", _) => self.view.show_live(DEFAULT_SPAN),
+            ("Enter", _) if self.view.is_measuring() => self.view.mark(from.round()),
             ("Enter", _) => {
                 let place = (time.x(from), bar_line(&time));
                 let reach = (step / time.seconds_per_pixel()).max(MOUSE_REACH);

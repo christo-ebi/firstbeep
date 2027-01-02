@@ -106,6 +106,18 @@ The value shown is *number in the packet × scale + offset*.
 | `unit="V"`, `decimals=2` | How it is shown |
 | `states "OFF" "ON"` | Names for 0, 1, 2 … Use `states OFF=0 ON=5` for other numbers |
 | `warning 24 32`, `alarm 22 33.6` | Lowest and highest good value. One side only: `alarm high=60` |
+| `calc="BUS_V * BUS_I"` | In no packet: worked out on the ground from others, see below |
+
+**Values that are worked out** have no `type`. They have limits, charts and alarms like any other:
+
+```kdl
+param "POWER" name="Power" unit="W" decimals=1 calc="BUS_V * BUS_I" { warning high=110; }
+param "SPREAD" unit="°C" decimals=1 calc="abs(THM.TOP_T - THM.SIDE_T)"
+```
+
+A formula can have numbers, parameters, `+ - * /`, brackets, `abs(a)`, `min(a, b)` and `max(a, b)`. It is worked out
+once a second. If one of its values is missing or too old, there is no result, rather than a wrong one. A formula can use
+another one that stands above it. Exports to CSV contain only what was in packets.
 
 ## report
 
@@ -162,23 +174,30 @@ event 0x10003001 "OverCurrent" severity="WARNING_HI" text="{.3f} A is above the 
 ## bench.kdl
 
 What the Bench page shows, and in what order. **Customize** on that page writes this file. Without it the
-page shows every parameter.
+page shows the tiles and a card for each subsystem.
 
 ```kdl
 show "EPS" "BUS_V" "BUS_I" "HEATER"
-show "OBC" "MODE"
-card "OBC" "CPU"
-card "EPS" "BUS_V"
+card kind="tiles" size="l"
+card "EPS.BUS_I" kind="trend" size="m" minutes=60
+card "EPS.BUS_I" kind="again" size="s" command="EPS.SET_HEATER"
 ```
 
 | Write | Meaning |
 |---|---|
 | `show "EPS" "BUS_V" …` | These parameters of a subsystem have a tile, in this order. Without any `show`, all have one |
-| `card "EPS" "BUS_V"` | A subsystem has a card below the tiles, with this value on it. Without any `card`, all have one, with their `hero` |
-| `no-cards` | No subsystem has a card |
+| `card "EPS.BUS_V" … kind="…"` | A card, and the parameters on it |
+| `size="s"`, `"m"`, `"l"` | One, two or three columns wide |
+| `minutes=60` | How far it looks back, at most 240. For `orbit`, how long one orbit takes |
+| `command="EPS.SET_HEATER"` | Only for `again` |
+
+The kinds are `tiles`, `value`, `limits`, `watch`, `movers`, `trend`, `compare`, `ranges`, `spread`, `pair`, `outlook`,
+`states`, `health`, `packets`, `commands`, `tests`, `again`, `usual`, `after`, `drift`, `answer`, `duty`, `orbit`,
+`rhythm` and `many`. The [user guide](USER-GUIDE.md#your-own-bench-page) says what each is for. Files of the first
+version, with lines such as `card "EPS" "BUS_V"`, are still read.
 
 It only chooses what is on that page. Everything is still received, checked and recorded, and a
-parameter that is not shown appears while it is out of limits. Parameters added to the mission later are
+parameter without a tile appears while it is out of limits. Parameters added to the mission later are
 not shown until they are chosen. Names that do not exist any more are left out, and `firstbeep check` lists
 them.
 

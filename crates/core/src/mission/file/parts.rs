@@ -3,7 +3,7 @@
 use super::header::{Header, is_little};
 use super::reader::Node;
 use super::{keep, keep_all};
-use crate::mission::{App, AppDef, Encoding, NOT_SET, Origin, Param, ParamDef, Subsystem, SubsystemDef};
+use crate::mission::{App, AppDef, Encoding, Formula, NOT_SET, Origin, Param, ParamDef, Subsystem, SubsystemDef};
 
 /// Handles count in 16 bits.
 const MOST: usize = 60_000;
@@ -22,6 +22,8 @@ pub(super) struct Parts<'a> {
     /// Subsystem, app and name of each parameter. The definitions cannot be asked
     /// yet, because their handles only work in a finished mission.
     names: Vec<(usize, usize, &'static str)>,
+    /// Values that are worked out: place, subsystem, and the formula as text.
+    formula_nodes: Vec<(usize, usize, Node<'a>, &'static str)>,
 }
 
 impl<'a> Parts<'a> {
@@ -101,10 +103,10 @@ impl<'a> Parts<'a> {
         node.all("param").for_each(|param| self.add_param(subsystem, app, param, header));
     }
 
-    fn add_param(&mut self, subsystem: usize, app: usize, node: Node, header: &Header) {
+    fn add_param(&mut self, subsystem: usize, app: usize, node: Node<'a>, header: &Header) {
         node.allow(
             1,
-            &["name", "type", "unit", "decimals", "scale", "offset", "byte-order"],
+            &["name", "type", "unit", "decimals", "scale", "offset", "byte-order", "calc"],
             &["states", "warning", "alarm", "simulate"],
         );
         let Some(id) = read_key(node) else { return };
@@ -114,7 +116,17 @@ impl<'a> Parts<'a> {
         if self.params.len() >= MOST {
             return node.complain("The mission has too many parameters");
         }
-        let Some(encoding) = read_encoding(node, header) else { return };
+        let is_worked_out = node.has("calc");
+        let encoding = match is_worked_out {
+            true => {
+                for name in ["type", "scale", "offset", "byte-order"].into_iter().filter(|name| node.has(name)) {
+                    node.complain(format!("A value that is worked out is in no report, so it has no {name}"));
+                }
+                Encoding::named("f64")
+            }
+            false => read_encoding(node, header),
+        };
+        let Some(encoding) = encoding else { return };
         let (states, state_numbers) = node.child("states").map(|n| read_choices(n, encoding)).unwrap_or_default();
         let decimals = if encoding.is_whole_number() || !states.is_empty() { 0 } else { 2 };
         let simulate = node.child("simulate");
@@ -127,6 +139,7 @@ impl<'a> Parts<'a> {
             eng: node.property_text("unit").map_or("", keep),
             decimals: node.property_whole("decimals", 0..=9).unwrap_or(decimals) as usize,
             encoding,
+            formula: None,
             limits: read_limits(node),
             states,
             state_numbers,
@@ -136,6 +149,32 @@ impl<'a> Parts<'a> {
             tau: simulated("follow"),
         });
         self.names.push((subsystem, app, id));
+        self.formula_nodes
+            .extend(node.property_text("calc").map(|text| (self.params.len() - 1, subsystem, node, keep(text))));
+    }
+
+    /// Reads the formulas, once all parameters are known.
+    pub fn read_formulas(&mut self) {
+        for (place, subsystem, node, text) in self.formula_nodes.clone() {
+            let find = |name: &str| {
+                let found =
+                    self.place_of(subsystem, name).ok_or_else(|| format!("There is no parameter \"{name}\""))?;
+                // Each is worked out after those before it, so none can go in circles.
+                let is_formula = self.formula_nodes.iter().any(|(other, ..)| *other == found);
+                match is_formula && found >= place {
+                    true => Err(format!("\"{name}\" is worked out later. Write it above this one")),
+                    false => Ok(Param::at(found as u16)),
+                }
+            };
+            match Formula::read(text, find) {
+                Ok(formula) => {
+                    if let Some(param) = self.params.get_mut(place) {
+                        param.formula = Some(formula);
+                    }
+                }
+                Err(problem) => node.complain(problem),
+            }
+        }
     }
 
     /// Settles which parameter leads each subsystem.
@@ -150,23 +189,42 @@ impl<'a> Parts<'a> {
         }
     }
 
+    fn place_of(&self, subsystem: usize, name: &str) -> Option<usize> {
+        let (subsystem, id) = match name.split_once('.') {
+            Some((key, id)) => (self.subsystems.iter().position(|subsystem| subsystem.key == key)?, id),
+            None => (subsystem, name),
+        };
+        self.names.iter().position(|(of, _, known)| *of == subsystem && *known == id)
+    }
+
     /// Finds a parameter by its name, or by `SUBSYSTEM.NAME` for one of another subsystem.
     /// Complains if there is none.
     pub fn param(&self, node: Node, subsystem: usize, name: &str) -> Option<Param> {
-        let (subsystem, id) = match name.split_once('.') {
-            Some((key, id)) => (self.subsystems.iter().position(|subsystem| subsystem.key == key), id),
-            None => (Some(subsystem), name),
-        };
-        let found = self.names.iter().position(|(of, _, known)| Some(*of) == subsystem && *known == id);
+        let found = self.place_of(subsystem, name);
         if found.is_none() {
             node.complain(format!("There is no parameter \"{name}\""));
         }
         found.map(|i| Param::at(i as u16))
     }
 
-    /// The parameters of an app, in the order of the file.
+    /// The parameters of an app that can be in a report, in the order of the file.
     pub fn params_of(&self, app: usize) -> impl Iterator<Item = Param> {
-        self.names.iter().enumerate().filter(move |(_, (_, of, _))| *of == app).map(|(i, _)| Param::at(i as u16))
+        self.names
+            .iter()
+            .enumerate()
+            .filter(move |(i, (_, of, _))| *of == app && !self.is_worked_out(*i))
+            .map(|(i, _)| Param::at(i as u16))
+    }
+
+    fn is_worked_out(&self, place: usize) -> bool {
+        self.formula_nodes.iter().any(|(own, ..)| *own == place)
+    }
+
+    /// Complains about a value that no packet can carry.
+    pub fn check_is_sent(&self, node: Node, param: Param) {
+        if self.is_worked_out(crate::mission::table::Key::index(param)) {
+            node.complain("A value that is worked out cannot be in a report");
+        }
     }
 
     pub fn encoding_of(&self, param: Param) -> Option<Encoding> {

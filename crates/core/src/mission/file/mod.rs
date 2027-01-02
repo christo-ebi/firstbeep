@@ -105,6 +105,7 @@ fn read(reader: &Reader, document: &KdlDocument) -> Option<Mission> {
     if parts.subsystems.is_empty() {
         head.complain("The mission has no subsystem");
     }
+    parts.read_formulas();
     parts.choose_heroes();
     let messages = messages::read(&parts, &header);
     let procedures = nodes.iter().filter(|node| node.kind() == "procedure");

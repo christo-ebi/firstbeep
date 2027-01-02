@@ -214,6 +214,7 @@ impl Ground {
             let text = format!("{} telemetry stopped", subsystem.name);
             self.raise(second, subsystem.hero, Severity::High, text);
         }
+        self.work_out(second);
         for param in Param::all() {
             if self.history.latest(param).is_nan() {
                 self.health.lose(param);
@@ -306,17 +307,33 @@ impl Ground {
         for value in wire::report_values(bytes, reading) {
             // Several reports can carry a value in the same second. One is
             // enough, so that a limit is not counted twice.
-            if !self.history.store(value.param, t, value.value) {
-                continue;
-            }
-            if let Some(change) = self.health.check(value.param, value.value) {
-                let text = change.text(value.param, value.value);
-                self.raise(t, value.param, change.severity(), text);
-            }
+            self.take_value(t, value.param, value.value);
         }
         if let (Some(app), Some(counters)) = (app, messages::command_counters(bytes, reading)) {
             let decided = self.commands.count_changed(app, counters, t);
             decided.into_iter().for_each(|id| self.after_report(id));
+        }
+    }
+
+    /// Stores a value, if it is the first of its second, and checks its limits.
+    fn take_value(&mut self, t: f64, param: Param, value: f64) {
+        if self.history.store(param, t, value)
+            && let Some(change) = self.health.check(param, value)
+        {
+            self.raise(t, param, change.severity(), change.text(param, value));
+        }
+    }
+
+    /// Works out the values that depend on others. Without a present value for each
+    /// of them there is none, rather than a wrong one.
+    fn work_out(&mut self, second: f64) {
+        for param in Param::all() {
+            if let Some(formula) = &param.formula {
+                let value = formula.result(|other| self.history.latest(other));
+                if !value.is_nan() {
+                    self.take_value(second, param, value);
+                }
+            }
         }
     }
 

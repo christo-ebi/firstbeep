@@ -82,7 +82,11 @@ impl Plot<'_> {
 
     /// One of several lines, in its own colour.
     pub fn draw_plain(&self, colour: u8, curves: &[Curve]) {
-        self.canvas.set_stroke_style_str(self.theme.line(colour));
+        self.stroke_curves(self.theme.line(colour), curves);
+    }
+
+    pub fn stroke_curves(&self, colour: &str, curves: &[Curve]) {
+        self.canvas.set_stroke_style_str(colour);
         self.canvas.set_line_width(2.0);
         for curve in curves {
             self.canvas.begin_path();

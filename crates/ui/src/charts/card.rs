@@ -5,6 +5,7 @@ use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::{use_navigate, use_query_map};
 
+use super::extras::{Frequency, Measured, Overview, Switches, Tool, TrialPanel};
 use super::headline::Headline;
 use super::marks_menu::MarksLegend;
 use super::numbers::Numbers;
@@ -16,6 +17,7 @@ use super::view::ChartView;
 use crate::browser;
 use crate::components::{Choice, go_to_param, icon};
 use crate::folder::in_folder;
+use crate::state::extras::Extra;
 use crate::state::series::LEAD_COLOUR;
 use crate::state::{ChartLine, use_ctx};
 
@@ -103,6 +105,7 @@ pub fn ChartCard(#[prop(into)] lead: Signal<Option<Param>>, extras: RwSignal<Vec
                     extras=extras
                     shows_table=shows_table
                     is_full_screen=is_full_screen
+                    is_single=Signal::derive(move || !has_several.get())
                 />
                 <Show
                     when=move || !shows_table.get()
@@ -116,12 +119,40 @@ pub fn ChartCard(#[prop(into)] lead: Signal<Option<Param>>, extras: RwSignal<Vec
                     </Show>
                 </Show>
             </div>
+            <Below lines=lines view=view subsystems=subsystems/>
             <Show when=move || has_several.get()>
                 <CompareBar lines=lines view=view lead=lead extras=extras is_overlaid=is_overlaid/>
             </Show>
             <MarksLegend/>
             {move || single().map(|param| view! { <Numbers param=param view=view/> })}
         </section>
+    }
+}
+
+/// What was asked for beyond the usual, below the chart.
+#[component]
+fn Below(lines: Memo<Vec<ChartLine>>, view: ChartView, subsystems: Signal<Vec<Subsystem>>) -> impl IntoView {
+    let extras = use_ctx().settings.extras;
+    let has = move |extra: Extra| Memo::new(move |_| extras.get().has(extra));
+    let (has_switches, has_overview) = (has(Extra::Switches), has(Extra::Overview));
+    let first = Memo::new(move |_| lines.with(|lines| lines.first().map(|line| line.param)));
+    let single = Memo::new(move |_| first.get().filter(|_| lines.with(|lines| lines.len() == 1)));
+    // These tools are about one line.
+    Effect::new(move |_| {
+        if single.get().is_none() && matches!(view.tool.get(), Tool::Trial | Tool::Frequency) {
+            view.use_tool(Tool::None);
+        }
+    });
+    let tool = move || match (view.tool.get(), single.get()) {
+        (Tool::Measure, _) => view! { <Measured lines=lines view=view/> }.into_any(),
+        (Tool::Trial, Some(param)) => view! { <TrialPanel param=param view=view/> }.into_any(),
+        (Tool::Frequency, Some(param)) => view! { <Frequency param=param view=view/> }.into_any(),
+        _ => ().into_any(),
+    };
+    view! {
+        <Show when=move || has_switches.get()><Switches subsystems=subsystems view=view/></Show>
+        {move || first.get().filter(|_| has_overview.get()).map(|param| view! { <Overview param=param view=view/> })}
+        {tool}
     }
 }
 

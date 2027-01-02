@@ -39,6 +39,7 @@ Neither names the exact command in its answer, so these remain:
 | Lost packets go unnoticed | Gaps in the sequence count are marked under every chart | `telemetry.rs`: `a_missing_packet_lies_between_its_neighbours` |
 | Time asleep looks like a quiet spacecraft | It is left empty | `telemetry.rs`: `time_asleep_is_left_empty_and_quickly_passed` |
 | Simulated data is taken for real | "Simulated data" stays in the top bar | by eye |
+| A value that is worked out uses an old value of another | Without a present value for each of them there is no result, and it turns stale | `mission/formula.rs`: `without_all_values_there_is_no_result`, `telemetry.rs`: `a_worked_out_value_ends_with_what_it_is_made_of` |
 
 ## The program
 
@@ -169,6 +170,10 @@ and compares the values with those the apps wrote into their logs. Commands are 
 - **Someone can make a person wait to sign in,** at most 5 minutes at a time, by typing wrong passwords for them. Who
   is signed in already is not affected.
 - **What a user started goes on after they are signed out,** such as a runsheet. Any operator can stop it.
+- **"Unusual", "Drifting" and "Outlook" are hints,** worked out from the last hours. They raise no event, and a fault that
+  was there from the beginning looks usual to them. Only limits raise alarms.
+- **The card with the coloured tiles can be removed** from the Bench page. What is out of limits is then still listed
+  beside the cards, in the sidebar, and under Events.
 - **Link frames are not decoded,** so damage that only a frame check can find is not seen.
 - **Damage that changes the APID of a PUS packet** can make it look like one of an app that is not in the
   mission file. It is then marked "Not in mission file", not "Damaged".

@@ -76,21 +76,34 @@ impl Range {
     }
 }
 
+/// What the height of a chart is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Fit {
+    /// The line, and the limits that are near.
+    WithLimits,
+    /// The line in a sensible size.
+    Plain,
+    /// The line as large as possible.
+    Line,
+}
+
 /// Range to show for a parameter: its true lows and highs, a sensible smallest
 /// size, and any limit close enough to matter.
-pub fn value_range(history: &History, param: Param, t0: f64, t1: f64, with_limits: bool) -> Range {
+pub fn value_range(history: &History, param: Param, (t0, t1): (f64, f64), fit: Fit) -> Range {
     if !param.is_number() {
         return Range { low: -0.35, high: param.states.len() as f64 - 0.65 };
     }
     let values = || history.between(param, t0, t1).iter().filter(|v| !v.is_nan()).map(|v| f64::from(*v));
     let mut low = values().reduce(f64::min).unwrap_or(param.usual - 1.0);
     let mut high = values().reduce(f64::max).unwrap_or(param.usual + 1.0);
-    let smallest = (param.swing * 3.0 + param.noise * 4.0).max(10f64.powi(-(param.decimals as i32)) * 4.0);
+    let step = 10f64.powi(-(param.decimals as i32));
+    let usual = if fit == Fit::Line { 0.0 } else { param.swing * 3.0 + param.noise * 4.0 };
+    let smallest = usual.max(step * 4.0);
     if high - low < smallest {
         let middle = (high + low) / 2.0;
         (low, high) = (middle - smallest / 2.0, middle + smallest / 2.0);
     }
-    if with_limits {
+    if fit == Fit::WithLimits {
         let reach = (high - low) * 0.6;
         let (from, to) = (low - reach, high + reach);
         for limit in param.limits.into_iter().filter(|l| *l > from && *l < to) {

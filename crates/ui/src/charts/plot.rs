@@ -2,12 +2,15 @@ use firstbeep_core::ground::Ground;
 use firstbeep_core::mission::{Health, Subsystem};
 use web_sys::CanvasRenderingContext2d;
 
+use super::extras::Trial;
 use super::lines::{Curve, height_at};
 use super::scale::{Range, TimeScale, value_ticks};
 use super::theme::Theme;
+use crate::state::extras::Extras;
 use crate::state::{ChartLine, Marks};
 
 /// Everything that is needed to draw one frame.
+#[derive(Clone, Copy)]
 pub struct Plot<'a> {
     pub canvas: &'a CanvasRenderingContext2d,
     pub theme: &'a Theme,
@@ -18,6 +21,8 @@ pub struct Plot<'a> {
     /// Height of the lane for events, or 0.
     pub event_lane: f64,
     pub marks: Marks,
+    pub extras: Extras,
+    pub trial: Option<Trial>,
     pub is_smooth: bool,
     pub has_packet_bars: bool,
     /// Moment to point out.
@@ -134,6 +139,9 @@ impl Plot<'_> {
 
         self.draw_lines(lines, &curves);
         self.blend("destination-over");
+        if let Some(line) = single {
+            self.draw_earlier(ground, line);
+        }
         let room = ((self.bottom - self.top) / (2.9 * self.em())).clamp(2.0, 7.0);
         let has_numbers = single.is_some() || is_shared;
         let ticks = if has_numbers { value_ticks(first.line.param, first.range, room) } else { vec![] };
@@ -149,6 +157,9 @@ impl Plot<'_> {
         self.draw_events(ground, &subsystems);
         self.draw_notes(ground, &subsystems);
         self.draw_commands(ground, &subsystems);
+        if let Some(line) = single {
+            self.draw_extras(ground, line);
+        }
         self.draw_moment();
         if let Some(t) = hover.filter(|t| *t >= self.time.t0 && *t <= self.time.t1) {
             self.draw_reading(t, lines, &curves);

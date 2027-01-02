@@ -1,0 +1,330 @@
+/* Choosing and arranging the cards of the Bench page. */
+
+.arranging .bench-card {
+  border-color: var(--line-2);
+  cursor: grab;
+}
+
+/* What is moved fades, and the place that it would get is marked. */
+.arranging .bench-card.dragged,
+.tiles-editor .map-group.dragged {
+  opacity: .4;
+}
+
+.arranging .bench-card.target,
+.tiles-editor .map-group.target {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tile.choice.target {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.tiles-editor .map-group {
+  border-radius: var(--r-s);
+}
+
+.arranging .bench-card {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* A finger on a grip moves the thing. Anywhere else it scrolls. */
+.handle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--ink-3);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.handle:hover {
+  color: var(--ink);
+}
+
+.card-tools > .handle {
+  width: 1.75rem;
+  height: 1.875rem;
+}
+
+.tiles-editor .map-title {
+  align-items: center;
+  gap: .25rem;
+}
+
+.tiles-editor .map-title > .handle {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -.375rem;
+}
+
+.tile.choice > .handle {
+  position: absolute;
+  right: .15rem;
+  bottom: .1rem;
+  width: 2rem;
+  height: 1.6rem;
+}
+
+.tile.choice > .handle .icon {
+  position: static;
+}
+
+/* While the page is arranged, a click must not lead away from it. */
+.arranging .bench-card :is(header, .rows, .map) a {
+  pointer-events: none;
+}
+
+.card-tools {
+  display: flex;
+  align-items: center;
+  gap: .125rem;
+  margin: -.25rem -.35rem .125rem;
+}
+
+.card-tools > button {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.875rem;
+  border-radius: var(--r-s);
+  color: var(--ink-2);
+}
+
+.card-tools > button:hover:not(:disabled) {
+  background: var(--raise);
+  color: var(--ink);
+}
+
+.card-tools > button:disabled {
+  opacity: .35;
+}
+
+.card-tools > button.wide {
+  display: flex;
+  gap: .4rem;
+  width: auto;
+  padding: 0 .5rem;
+  font-size: calc(.8125rem * var(--fs));
+  font-weight: 500;
+}
+
+/* Large enough for a finger. */
+:root[data-narrow="true"] .card-tools > :is(button, .handle) {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+:root[data-narrow="true"] .card-tools > button.wide {
+  width: auto;
+}
+
+:root[data-narrow="true"] .tiles-editor .map-title > .handle {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+:root[data-narrow="true"] .tile.choice {
+  min-height: 4.25rem;
+}
+
+:root[data-narrow="true"] .tile.choice > .handle {
+  width: 2.75rem;
+  height: 2.25rem;
+}
+
+.card-tools .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.card-tools .seg button {
+  min-width: 1.75rem;
+  min-height: 1.5rem;
+  padding: 0 .4rem;
+  justify-content: center;
+  font-size: calc(.75rem * var(--fs));
+}
+
+.adder {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: .35rem;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--r-l);
+  color: var(--ink-2);
+}
+
+.adder:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* In sight however long the page is. */
+.edit-bar {
+  position: sticky;
+  bottom: .75rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem 1rem;
+  padding: .75rem 1.125rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-l);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* While a card is dragged, it may be dropped on what is behind the bar. */
+.edit-bar.aside {
+  opacity: .15;
+  pointer-events: none;
+}
+
+.edit-bar small {
+  display: block;
+}
+
+.edit-bar .banner {
+  flex-basis: 100%;
+}
+
+:root[data-narrow="true"] .edit-bar {
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .625rem .75rem;
+}
+
+:root[data-narrow="true"] .edit-bar .grow {
+  display: none;
+}
+
+.dialog.card-dialog {
+  width: min(66rem, calc(100vw - 1.5rem));
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.card-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: .625rem;
+}
+
+.chooser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  gap: 1.25rem;
+  min-height: 0;
+}
+
+.card-kinds {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  max-height: min(42rem, 72dvh);
+  overflow: auto;
+  padding: .125rem .5rem .125rem .125rem;
+}
+
+.card-kinds h3 {
+  margin-top: .5rem;
+  color: var(--ink-2);
+}
+
+.card-kinds > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: .5rem;
+}
+
+.card-kind {
+  display: grid;
+  align-content: start;
+  gap: .1rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+}
+
+.card-kind:hover {
+  border-color: var(--line-2);
+}
+
+.card-kind.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.card-kind small {
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+
+.card-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card-setup footer {
+  margin-top: auto;
+}
+
+.card-settings {
+  display: grid;
+  gap: .875rem;
+}
+
+.card-settings > * {
+  display: grid;
+  gap: .375rem;
+  justify-items: start;
+  color: var(--ink-2);
+  font-size: calc(.875rem * var(--fs));
+}
+
+.card-settings :is(select, input) {
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0 .625rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-m);
+  background: var(--sunk);
+  color: var(--ink);
+}
+
+.param-choice {
+  display: flex;
+  gap: .25rem;
+  width: 100%;
+}
+
+.param-choice button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.375rem;
+  color: var(--ink-3);
+}
+
+.tiles-editor {
+  display: grid;
+  gap: 1rem;
+  max-height: 68dvh;
+  overflow: auto;
+}
+
+:root[data-narrow="true"] .chooser {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-narrow="true"] .card-kinds {
+  max-height: 34dvh;
+}

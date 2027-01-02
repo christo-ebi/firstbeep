@@ -30,17 +30,17 @@
 Bench, subsystem, telemetry, compare, commands, runsheets, events, packets, traffic, tests and recordings.
 Light, dark, phone, tablet and wall. ECSS PUS, cFS and F´ packets.
 
-Measured on 31 December 2026 in the release build, with the processor slowed 6 times to stand in for a
+Measured on 2 January 2027 in the release build, with the processor slowed 6 times to stand in for a
 low-end laptop:
 
 | | Target | Result |
 |---|---|---|
-| Pause while in use | none over 50 ms | none on the six pages measured |
-| Enter to command sent | under 16 ms | 13 ms at most |
-| Frames per second | 60 | 58 to 60 |
-| App memory | under 250 MB, not growing | 5 to 6 MB, 0.2 MB more over 400 page changes |
-| Download | under 2.9 MB | **3.14 MB**, which the server sends as 1.14 MB |
-| Ready to use | | 2.6 to 3.1 s, partly spent on the demo's first hour |
+| Pause while in use | none over 50 ms | none on Bench, also with 60 cards, and none on charts and tables with all options on. **Still up to 75 ms on Packets, 90 ms on Compare with four lines, and 60 ms on Commands** |
+| Enter to command sent | under 16 ms | 12 to 15 ms, 19 ms on the Commands page |
+| Frames per second | 60 | 57 to 60 |
+| App memory | under 250 MB, not growing | 15 MB, nothing more over 400 page changes with everything switched on |
+| Download | under 2.9 MB | **4.2 MB**, compressed 1.5 MB. The cards and chart options are 0.6 MB of it |
+| Ready to use | | 2.7 to 3.0 s, partly spent on the demo's first hour |
 
 ### Step 2: A real link (done)
 Recorder, server, `firstbeep` command, mission files in KDL and test scripts in Starlark, over UDP.

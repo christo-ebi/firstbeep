@@ -40,13 +40,13 @@ fn place(event: &leptos::ev::MouseEvent, popover: web_sys::Element) {
 
 /// A "?" that explains how to read something.
 #[component]
-pub fn Help(id: &'static str, title: &'static str, children: Children) -> impl IntoView {
+pub fn Help(#[prop(into)] id: String, title: &'static str, children: Children) -> impl IntoView {
     let popover = NodeRef::<Div>::new();
     view! {
         <button
             type="button"
             class="help"
-            popovertarget=id
+            popovertarget=id.clone()
             aria-label=format!("Help: {title}")
             title=title
             on:click=move |e| {

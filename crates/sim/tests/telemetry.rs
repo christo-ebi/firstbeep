@@ -183,3 +183,19 @@ fn packets_are_named_for_people() {
     assert_eq!((direction_label(command.direction), command.name.as_str()), ("TC", "OBC.PING"));
     assert!(packets.any(|p| p.kind == MessageKind::CommandReport && p.name == "TC 41 completed"));
 }
+
+#[test]
+fn a_worked_out_value_ends_with_what_it_is_made_of() {
+    let mut bench = Bench::new();
+    bench.run(3);
+    let now = |bench: &Bench, param| bench.ground.history.latest(param);
+    let power = now(&bench, params::POWER);
+    let expected = now(&bench, params::BUS_V) * now(&bench, params::BUS_I);
+    assert!((power - expected).abs() < 3.0, "{power} W, and about {expected} W");
+    bench.play(Effect::Silence { subsystem: subsystems::EPS, seconds: 30.0 });
+    bench.run(12);
+    assert!(now(&bench, params::POWER).is_nan());
+    assert_eq!(bench.ground.health.of(params::POWER), Health::Stale);
+    bench.run(30);
+    assert_eq!(bench.ground.health.of(params::POWER), Health::Nominal);
+}

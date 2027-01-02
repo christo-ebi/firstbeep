@@ -113,6 +113,7 @@ impl Place<'_, '_> {
                 ref names => names.iter().filter_map(|name| self.parts.param(part, self.subsystem, name)).collect(),
             };
             for param in named {
+                self.parts.check_is_sent(part, param);
                 let encoding = self.parts.encoding_of(param)?;
                 if encoding.little && !bit.is_multiple_of(8) {
                     part.complain("A little endian value has to start at a whole byte. Use skip bits=…");

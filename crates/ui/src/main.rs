@@ -10,6 +10,7 @@
 
 mod app;
 mod browser;
+mod cards;
 mod charts;
 mod command_box;
 mod components;

@@ -12,7 +12,8 @@ impl Simulator {
 
     /// Makes the values of one second and sends the reports that are due.
     pub(super) fn send_telemetry(&mut self, t: f64) {
-        for (i, param) in Param::all().enumerate() {
+        // What is worked out on the ground is in no packet.
+        for (i, param) in Param::all().filter(|param| param.formula.is_none()).enumerate() {
             if !self.is_frozen(param) {
                 self.values[param] = self.next_value(param, i as f64, t);
             }

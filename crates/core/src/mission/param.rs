@@ -1,6 +1,6 @@
 //! Parameters: the values in telemetry.
 
-use super::{App, Encoding, handle};
+use super::{App, Encoding, Formula, handle};
 
 /// Marks a limit that is not set.
 pub const NOT_SET: f64 = f64::NAN;
@@ -34,8 +34,10 @@ pub struct ParamDef {
     /// Engineering unit, such as `V`. Empty if it has none.
     pub eng: &'static str,
     pub decimals: usize,
-    /// How it stands in a report.
+    /// How it stands in a report. Without a meaning for a value that is worked out.
     pub encoding: Encoding,
+    /// How it is worked out from others, if it is not in any report.
+    pub formula: Option<Formula>,
     /// Low alarm, low warning, high warning, high alarm.
     pub limits: [f64; 4],
     /// Names of its states, for a parameter that is not a number.

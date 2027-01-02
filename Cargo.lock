@@ -1095,6 +1095,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "firstbeep-cards"
+version = "0.1.0"
+dependencies = [
+ "firstbeep-core",
+ "firstbeep-sim",
+]
+
+[[package]]
 name = "firstbeep-core"
 version = "0.1.0"
 dependencies = [
@@ -1202,6 +1210,7 @@ name = "firstbeep-ui"
 version = "0.1.0"
 dependencies = [
  "console_error_panic_hook",
+ "firstbeep-cards",
  "firstbeep-core",
  "firstbeep-link",
  "js-sys",

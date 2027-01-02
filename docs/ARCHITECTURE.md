@@ -22,6 +22,7 @@ no simulator in them. The public demo is the same app with a pretend server next
 |---|---|
 | `proto` | Takes packets apart and builds them. `PacketStandard` has one implementation per standard |
 | `core` | The mission's tables, the command language, queues and runsheets, the traffic counters, and `Ground`, which holds everything received and sent |
+| `cards` | What the cards of the Bench page and the panels below charts show: calculations and drawings, without a screen |
 | `sim` | A spacecraft that speaks in packets, through the same `DataSource` as a real link will |
 | `demo` | The public demo, and nothing else: a pretend server for a browser, and the scenarios |
 | `link` | What the programs tell each other, and the session database |
@@ -357,6 +358,14 @@ the same `store` interface for long missions.
 - **Smoothing never hides data.** The smooth line is an average of short intervals. The
   true low and high are shaded behind it, samples past a limit get their own dot, and
   gaps always break the line. Raw mode shows every sample.
+- **Cards.** Each kind is one function in `cards/src/kinds`: it takes `Ground` and the settings of the card, and returns a
+  `Face`, which is texts and a drawing in percent. One renderer, `ui/src/cards`, shows all of them. So each kind can be
+  tested without a browser, and none can look different from the others. A new kind needs a line in
+  `core/src/mission/layout/kind.rs`, a function, and its name and explanation in `ui/src/cards/catalog.rs`. The compiler
+  complains if one is missing.
+- **Cards take turns.** Each is worked out once a second, at its own moment, so that many together never hold up the page.
+- **Options are off.** What charts and tables show beyond the usual is behind one button (`charts/extras`,
+  `telemetry/options.rs`) and costs nothing until it is switched on.
 - **Comparing** never puts two value axes on one plot. Parameters with the same unit share
   a scale; otherwise each line uses its own range and the page says so.
 - **All live data goes through `Ctx`,** which reads `Ground`. Going live means giving `Ground`

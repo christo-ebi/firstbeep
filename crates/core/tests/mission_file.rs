@@ -174,6 +174,32 @@ fn mission_files_in_old_recordings_can_still_be_read() {
     assert_eq!(problems(&old), Vec::<String>::new());
 }
 
+#[test]
+fn values_can_be_worked_out_from_others() {
+    let with = |calc: &str| {
+        SMALL.replace("param \"ERRORS\"", &format!("param \"HALF\" unit=\"V\" {calc}\n        param \"ERRORS\""))
+    };
+    install(load(&with("calc=\"BUS_V / 2\" { alarm high=16; }")).unwrap());
+    let half = Param::by_path("EPS.HALF").unwrap();
+    assert_eq!(half.formula.as_ref().unwrap().result(|_| 28.0), 14.0);
+    assert_eq!((half.decimals, half.text(14.0)), (2, "14.00 V".into()));
+    for (calc, expected) in [
+        ("calc=\"BUS_V +\"", "ends too early"),
+        ("calc=\"OLD * 2\"", "no parameter \"OLD\""),
+        ("calc=\"HALF * 2\"", "worked out later"),
+        ("calc=\"BUS_V\" type=\"u8\"", "has no type"),
+    ] {
+        let found = problems(&with(calc));
+        assert!(found.iter().any(|p| p.contains(expected)), "{calc}: {found:#?}");
+    }
+    // No packet can carry it, and `*` leaves it out.
+    let listed = with("calc=\"BUS_V\"").replace("values \"TEMP\"", "values \"HALF\"");
+    assert!(problems(&listed).iter().any(|p| p.contains("cannot be in a report")), "{:#?}", problems(&listed));
+    let all = with("calc=\"BUS_V\"")
+        .replace("values \"BUS_V\" \"SWITCHES\" \"ERRORS\"; skip 1; values \"TEMP\";", "values \"*\";");
+    assert_eq!(problems(&all), Vec::<String>::new());
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(300))]
 

@@ -36,7 +36,13 @@ pub fn HealthChip(#[prop(into)] health: Signal<Health>) -> impl IntoView {
 
 /// Where a value sits between its limits.
 #[component]
-pub fn LimitBar(param: Param, #[prop(into)] value: Signal<f64>) -> impl IntoView {
+pub fn LimitBar(
+    param: Param,
+    #[prop(into)] value: Signal<f64>,
+    /// How far the value went, if that is shown.
+    #[prop(into, default = Signal::from(None))]
+    reach: Signal<Option<(f64, f64)>>,
+) -> impl IntoView {
     let [low_alarm, low_warning, high_warning, high_alarm] = param.limits;
     if low_warning.is_nan() && high_warning.is_nan() {
         return view! { <span class="faint">"No limits"</span> }.into_any();
@@ -62,10 +68,17 @@ pub fn LimitBar(param: Param, #[prop(into)] value: Signal<f64>) -> impl IntoView
         let class = format!("pin {}", health_class(param.health_of(v)));
         (!v.is_nan()).then(|| view! { <i class=class style=format!("left:{:.1}%", percent(v))></i> })
     };
+    let went = move || {
+        reach.get().map(|(low, high)| {
+            let (left, right) = (percent(low), percent(high));
+            view! { <i class="went" style=format!("left:{left:.1}%;width:max({:.1}%, 2px)", right - left)></i> }
+        })
+    };
     let band = format!("left:{:.1}%;right:{:.1}%", percent(normal), 100.0 - percent(high_warning));
     view! {
         <span class="limits" title=title role="img" aria-label=title>
             <i class="band" style=band></i>
+            {went}
             {pin}
         </span>
     }

@@ -1,0 +1,15 @@
+[package]
+name = "firstbeep-cards"
+description = "What the cards of the Bench page show. Calculations and drawings, no screen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+firstbeep-core.workspace = true
+
+[dev-dependencies]
+firstbeep-sim.workspace = true
+
+[lints]
+workspace = true

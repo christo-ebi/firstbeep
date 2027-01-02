@@ -13,6 +13,7 @@ mod encoding;
 pub mod event_text;
 pub mod file;
 pub mod folder;
+mod formula;
 mod layout;
 pub mod messages;
 mod param;
@@ -29,7 +30,8 @@ use firstbeep_proto::{Capabilities, MessageKey, PacketStandard, Severity, Standa
 
 pub use command::{ArgDef, ArgKind, Command, CommandDef, Operation, ScheduleOperation};
 pub use encoding::{Encoding, NumberKind};
-pub use layout::Layout;
+pub use formula::Formula;
+pub use layout::{Card, Fits, Kind, Layout, MOST_CARDS, MOST_MINUTES, Size};
 pub use param::{Health, NOT_SET, Param, ParamDef};
 pub use report::{Contents, Report, ReportDef, Slot};
 pub use table::Table;

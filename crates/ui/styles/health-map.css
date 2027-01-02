@@ -164,35 +164,6 @@
   background: var(--ink-3);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: .875rem;
-}
-
-.subsystem-card {
-  display: grid;
-  gap: .375rem;
-}
-
-.subsystem-card:hover {
-  border-color: var(--line-2);
-}
-
-.subsystem-card strong {
-  display: block;
-  font-size: calc(1.25rem * var(--fs));
-  letter-spacing: -.01em;
-}
-
-.subsystem-card .row.end {
-  margin-top: .5rem;
-}
-
-.subsystem-card .muted {
-  font-size: calc(.8125rem * var(--fs));
-}
-
 .spark {
   width: 6rem;
   height: 1.5rem;
@@ -246,44 +217,6 @@
   gap: 1rem;
 }
 
-.bench-editor {
-  display: grid;
-  gap: 1.125rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.bench-editor > header p {
-  margin-top: .25rem;
-}
-
-/* In sight however long the list is. */
-.bench-editor > footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 0 -1.125rem -1.125rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .625rem 1rem;
-  padding: .875rem 1.125rem;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--r-l) var(--r-l);
-  background: var(--card);
-}
-
-:root[data-narrow="true"] .bench-editor > footer {
-  bottom: calc(3.75rem + env(safe-area-inset-bottom));
-}
-
-.bench-editor footer small {
-  display: block;
-}
-
-.bench-editor .map-title:hover b {
-  text-decoration: none;
-}
-
 .map-title .link {
   margin-left: .375rem;
 }
@@ -320,74 +253,5 @@
 }
 
 .tile.choice.dragged {
-  opacity: .4;
-}
-
-:root[data-narrow="true"] .bench-editor > footer {
-  gap: .5rem .875rem;
-  padding: .625rem 1.125rem;
-}
-
-:root[data-narrow="true"] .bench-editor footer .grow {
-  flex-basis: 100%;
-}
-
-:root[data-narrow="true"] .bench-editor footer small {
-  display: none;
-}
-
-.bench-editor > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .25rem 1rem;
-}
-
-.bench-editor > header .grow {
-  flex-basis: 18rem;
-}
-
-/* A card while it is being chosen: whether it is shown, and its value. */
-.card-choice {
-  display: grid;
-  gap: .625rem;
-  cursor: grab;
-}
-
-.card-choice button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .75rem;
-  text-align: left;
-}
-
-.card-choice label {
-  display: grid;
-  gap: .25rem;
-}
-
-.card-choice label span {
-  font-size: calc(.8125rem * var(--fs));
-}
-
-.card-choice select {
-  width: 100%;
-  min-height: 2.25rem;
-  padding: 0 .5rem;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-m);
-  background: var(--sunk);
-}
-
-.card-choice.off {
-  background: var(--sunk);
-}
-
-.card-choice.off b {
-  color: var(--ink-3);
-}
-
-.card-choice.dragged {
   opacity: .4;
 }

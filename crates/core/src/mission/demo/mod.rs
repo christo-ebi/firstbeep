@@ -86,6 +86,7 @@ names! { params: Param
     V3V3 = "EPS.V3V3",
     HEATER = "EPS.HEATER",
     PLD_RAIL = "EPS.PLD_RAIL",
+    POWER = "EPS.POWER",
     BAT_TEMP = "EPS.BAT_TEMP",
     BAT_SOC = "EPS.BAT_SOC",
     CPU = "OBC.CPU",

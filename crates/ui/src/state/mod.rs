@@ -6,6 +6,7 @@
 
 mod bench;
 mod desk;
+pub mod extras;
 mod runs;
 pub mod series;
 pub mod settings;
