@@ -5,6 +5,9 @@ use super::{App, Encoding, Formula, handle};
 /// Marks a limit that is not set.
 pub const NOT_SET: f64 = f64::NAN;
 
+/// Added to the number of a state that has no name.
+const NAMELESS: f64 = 1e12;
+
 /// Health of a value. The order is by severity, so the worst of several is
 /// their maximum.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
@@ -96,7 +99,8 @@ impl Param {
             return number;
         }
         let position = self.state_numbers.iter().position(|n| *n as f64 == number);
-        position.unwrap_or(self.state_numbers.len()) as f64
+        // One without a name keeps its number, far away from all positions.
+        position.map_or(NAMELESS + number, |position| position as f64)
     }
 
     /// The number that stands for a value in a packet.
@@ -104,7 +108,9 @@ impl Param {
         if self.state_numbers.is_empty() {
             return value;
         }
-        self.state_numbers.get(value.round() as usize).map_or(value, |n| *n as f64)
+        let position = (value >= 0.0).then_some(value.round() as usize);
+        let named = position.and_then(|at| self.state_numbers.get(at)).map(|n| *n as f64);
+        named.unwrap_or(if value > NAMELESS / 2.0 { value - NAMELESS } else { value })
     }
 
     pub fn is_number(self) -> bool {
@@ -142,7 +148,11 @@ impl Param {
         if !self.is_number() {
             // Converted without a look, a negative number would be the first state.
             let position = (value.round() >= 0.0).then_some(value.round() as usize);
-            return position.and_then(|at| self.states.get(at)).copied().unwrap_or("?").into();
+            return match position.and_then(|at| self.states.get(at)) {
+                Some(name) => (*name).into(),
+                None if value > NAMELESS / 2.0 => format!("? ({})", value - NAMELESS),
+                None => format!("? ({value})"),
+            };
         }
         let text = format!("{:.*}", self.decimals, value);
         match text.strip_prefix('-') {
@@ -210,7 +220,7 @@ mod tests {
         assert_eq!((WHEEL.text(-0.2), WHEEL.text(-12.0)), ("0 rpm".into(), "−12 rpm".into()));
         assert_eq!(
             (MODE.text(0.0), MODE.text(9.0), MODE.text(-1.0), CPU.text(f64::NAN)),
-            ("SAFE".into(), "?".into(), "?".into(), "—".into())
+            ("SAFE".into(), "? (9)".into(), "? (-1)".into(), "—".into())
         );
     }
 

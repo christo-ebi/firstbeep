@@ -13,14 +13,14 @@ mod reader;
 
 use std::collections::HashSet;
 
-use firstbeep_proto::MessageKey;
+use firstbeep_proto::{Ack, CommandPacket, EncodeError, EventReport, MessageKey, Standard, TelemetryPacket};
 use kdl::KdlDocument;
 
 pub use reader::Problem;
 use reader::{Node, Reader};
 
-use super::messages::{command_key, report_key};
-use super::{App, Command, Mission, Procedure, Report, Subsystem, install};
+use super::messages::{command_key, command_prefix, report_key};
+use super::{App, Command, EventDef, Mission, Procedure, Report, Subsystem, install, packets};
 use crate::language::{Entry, read_entry};
 use parts::Parts;
 
@@ -62,15 +62,17 @@ pub fn load(text: &str) -> Result<&'static Mission, Vec<Problem>> {
 
 /// Finds the place where braces go too deep. Braces in texts count too, which
 /// is harmless with a limit this high.
-fn check_depth(text: &str) -> Result<(), usize> {
+pub(super) fn check_depth(text: &str) -> Result<(), usize> {
     if text.len() > LONGEST {
         return Err(LONGEST);
     }
     let mut depth = 0usize;
-    for (at, byte) in text.bytes().enumerate() {
-        match byte {
-            b'{' | b'(' => depth += 1,
-            b'}' | b')' => depth = depth.saturating_sub(1),
+    let next = text.bytes().skip(1).chain([0]);
+    for (at, pair) in text.bytes().zip(next).enumerate() {
+        match pair {
+            // Comments can stand in comments too.
+            (b'{' | b'(', _) | (b'/', b'*') => depth += 1,
+            (b'}' | b')', _) | (b'*', b'/') => depth = depth.saturating_sub(1),
             _ => {}
         }
         if depth > DEEPEST {
@@ -173,6 +175,16 @@ fn check_messages(reader: &Reader, mission: &'static Mission, document: &KdlDocu
             reader.complain(at, format!("{} has the same number as another command", command.full_path()));
         }
     }
+    for event in &mission.events {
+        let same = |other: &&EventDef| other.app == event.app && other.id == event.id;
+        if mission.events.iter().filter(same).count() > 1 {
+            let at = line("event", event.app, event.name);
+            reader.complain(at, format!("Another event of this app has the number {} too", event.id));
+        }
+    }
+    if mission.standard == Standard::Pus {
+        check_numbers_fit(reader, mission, &line);
+    }
     for procedure in &mission.procedures {
         let problem = match read_entry(procedure.script, None) {
             Ok(Entry::Command(_) | Entry::Queue(_)) => continue,
@@ -184,6 +196,41 @@ fn check_messages(reader: &Reader, mission: &'static Mission, document: &KdlDocu
     }
     super::MISSION.set(before);
     super::STANDARD.set(standard);
+}
+
+/// PUS numbers reports, events and functions with as many bytes as the mission says. One
+/// that needs more would be cut, and stand for another one. So each is written into a
+/// packet and read again.
+fn check_numbers_fit(reader: &Reader, mission: &Mission, line: &impl Fn(&str, App, &str) -> usize) {
+    const HOW: &str = "needs more bytes than it has. See";
+    let is_same = |packet: Result<Vec<u8>, EncodeError>, key: MessageKey| {
+        packet.ok().and_then(|packet| Some(packets().read(&packet).ok()?.key == key)).unwrap_or(false)
+    };
+    for report in Report::all() {
+        let key = report_key(report);
+        if !is_same(packets().encode_telemetry(&TelemetryPacket { key, count: 0, time: 0.0, data: &[] }), key) {
+            let at = line("report", report.app, &report.number.to_string());
+            reader.complain(at, format!("The number {} {HOW} report-id-bytes", report.number));
+        }
+    }
+    for command in Command::offered() {
+        let (key, data) = (command_key(command), command_prefix(command));
+        if !is_same(packets().encode_command(&CommandPacket { key, count: 0, ack: Ack::ALL, data }), key) {
+            let at = line("command", command.app, command.name);
+            reader.complain(at, format!("The number of {} {HOW} function-id-bytes", command.name));
+        }
+    }
+    for event in &mission.events {
+        let sent = EventReport { id: event.id, severity: None, app: None, native: None, text: String::new() };
+        let read = packets().encode_event(event.app.apid, &sent, 0, 0.0).ok().and_then(|packet| {
+            let reading = packets().read(&packet).ok()?;
+            packets().read_event(&packet, &reading)
+        });
+        if read.is_none_or(|read| read.id != event.id) {
+            let at = line("event", event.app, event.name);
+            reader.complain(at, format!("The number {} {HOW} event-id-bytes", event.id));
+        }
+    }
 }
 
 /// Where a report or command of an app stands in the file.

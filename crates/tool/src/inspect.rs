@@ -3,11 +3,13 @@
 use std::path::Path;
 
 use firstbeep_core::format;
+use firstbeep_core::mission::install;
 use firstbeep_core::proto::packet::split;
 use firstbeep_link::record::seconds;
 use firstbeep_link::{IncidentKind, Reader, RecordKind};
 
-use crate::packet_counts::PacketCounts;
+use crate::check;
+use crate::packet_counts::{PacketCounts, many};
 
 /// Records that are read at a time.
 const PAGE: usize = 10_000;
@@ -19,6 +21,12 @@ pub fn run(path: &Path) -> Result<(), String> {
     let (first, last) = (seconds(overview.first_t), seconds(overview.last_t));
     println!("{} to {} UTC", format::stamp(first), format::stamp(last));
     println!("{} records, {} of them commands", overview.records, overview.commands);
+    // The mission says what a packet looks like, and so whether one is damaged.
+    let kept = reader.file("mission.kdl").map_err(explain)?;
+    match kept.and_then(|kept| check::read(&String::from_utf8_lossy(&kept), "the kept mission file").ok()) {
+        Some(mission) => install(mission),
+        None => println!("No mission file was kept with it, so damaged packets cannot be told from good ones"),
+    }
     let packets = count_packets(&reader).map_err(explain)?;
     println!("{} telemetry packets", packets.telemetry);
 
@@ -36,6 +44,9 @@ pub fn run(path: &Path) -> Result<(), String> {
         if incident.kind.is_loss() || incident.kind == IncidentKind::NotSent {
             problems.push(format!("{at}: {}", incident.kind.text(incident.count)));
         }
+    }
+    if packets.damaged > 0 {
+        problems.push(format!("{} arrived damaged", many(packets.damaged, "packet")));
     }
     problems.extend(packets.problems_since(&PacketCounts::default()));
     if problems.is_empty() {

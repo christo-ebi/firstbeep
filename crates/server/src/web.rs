@@ -234,12 +234,27 @@ pub fn is_here(from: SocketAddr, headers: &HeaderMap) -> bool {
         let name = name.as_str();
         name == "forwarded" || name.starts_with("x-forwarded") || name.starts_with("tailscale-") || name == "x-real-ip"
     });
-    let host = headers.get(header::HOST).and_then(|value| value.to_str().ok());
-    let is_name = host.is_some_and(|host| {
-        let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
-        name != "localhost" && name.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_err()
-    });
+    let is_name = name_of_host(headers).is_some();
     from.ip().is_loopback() && !is_passed_on && !is_name
+}
+
+/// The name in the address that the browser has open, unless it is a number or
+/// `localhost`.
+fn name_of_host(headers: &HeaderMap) -> Option<&str> {
+    let host = headers.get(header::HOST)?.to_str().ok()?;
+    let name = host.rsplit_once(':').filter(|(_, port)| port.parse::<u16>().is_ok()).map_or(host, |(name, _)| name);
+    let is_number = name.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok();
+    (name != "localhost" && !is_number).then_some(name)
+}
+
+/// Whether a page under this name can only be ours: a number, this computer's own name,
+/// or one in a Tailscale network, which nobody else can give away.
+pub fn has_trusted_name(headers: &HeaderMap) -> bool {
+    let Some(name) = name_of_host(headers) else { return true };
+    let own = nix::unistd::gethostname().ok().and_then(|own| own.into_string().ok()).unwrap_or_default();
+    let is_own =
+        !own.is_empty() && (name.eq_ignore_ascii_case(&own) || name.eq_ignore_ascii_case(&format!("{own}.local")));
+    is_own || name.to_ascii_lowercase().ends_with(".ts.net")
 }
 
 /// The test scripts, as `firstbeep-script --list` writes them.

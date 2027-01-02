@@ -195,12 +195,14 @@ impl PacketLog {
     /// Compares the sequence count with the packet before.
     pub(super) fn missing_before(&mut self, reading: &Reading, app: Option<App>) -> Option<Missing> {
         let last = *self.last.get(&reading.header.apid)?;
-        let number = skipped(last.count, reading.header.count).filter(|number| *number > 0)?;
+        let number = skipped(last.count, reading.header.count)?;
         let missing = Missing { first: next_count(last.count), number, since: last.t };
         if last.app == app {
             return Some(missing);
         }
-        self.unclaimed = Some(missing);
+        if number > 0 {
+            self.unclaimed = Some(missing);
+        }
         None
     }
 
@@ -226,11 +228,11 @@ impl PacketLog {
         let Some(app) = app else { return };
         if let Some(gap) = self.gaps.iter_mut().rev().find(|g| g.app == app && g.until.is_none()) {
             let shared = self.unclaimed.take_if(|m| m.since >= gap.t - 1.0);
-            (gap.until, gap.count) = (Some(t), missing.or(shared).map(|m| m.first));
+            (gap.until, gap.count) = (Some(t), missing.filter(|m| m.number > 0).or(shared).map(|m| m.first));
             if let Some(missing) = missing {
                 history.correct_lost(app, gap.t, t, missing.number);
             }
-        } else if let Some(Missing { first, number, since }) = missing {
+        } else if let Some(Missing { first, number, since }) = missing.filter(|m| m.number > 0) {
             history.count_lost(app, since, number);
             let until = Some(t.max(since + 1.0));
             self.gaps.push(Gap { id: ids.next(), app, t: since, until, count: Some(first) });

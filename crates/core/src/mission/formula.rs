@@ -73,10 +73,10 @@ impl Formula {
                     }
                 }
             };
-            stack.push(result);
+            // Divided by zero is no value either, also where the rest would hide it.
+            stack.push(if result.is_finite() { result } else { f64::NAN });
         }
-        // Divided by zero is no value either.
-        stack.pop().filter(|result| result.is_finite()).unwrap_or(f64::NAN)
+        stack.pop().unwrap_or(f64::NAN)
     }
 }
 

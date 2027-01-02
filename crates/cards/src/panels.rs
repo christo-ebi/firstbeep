@@ -46,7 +46,7 @@ pub fn switches(history: &History, params: &[Param], window: Window) -> Vec<Lane
 pub fn measured(history: &History, param: Param, a: f64, b: f64) -> Vec<(&'static str, String)> {
     let (from, to) = (a.min(b).round(), a.max(b).round());
     let values = history.between(param, from, to);
-    let at = |t: f64| mean(history.between(param, t - 1.0, t + 1.0));
+    let at = |t: f64| history.known_at(param, t);
     let mut facts = vec![("A to B", format::span(to - from))];
     if let (Some(first), Some(last), true) = (at(from), at(to), param.is_number()) {
         let change = last - first;
@@ -76,9 +76,18 @@ pub fn frequencies(ground: &Ground, param: Param, from: f64, to: f64) -> Option<
     const MOST: f64 = 1024.0;
     const BARS: usize = 128;
     let values = ground.history.between(param, from.max(to - MOST + 1.0), to);
-    let all = spectrum(values);
+    let step = ground.history.usual_step(param).unwrap_or(1.0).max(1.0);
+    let mut all = spectrum(values);
+    // Faster than twice the time between two values, nothing can be seen. What the
+    // spectrum has there comes from the straight lines between them.
+    all.truncate((values.len() as f64 / (2.0 * step)).floor() as usize);
     if all.len() < 16 {
         return None;
+    }
+    // What rounding leaves of a value that never changes is no rhythm.
+    let size_of_values = values.iter().filter(|v| !v.is_nan()).fold(0.0, |most: f64, v| most.max(v.abs()));
+    if all.iter().all(|strength| *strength < size_of_values * 1e-9) {
+        all.fill(0.0);
     }
     let size = all.len().div_ceil(BARS);
     // The strongest of several is shown, so that no rhythm disappears.
@@ -93,24 +102,32 @@ pub fn frequencies(ground: &Ground, param: Param, from: f64, to: f64) -> Option<
     drawing.add(Tone::Line(0), Style::Fill, path);
     drawing.add(Tone::Grid, Style::Thin, level(100.0));
     for period in [20.0, 10.0, 5.0, 4.0, 3.0, 2.5] {
-        drawing.label(Place::Below, 200.0 / period, 100.0, format!("{period} s"));
+        // The right edge is the fastest that can be seen: every two values.
+        drawing.label(Place::Below, 200.0 / period, 100.0, format!("{} s", period * step));
     }
     Some((drawing, strongest(&all, values.len() as f64)))
 }
 
-/// The rhythm that stands out, if there is one. The slowest are rather a part of a
-/// single movement.
+/// The rhythm that stands out, if there is one. Three whole turns have to be in view, or
+/// it can just as well be a single movement.
 fn strongest(all: &[f64], seconds: f64) -> String {
-    const SLOWEST: usize = 4;
+    const TURNS: usize = 3;
     let mut sorted = all.to_vec();
     sorted.sort_by(f64::total_cmp);
     let middle = sorted.get(sorted.len() / 2).copied().unwrap_or(0.0);
-    let found = all.iter().enumerate().skip(SLOWEST).max_by(|a, b| a.1.total_cmp(b.1));
+    let text = |period: f64| if period < 60.0 { format!("{period:.1} s") } else { format::span(period.round()) };
+    let found = all.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1));
     match found.filter(|(_, strength)| **strength > middle * 6.0 && **strength > 0.0) {
-        Some((at, _)) => {
-            let period = seconds / (at as f64 + 1.0);
-            let text = if period < 60.0 { format!("{period:.1} s") } else { format::span(period.round()) };
-            format!("Strongest: every {text}")
+        Some((at, _)) if at + 1 < TURNS => {
+            format!("No rhythm, or one slower than every {}", text(seconds / TURNS as f64))
+        }
+        Some((at, strength)) => {
+            // Between two places of the spectrum, the one beside it says where.
+            let beside = |i: Option<usize>| i.and_then(|i| all.get(i)).copied().unwrap_or(0.0);
+            let (before, after) = (beside(at.checked_sub(1)), beside(Some(at + 1)));
+            let bend = before - 2.0 * strength + after;
+            let shift = if bend < 0.0 { ((before - after) / (2.0 * bend)).clamp(-0.5, 0.5) } else { 0.0 };
+            format!("Strongest: every {}", text(seconds / (at as f64 + 1.0 + shift)))
         }
         None => "No rhythm stands out".into(),
     }
@@ -133,5 +150,7 @@ mod tests {
         all[24] = 9.0;
         assert_eq!(strongest(&all, 200.0), "Strongest: every 8.0 s");
         assert_eq!(strongest(&vec![0.0; 100], 200.0), "No rhythm stands out");
+        all[0] = 99.0;
+        assert_eq!(strongest(&all, 200.0), "No rhythm, or one slower than every 1 min 7 s");
     }
 }

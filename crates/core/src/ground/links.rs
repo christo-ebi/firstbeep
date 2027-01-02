@@ -27,7 +27,11 @@ impl Links {
     /// the seconds between two reports.
     pub fn silent_apps(&self, second: f64, period: &Table<Report, u32>) -> Vec<App> {
         let heartbeats = Report::all().filter(|r| r.is_heartbeat() && r.app.subsystem.origin != Origin::Absent);
-        let is_late = |r: &Report| self.heard[r.app].is_some_and(|t| second - t >= f64::from(period[*r]));
+        // Once each time that one was due, not each second.
+        let is_late = |r: &Report| {
+            let usual = f64::from(period[*r]).max(1.0);
+            self.heard[r.app].is_some_and(|t| second - t >= usual && (second - t) % usual < 1.0)
+        };
         heartbeats.filter(is_late).map(|r| r.app).collect()
     }
 

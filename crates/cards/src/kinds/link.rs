@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use firstbeep_core::format;
 use firstbeep_core::ground::{Ground, PacketTotals};
-use firstbeep_core::mission::{App, Card, Origin};
+use firstbeep_core::mission::{App, Card, Origin, Report};
 use firstbeep_core::proto::Direction;
 
 use crate::course::{Window, room, time_marks};
@@ -66,7 +66,7 @@ pub fn rhythm(ground: &Ground) -> Face {
         }
     }
     let apps: Vec<App> = App::all().filter(|app| app.subsystem.origin != Origin::Absent).take(APPS).collect();
-    let mut unsteady: Option<(f64, App)> = None;
+    let (mut uneven, mut silent) = (vec![], vec![]);
     let mut lanes = vec![];
     for app in apps {
         let times = arrivals.remove(&app).unwrap_or_default();
@@ -75,8 +75,15 @@ pub fn rhythm(ground: &Ground) -> Face {
         let mut beats: Vec<f64> = times.iter().map(|t| t.floor()).collect();
         beats.dedup();
         let pauses: Vec<f64> = beats.iter().zip(beats.iter().skip(1)).map(|(a, b)| a - b).collect();
-        if let Some((_, noise)) = spread(&pauses).filter(|(_, noise)| *noise > unsteady.map_or(0.3, |(n, _)| n)) {
-            unsteady = Some((noise, app));
+        // Something should have come by now, if it still comes as usual.
+        let is_due = |report: Report| (1..=(SECONDS / 2.5) as u32).contains(&ground.report_periods[report]);
+        let has_regular = Report::all().any(|report| report.app == app && is_due(report));
+        let quiet_for = times.first().map_or(SECONDS, |newest| to - newest);
+        let slowest = pauses.iter().copied().fold(1.0, f64::max);
+        if has_regular && (times.is_empty() || quiet_for > slowest * 2.5 + 1.0) {
+            silent.push(app.label());
+        } else if spread(&pauses).is_some_and(|(_, noise)| noise > 0.3) {
+            uneven.push(app.label());
         }
         let mut drawing = Drawing::default();
         drawing.add(if times.is_empty() { Tone::Stale } else { Tone::Ok }, Style::Bar, marks);
@@ -85,12 +92,16 @@ pub fn rhythm(ground: &Ground) -> Face {
     if let Some(last) = lanes.last_mut() {
         last.drawing.times(window.from, window.to, 2);
     }
-    let foot = unsteady.map_or("All come regularly".into(), |(_, app)| format!("{} comes unevenly", app.label()));
+    let named = |apps: Vec<String>, what: &str| (!apps.is_empty()).then(|| format!("{what}: {}", apps.join(", ")));
+    let mut foot: Vec<String> = [named(silent, "Silent"), named(uneven, "Uneven")].into_iter().flatten().collect();
+    if foot.is_empty() {
+        foot.push("All come regularly".into());
+    }
     Face {
         title: "Packet rhythm".into(),
         sub: format!("last {SECONDS:.0} s"),
         body: Body::Lanes(lanes),
-        foot: vec![foot],
+        foot,
         ..Face::default()
     }
 }

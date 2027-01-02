@@ -168,8 +168,12 @@ fn timing(sent: &SentCommand, end: f64) -> impl IntoView + use<> {
         Outcome::Done | Outcome::Failed => format!("{from:.1} s"),
         Outcome::Running => "…".into(),
         Outcome::TimedOut => {
-            bars.push(whole("none"));
-            "No answer".into()
+            if sent.is_unheard() {
+                bars.push(whole("none"));
+                "No answer".into()
+            } else {
+                "Not confirmed".into()
+            }
         }
         Outcome::Unconfirmed if is_accepted => "Accepted".into(),
         Outcome::Unconfirmed => {

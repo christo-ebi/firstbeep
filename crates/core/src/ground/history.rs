@@ -41,6 +41,8 @@ pub struct History {
     /// For how many seconds each value is current. Without end for one that is
     /// only sent when it changes, as long as anything at all is received.
     fresh: Table<Param, f64>,
+    /// Seconds between two values. Without end for one that is only sent when it changes.
+    every: Table<Param, f64>,
     /// The second in which something was last received.
     heard: f64,
     /// The last value of all, and exactly when it arrived.
@@ -57,6 +59,7 @@ impl History {
             counts: Table::filled(VecDeque::new),
             newest: Table::filled(|| None),
             fresh: Table::filled(|| FRESH),
+            every: Table::filled(|| 1.0),
             heard: start,
         };
         history.open_second();
@@ -93,7 +96,8 @@ impl History {
         if missing >= HISTORY_SECONDS as f64 {
             // Nothing on record would still be visible.
             let fresh = std::mem::replace(&mut self.fresh, Table::filled(|| FRESH));
-            *self = History { fresh, ..History::new(t.floor()) };
+            let every = std::mem::replace(&mut self.every, Table::filled(|| 1.0));
+            *self = History { fresh, every, ..History::new(t.floor()) };
             return;
         }
         (0..missing as usize).for_each(|_| self.open_second());
@@ -168,7 +172,24 @@ impl History {
             let age = self.last_t() - t.floor();
             age <= self.fresh[param] && (self.fresh[param].is_finite() || self.last_t() - self.heard <= FRESH)
         };
+        // What is worked out is as old as what it is made of.
+        if let Some(formula) = &param.formula
+            && formula.params().any(|other| self.latest(other).is_nan())
+        {
+            return f64::NAN;
+        }
         self.newest[param].filter(|(t, _)| is_current(*t)).map_or(f64::NAN, |(_, value)| value)
+    }
+
+    /// Seconds between two values, if they come regularly.
+    pub fn usual_step(&self, param: Param) -> Option<f64> {
+        Some(self.every[param]).filter(|seconds| seconds.is_finite())
+    }
+
+    /// The last value at a moment: one from then, or from before if it comes less often.
+    pub fn known_at(&self, param: Param, t: f64) -> Option<f64> {
+        let pause = self.usual_pause(param).min(HISTORY_SECONDS as f64);
+        self.between(param, t - pause, t).iter().rev().copied().find(|v| !v.is_nan())
     }
 
     /// Longest pause between two values that is nothing unusual, in seconds.
@@ -179,16 +200,21 @@ impl History {
     /// Learns how often each report is sent.
     pub(super) fn expect_reports(&mut self, periods: &Table<Report, u32>) {
         let mut fresh = Table::filled(|| f64::INFINITY);
+        let mut every = Table::filled(|| f64::INFINITY);
         for report in Report::all().filter(|report| periods[*report] > 0) {
             let Contents::Values { slots, .. } = report.contents else { continue };
             let seconds = (FRESH_PERIODS * f64::from(periods[report])).max(FRESH);
-            slots.iter().for_each(|slot| fresh[slot.param] = fresh[slot.param].min(seconds));
+            let period = f64::from(periods[report]);
+            slots.iter().for_each(|slot| {
+                fresh[slot.param] = fresh[slot.param].min(seconds);
+                every[slot.param] = every[slot.param].min(period);
+            });
         }
         // Worked out every second, as long as there is something to work with.
         for param in Param::all().filter(|param| param.formula.is_some()) {
-            fresh[param] = FRESH;
+            (fresh[param], every[param]) = (FRESH, 1.0);
         }
-        self.fresh = fresh;
+        (self.fresh, self.every) = (fresh, every);
     }
 
     /// The last value that arrived after a moment. For checks, which must not
@@ -197,11 +223,9 @@ impl History {
         self.newest[param].filter(|(arrived, _)| *arrived > t).map(|(_, value)| value)
     }
 
-    /// The last value that was received, and in which second.
+    /// The last value that was received, and in which second, however old it is.
     pub fn last_received(&self, param: Param) -> Option<(f64, f64)> {
-        let values = &self.values[param];
-        let (at, value) = values.iter().enumerate().rev().find(|(_, v)| !v.is_nan())?;
-        Some((self.first_t + at as f64, *value))
+        self.newest[param].map(|(t, value)| (t.floor(), value))
     }
 
     /// Values from `t` to now, one per second. Seconds without a value are not

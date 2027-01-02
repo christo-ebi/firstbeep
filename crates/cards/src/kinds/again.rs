@@ -4,7 +4,7 @@ use firstbeep_core::mission::{Card, Param};
 use crate::course::least_range;
 use crate::drawing::{Drawing, Place, Range, Style, Tone, upright};
 use crate::face::{Body, Face};
-use crate::numbers::spread;
+use crate::numbers::{lowest_and_highest, quantiles, spread};
 use crate::words::signed;
 
 const BEFORE: f64 = 5.0;
@@ -31,20 +31,51 @@ fn line(values: &[f64], range: Range) -> String {
     path
 }
 
-/// What was different this time, at the end.
+/// The first seconds after sending in which this run was where no earlier one had been.
+fn leaves(param: Param, now: &[f64], before: &[&[f64]]) -> Option<(f64, f64)> {
+    /// A reaction can be seen a second earlier or later, depending on when it is reported.
+    const LATER: usize = 1;
+    // How much it changes from second to second. The median, so that the reaction itself
+    // does not count as noise.
+    let steps = before.iter().flat_map(|run| run.iter().zip(run.iter().skip(1)).map(|(a, b)| (a - b).abs()));
+    let steps: Vec<f64> = steps.collect();
+    let noise = quantiles(&steps, [0.5])?[0] * 1.4826 / std::f64::consts::SQRT_2;
+    let small = (noise * 5.0).max(param.noise * 3.0).max(10f64.powi(-(param.decimals as i32)) * 1.5);
+    let is_new = |(i, value): (usize, &f64)| {
+        let near = before.iter().filter_map(|run| run.get(i.saturating_sub(LATER)..(i + LATER + 1).min(run.len())));
+        let (low, high) = lowest_and_highest_of(near)?;
+        (*value < low - small || *value > high + small).then_some(i as f64 - BEFORE)
+    };
+    let mut new = now.iter().enumerate().skip(BEFORE as usize).filter_map(is_new);
+    let first = new.next()?;
+    Some((first, new.next_back().unwrap_or(first)))
+}
+
+fn lowest_and_highest_of<'a>(parts: impl Iterator<Item = &'a [f64]>) -> Option<(f64, f64)> {
+    let ranges = parts.filter_map(lowest_and_highest);
+    ranges.reduce(|(low, high), (l, h)| (low.min(l), high.max(h)))
+}
+
+/// What was different this time: at the end, or else on the way there.
 fn difference(param: Param, now: &[f64], before: &[&[f64]]) -> Option<String> {
     const END: usize = 5;
     let end = |values: &[f64]| spread(values.get((BEFORE + AFTER) as usize - END..)?);
-    let (now, noise) = end(now)?;
+    let (last, noise) = end(now)?;
     let ends: Vec<f64> = before.iter().filter_map(|values| Some(end(values)?.0)).collect();
-    let usual = ends.iter().sum::<f64>() / ends.len().max(1) as f64;
+    if ends.is_empty() {
+        return Some("First time".into());
+    }
+    let usual = ends.iter().sum::<f64>() / ends.len() as f64;
     let varies = ends.iter().map(|end| (end - usual).abs()).fold(0.0, f64::max);
     let small = (varies + noise * 2.0).max(param.noise + param.swing).max(10f64.powi(-(param.decimals as i32)));
-    let change = now - usual;
-    Some(match ends.len() {
-        0 => "First time".into(),
-        _ if change.abs() <= small * 1.5 => "As before".into(),
-        _ => format!("{} compared with before", signed(param, change)),
+    let change = last - usual;
+    if change.abs() > small * 1.5 {
+        return Some(format!("{} compared with before", signed(param, change)));
+    }
+    Some(match leaves(param, now, before) {
+        None => "As before".into(),
+        Some((from, to)) if to - from < 1.0 => format!("Different {from:.0} s after sending"),
+        Some((from, to)) => format!("Different {from:.0} to {to:.0} s after sending"),
     })
 }
 
@@ -105,6 +136,13 @@ mod tests {
         let text = |now: &[f64]| difference(BUS_I, now, &before).unwrap();
         assert_eq!(text(&run(2.24)), "As before");
         assert_eq!(text(&run(1.5)), "−0.72 A compared with before");
+        // The same end, but the way there was not the same.
+        let mut late = run(2.2);
+        late[6..12].fill(1.3);
+        assert_eq!(text(&late), "Different 2 to 6 s after sending");
+        let mut peak = run(2.2);
+        peak[20] = 5.0;
+        assert_eq!(text(&peak), "Different 15 s after sending");
         assert_eq!(difference(BUS_I, &usual, &[]).unwrap(), "First time");
         assert_eq!(difference(BUS_I, &usual[..10], &before), None);
     }

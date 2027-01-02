@@ -7,6 +7,8 @@ use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, channel};
+use std::thread;
 use std::time::Duration;
 
 use firstbeep_core::run::{TestLine, Verdict};
@@ -213,7 +215,13 @@ impl Server {
         println!("{} ({}: {})", if test.about.is_empty() { &test.name } else { &test.about }, test.file, test.name);
         self.tell(&FromScreen::RunTest { tag: 0, at: 0, file: test.file.clone(), test: test.name.clone() })?;
         let mut started = None;
+        let mut asked: Option<Receiver<bool>> = None;
         loop {
+            // The test can end while nobody has answered yet.
+            if let Some(yes) = asked.as_ref().and_then(|answer| answer.try_recv().ok()) {
+                asked = None;
+                self.tell(&FromScreen::AnswerTest { yes })?;
+            }
             if self.wants_stop.swap(false, Ordering::Relaxed) {
                 eprintln!("Stopping. Press Ctrl+C again to stop tidying up as well");
                 self.tell(&FromScreen::StopTest)?;
@@ -235,8 +243,7 @@ impl Server {
                         println!("  {sign} {line:>3}  {text}  {note}");
                     }
                     Some(TestLine::Asked(question)) => {
-                        let yes = ask(&question)?;
-                        self.tell(&FromScreen::AnswerTest { yes })?;
+                        asked = Some(ask(&question)?);
                     }
                     Some(TestLine::Ended { verdict, note }) => {
                         let Some(started) = started else { continue };
@@ -251,11 +258,18 @@ impl Server {
     }
 }
 
-fn ask(question: &str) -> Result<bool, String> {
+/// Asks in the terminal. The answer comes when it comes.
+fn ask(question: &str) -> Result<Receiver<bool>, String> {
     print!("  ? {question} (y/n) ");
-    let mut answer = String::new();
-    io::stdout().flush().and_then(|()| io::stdin().lock().read_line(&mut answer)).map_err(|e| e.to_string())?;
-    Ok(answer.trim().to_lowercase().starts_with('y'))
+    io::stdout().flush().map_err(|e| e.to_string())?;
+    let (tell, answer) = channel();
+    thread::spawn(move || {
+        let mut line = String::new();
+        // Without any input, nobody can say yes.
+        let _ = io::stdin().lock().read_line(&mut line);
+        let _ = tell.send(line.trim().to_lowercase().starts_with('y'));
+    });
+    Ok(answer)
 }
 
 /// The results in the form that build servers read.

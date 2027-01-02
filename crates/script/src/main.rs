@@ -106,6 +106,8 @@ fn now() -> f64 {
     seconds(record::now())
 }
 
+/// How long a test may go on without a server, to end by itself.
+const GRACE: Duration = Duration::from_secs(2);
 const PAUSE: Duration = Duration::from_millis(10);
 
 /// The connection to the server.
@@ -154,6 +156,10 @@ impl Link {
             }
         }
         self.lock().has_ended = true;
+        // A test that asks for something is told. One that only calculates never asks, and
+        // would go on for ever without anybody to hear of it.
+        thread::sleep(GRACE);
+        std::process::exit(1);
     }
 
     fn say(&self, message: &FromScreen) {

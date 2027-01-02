@@ -30,7 +30,7 @@ use firstbeep_users::{Role, fingerprint, new_token, write_private};
 use tokio::sync::Semaphore;
 
 use crate::answers::Problem;
-use crate::web::{Shared, is_here};
+use crate::web::{Shared, has_trusted_name, is_here};
 use guesses::Guesses;
 use known::Known;
 pub use routes::routes;
@@ -294,6 +294,13 @@ pub async fn guard(
     request: Request,
     next: Next,
 ) -> Response {
+    // Any web page can make a name of its own lead to this computer, and then read along.
+    // With users it would have to sign in, without them the name has to be one of ours.
+    let is_open = shared.access.commanders().is_ok_and(|users| users.is_none());
+    if is_open && !has_trusted_name(request.headers()) {
+        let how = "Open this page by its number, such as http://127.0.0.1:8090, or add users with: firstbeep user add";
+        return Problem(StatusCode::FORBIDDEN, how.into()).into_response();
+    }
     let mut response = match shared.access.who(from, request.headers()) {
         Ok(_) => next.run(request).await,
         Err(closed) => Problem::from(closed).into_response(),

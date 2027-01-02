@@ -21,9 +21,16 @@ pub fn ChartTable(lines: Memo<Vec<ChartLine>>, view: ChartView) -> impl IntoView
             let shown = times.filter(|t| *t >= ground.history.first_t() && *t > end - window.span);
             let row = |t: f64| {
                 let cell = |line: &ChartLine| {
-                    let value = ground.history.at(line.param, t);
-                    let class = format!("num r {}", health_text_class(line.param.health_of(value)));
-                    view! { <td class=class>{line.param.text(value)}</td> }
+                    let param = line.param;
+                    let value = ground.history.known_at(param, t).unwrap_or(f64::NAN);
+                    // A row stands for the time since the row below it. What it would hide is said.
+                    let went = ground.history.range(param, t - step + 1.0, t).filter(|_| param.is_number());
+                    let went = went.map(|(low, high)| (param.number(low), param.number(high)));
+                    let went = went.filter(|(low, high)| step > 1.0 && low != high);
+                    let went =
+                        went.map(|(low, high)| view! { <small class="muted">{format!(" ({low} to {high})")}</small> });
+                    let class = format!("num r {}", health_text_class(param.health_of(value)));
+                    view! { <td class=class>{param.text(value)}{went}</td> }
                 };
                 let cells = lines.iter().map(cell).collect_view();
                 view! { <tr><td class="num">{format::clock(t)}</td>{cells}</tr> }

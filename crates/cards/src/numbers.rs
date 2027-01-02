@@ -54,6 +54,25 @@ pub struct Trend {
     pub slope: f64,
     /// How far the values usually are from the line.
     pub noise: f64,
+    /// How many seconds it covers.
+    pub seconds: f64,
+    /// How many independent values it rests on. Fewer than there are, if each is much
+    /// like the one before.
+    pub weight: f64,
+}
+
+impl Trend {
+    /// How unsure the change over the whole time is, as a standard deviation.
+    pub fn doubt(self) -> f64 {
+        self.noise * (12.0 / self.weight).sqrt()
+    }
+
+    /// How unsure a value is so many seconds after the end: its own noise, and what is not
+    /// known about height and slope of the line.
+    pub fn doubt_at(self, ahead: f64) -> f64 {
+        let away = 0.5 + ahead / self.seconds.max(1.0);
+        self.noise * (1.0 + (1.0 + 12.0 * away * away) / self.weight).sqrt()
+    }
 }
 
 /// The line with the least squares. None for fewer than ten values.
@@ -69,8 +88,12 @@ pub fn trend(values: &[f64]) -> Option<Trend> {
     let (xx, xy) = points().fold((0.0, 0.0), |(xx, xy), p| (xx + (p.0 - x).powi(2), xy + (p.0 - x) * (p.1 - y)));
     let slope = if xx > 0.0 { xy / xx } else { 0.0 };
     let end = y - slope * x;
-    let noise = (points().map(|p| (p.1 - end - slope * p.0).powi(2)).sum::<f64>() / n).sqrt();
-    Some(Trend { end, slope, noise })
+    let rest: Vec<f64> = points().map(|p| p.1 - end - slope * p.0).collect();
+    let square = rest.iter().map(|v| v * v).sum::<f64>();
+    let next = rest.iter().zip(rest.iter().skip(1)).map(|(a, b)| a * b).sum::<f64>();
+    let alike = if square > 0.0 { (next / square).clamp(0.0, 0.999) } else { 0.0 };
+    let weight = (n * (1.0 - alike) / (1.0 + alike)).max(3.0);
+    Some(Trend { end, slope, noise: (square / n).sqrt(), seconds: last, weight })
 }
 
 /// Each value together with those before it, which count less and less. `weight` is

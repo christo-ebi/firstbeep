@@ -32,7 +32,8 @@ pub fn orbit(ground: &Ground, card: &Card, param: Param) -> Face {
     drawing.add(Tone::Quiet, Style::Line, quiet);
     drawing.add(Tone::Line(0), Style::Line, now.line(|v| range.y(v)));
     for part in [0.75, 0.5, 0.25] {
-        let text = format!("−{:.0} min", length * part / 60.0);
+        let back = length * part;
+        let text = if length < 600.0 { format!("−{back:.0} s") } else { format!("−{:.0} min", back / 60.0) };
         drawing.label(Place::Below, (1.0 - part) * 100.0, 100.0, text);
     }
     let mut names = vec![(Tone::Line(0), "Last orbit".to_string())];

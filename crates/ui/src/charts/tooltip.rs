@@ -60,6 +60,11 @@ fn bucket_around(ground: &Ground, param: Param, t: f64, size: f64) -> Option<Pt>
     let from = (t - (size - 1.0) / 2.0).round();
     let values = ground.history.between(param, from, from + size - 1.0);
     let values: Vec<f64> = values.iter().filter(|v| !v.is_nan()).copied().collect();
+    if values.is_empty() {
+        // Between two reports that come less often, the last one still holds.
+        let value = ground.history.known_at(param, from + size - 1.0)?;
+        return Some(Pt { t, mean: value, lo: value, hi: value });
+    }
     let (lo, hi) = ground.history.range(param, from, from + size - 1.0)?;
     point(t, &values).map(|point| Pt { lo, hi, ..point })
 }

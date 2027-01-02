@@ -290,6 +290,9 @@ pub(super) fn read_choices(node: Node, encoding: Encoding) -> (&'static [&'stati
             node.complain(format!("\"{name}\" is there twice"));
         }
     }
+    if numbers.iter().enumerate().any(|(i, n)| numbers.iter().take(i).any(|other| other == n)) {
+        node.complain("Two names have the same number");
+    }
     let (low, high) = encoding.range();
     let used = if numbers.is_empty() { vec![0, names.len() as i64 - 1] } else { numbers.clone() };
     if used.iter().any(|n| (*n as f64) < low || *n as f64 > high) {

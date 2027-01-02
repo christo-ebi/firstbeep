@@ -12,18 +12,26 @@ pub fn Numbers(param: Param, view: ChartView) -> impl IntoView {
         let window = view.window.get();
         ctx.read(Topic::Values, |ground| {
             let (from, to) = window.edges(ground.history.last_t());
-            summary(param, ground.history.between(param, from, to), ground.history.range(param, from, to))
+            summary(
+                param,
+                ground.history.between(param, from, to),
+                ground.history.range(param, from, to),
+                ground.history.usual_step(param),
+            )
         })
     };
     let row = |(name, value): (&'static str, String)| view! { <div><dt>{name}</dt><dd class="num">{value}</dd></div> };
     view! { <dl class="stats">{move || rows().into_iter().map(row).collect_view()}</dl> }
 }
 
-fn summary(param: Param, values: &[f64], went: Option<(f64, f64)>) -> [(&'static str, String); 6] {
+fn summary(param: Param, values: &[f64], went: Option<(f64, f64)>, step: Option<f64>) -> [(&'static str, String); 6] {
     let known: Vec<f64> = values.iter().filter(|v| !v.is_nan()).copied().collect();
     let text = |v: Option<f64>| v.filter(|_| param.is_number()).map_or("—".into(), |v| param.text(v));
     let average = (!known.is_empty()).then(|| known.iter().sum::<f64>() / known.len() as f64);
-    let received = if values.is_empty() { 0.0 } else { known.len() as f64 / values.len() as f64 * 100.0 };
+    // Measured against how often one is due. For one that is only sent when it changes,
+    // nobody can say how many there should have been.
+    let due = step.map(|step| (values.len() as f64 / step.max(1.0)).max(1.0));
+    let received = due.map_or("—".into(), |due| format!("{:.1}%", (known.len() as f64 / due * 100.0).min(100.0)));
     let [low_alarm, low_warning, high_warning, high_alarm] = param.limits;
     [
         ("Low", text(went.map(|(low, _)| low))),
@@ -31,7 +39,7 @@ fn summary(param: Param, values: &[f64], went: Option<(f64, f64)>) -> [(&'static
         ("High", text(went.map(|(_, high)| high))),
         ("Normal range", limits(param, low_warning, high_warning)),
         ("Alarm range", limits(param, low_alarm, high_alarm)),
-        ("Samples received", format!("{received:.1}%")),
+        ("Samples received", received),
     ]
 }
 

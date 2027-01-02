@@ -44,29 +44,35 @@ pub fn LimitBar(
     reach: Signal<Option<(f64, f64)>>,
 ) -> impl IntoView {
     let [low_alarm, low_warning, high_warning, high_alarm] = param.limits;
-    if low_warning.is_nan() && high_warning.is_nan() {
+    let (low, high) = param.good_range();
+    if low.is_none() && high.is_none() {
         return view! { <span class="faint">"No limits"</span> }.into_any();
     }
-    let has_low = !low_warning.is_nan();
-    let start = if low_alarm.is_nan() { 0.0 } else { low_alarm };
-    let normal = if has_low { low_warning } else { start };
-    let percent = move |v: f64| ((v - start) / (high_alarm - start) * 100.0).clamp(0.0, 100.0);
-    let range = if has_low {
-        format!(
-            "Normal {} to {}. Alarm below {} or above {}.",
-            param.number(normal),
-            param.text(high_warning),
-            param.number(start),
-            param.text(high_alarm)
-        )
-    } else {
-        format!("Normal below {}. Alarm above {}.", param.text(high_warning), param.text(high_alarm))
+    // The ends of the bar are the alarm limits. Where there is none, it goes on a little
+    // beyond the warning, or to zero if that is on the way.
+    let width = low.zip(high).map_or_else(|| low.or(high).map_or(1.0, f64::abs).max(1e-9), |(low, high)| high - low);
+    let is_zero_natural = low.is_none() && high.is_some_and(|high| high > 0.0);
+    let start = match low {
+        _ if !low_alarm.is_nan() => low_alarm,
+        Some(low) => low - width * 0.25,
+        None if is_zero_natural => 0.0,
+        None => high.unwrap_or_default() - width,
     };
+    let end = if high_alarm.is_nan() { high.unwrap_or(start + width) + width * 0.25 } else { high_alarm };
+    let (normal, good_end) = (low.unwrap_or(start), high.unwrap_or(end));
+    let percent = move |v: f64| ((v - start) / (end - start) * 100.0).clamp(0.0, 100.0);
+    let between = |name: &str, low: f64, high: f64| match (low.is_nan(), high.is_nan()) {
+        (true, true) => String::new(),
+        (false, true) => format!("{name} below {}. ", param.text(low)),
+        (true, false) => format!("{name} above {}. ", param.text(high)),
+        (false, false) => format!("{name} below {} or above {}. ", param.number(low), param.text(high)),
+    };
+    let range = between("Warning", low_warning, high_warning) + between("Alarm", low_alarm, high_alarm).trim_end();
     let title = Signal::derive(move || format!("Now {}. {range}", param.text(value.get())));
     let pin = move || {
         let v = value.get();
         let class = format!("pin {}", health_class(param.health_of(v)));
-        (!v.is_nan()).then(|| view! { <i class=class style=format!("left:{:.1}%", percent(v))></i> })
+        v.is_finite().then(|| view! { <i class=class style=format!("left:{:.1}%", percent(v))></i> })
     };
     let went = move || {
         reach.get().map(|(low, high)| {
@@ -74,7 +80,7 @@ pub fn LimitBar(
             view! { <i class="went" style=format!("left:{left:.1}%;width:max({:.1}%, 2px)", right - left)></i> }
         })
     };
-    let band = format!("left:{:.1}%;right:{:.1}%", percent(normal), 100.0 - percent(high_warning));
+    let band = format!("left:{:.1}%;right:{:.1}%", percent(normal), 100.0 - percent(good_end));
     view! {
         <span class="limits" title=title role="img" aria-label=title>
             <i class="band" style=band></i>

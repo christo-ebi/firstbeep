@@ -99,6 +99,14 @@ fn service_of(code: u32) -> (u8, u8) {
     (service, subtype)
 }
 
+/// A failure code: two bytes, or one if there are no more.
+fn code_at(data: &[u8], at: usize) -> Option<u16> {
+    match data.get(at..)? {
+        [code] => Some(u16::from(*code)),
+        rest => u16_at(rest, 0),
+    }
+}
+
 const INSERT_ACTIVITY: u32 = code(11, 4);
 
 impl PacketStandard for Pus {
@@ -233,7 +241,7 @@ impl PacketStandard for Pus {
         let request = Request::Packet(*data.first_chunk::<4>()?);
         let ok = subtype % 2 == 1;
         let step = if stage == Stage::Progress { usize::from(self.format.step_id) } else { 0 };
-        Some(CommandReport { request, stage, ok, failure: u16_at(data, 4 + step).filter(|_| !ok) })
+        Some(CommandReport { request, stage, ok, failure: code_at(data, 4 + step).filter(|_| !ok) })
     }
 
     fn encode_event(&self, apid: u16, event: &EventReport, count: u16, time: f64) -> Result<Vec<u8>, EncodeError> {
@@ -482,6 +490,7 @@ mod tests {
         assert_eq!(failure(6, &[0x19, 1, 0xC0, 0, 2, 0, 9]), Some(9));
         assert_eq!(failure(8, &[0x19, 1, 0xC0, 0, 0, 9]), Some(9));
         assert_eq!(failure(5, &[0x19, 1, 0xC0, 0, 2]), None);
+        assert_eq!(failure(8, &[0x19, 1, 0xC0, 0, 7]), Some(7));
     }
 
     #[test]

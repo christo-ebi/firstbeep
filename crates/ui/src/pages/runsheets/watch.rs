@@ -204,7 +204,16 @@ mod tests {
     #[test]
     fn tiles_tell_timing_and_never_claim_a_cause() {
         let effect = |after, also| {
-            Some(CommandEffect { count: 51, path: "OBC.SET_MODE".into(), sent: 0.0, from: 1.0, after, also })
+            Some(CommandEffect {
+                count: 51,
+                path: "OBC.SET_MODE".into(),
+                sent: 0.0,
+                from: 1.0,
+                after,
+                furthest: 1.0,
+                is_back: false,
+                also,
+            })
         };
         let mode = |e| describe(MODE, 0.0, e);
         assert_eq!(mode(effect(Some(2.6), vec![])), "Was NOMINAL, changed 3 s after TC 51, OBC.SET_MODE");

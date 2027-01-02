@@ -52,6 +52,8 @@ pub struct SentCommand {
     pub id: u32,
     pub count: u16,
     pub t: f64,
+    /// When the last report about it came, also if it was one that had come before.
+    pub(super) heard: f64,
     pub app: App,
     pub kind: Kind,
     /// None for a raw packet that is not in the database.
@@ -115,8 +117,13 @@ impl SentCommand {
     }
 
     /// When it was sent, or the last report about it arrived.
+    /// Nothing at all has come back.
+    pub fn is_unheard(&self) -> bool {
+        self.last_stage().is_none()
+    }
+
     fn last_heard(&self) -> f64 {
-        Stage::ALL.into_iter().filter_map(|s| *self.stages.get(s)).map(|report| report.t).fold(self.t, f64::max)
+        self.t.max(self.heard)
     }
 
     /// Accepted, by a standard that reports nothing after that.
@@ -160,7 +167,10 @@ impl SentCommand {
     }
 
     fn take(&mut self, stage: Stage, ok: bool, reason: String, t: f64) {
-        *self.stages.get_mut(stage) = Some(StageReport { t, ok });
+        // A report that comes again does not make the answer any later.
+        let before = *self.stages.get(stage);
+        self.heard = self.heard.max(t);
+        *self.stages.get_mut(stage) = Some(before.filter(|report| report.ok == ok).unwrap_or(StageReport { t, ok }));
         if !ok {
             self.fail(reason);
         } else if stage == Stage::Completed {
@@ -248,6 +258,7 @@ impl CommandLog {
             id,
             count: reading.as_ref().map_or(0, |r| r.header.count),
             t,
+            heard: t,
             app,
             kind,
             command,
@@ -395,6 +406,8 @@ impl CommandLog {
             command.outcome = Outcome::TimedOut;
             command.reason = Some(if command.is_ordered {
                 "The server did not answer. It may or may not have been sent".into()
+            } else if let Some(stage) = command.last_stage() {
+                format!("{}, and nothing after that for {TIMEOUT:.0} s. Not confirmed", stage_label(stage))
             } else {
                 format!("No answer after {TIMEOUT:.0} s")
             });

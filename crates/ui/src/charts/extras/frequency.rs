@@ -9,7 +9,8 @@ use crate::charts::view::ChartView;
 use crate::state::{Topic, use_ctx};
 
 const HELP: &str = "A high bar means that the value swings in this rhythm: slow ones on the left, fast ones on the \
-                    right. Telemetry once a second only shows rhythms slower than 2 seconds. At most the last 17 \
+                    right. Only rhythms can be seen that take longer than two \
+                    reports, and that go round at least three times in view. At most the last 17 \
                     minutes in view are used.";
 
 /// The rhythms in the part of the line that is in view.

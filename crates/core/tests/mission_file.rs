@@ -89,7 +89,7 @@ fn values_are_read_as_the_file_says() {
 fn an_unknown_state_is_not_shown_as_a_known_one() {
     install(load(SMALL).unwrap());
     let switches = Param::by_path("EPS.SWITCHES").unwrap();
-    assert_eq!([0.0, 9.0, 1.0].map(|n| switches.text(switches.from_packet(n))), ["OFF", "ON", "?"]);
+    assert_eq!([0.0, 9.0, 1.0].map(|n| switches.text(switches.from_packet(n))), ["OFF", "ON", "? (1)"]);
 }
 
 #[test]

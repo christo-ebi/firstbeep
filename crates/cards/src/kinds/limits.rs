@@ -26,7 +26,7 @@ fn range_of(param: Param, values: &[f64]) -> Option<Range> {
 
 /// How far the nearest limit is, in words, or how far beyond one the value is already.
 fn room(param: Param, value: f64) -> String {
-    if value.is_nan() {
+    if !value.is_finite() {
         return String::new();
     }
     let [low_alarm, low_warning, high_warning, high_alarm] = param.limits;
@@ -71,7 +71,7 @@ pub fn limits(ground: &Ground, card: &Card, param: Param) -> Face {
         rect(&mut path, x(low), 31.0, (x(high) - x(low)).max(0.8), 5.0);
         drawing.add(Tone::Quiet, Style::Fill, path);
     }
-    if !value.is_nan() {
+    if value.is_finite() {
         drawing.add(Tone::Ink, Style::Bar, upright(x(value), 32.0, 76.0));
     }
     // How much of the width a digit needs.

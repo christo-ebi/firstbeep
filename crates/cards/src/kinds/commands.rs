@@ -1,7 +1,7 @@
 //! Commands, and what became of them.
 
 use firstbeep_core::format;
-use firstbeep_core::ground::{Ground, Outcome, SentCommand};
+use firstbeep_core::ground::{Effect, Ground, Outcome, SentCommand};
 use firstbeep_core::mission::{Card, Param};
 use firstbeep_core::proto::Stage;
 
@@ -13,11 +13,13 @@ use crate::words::signed;
 
 fn outcome(command: &SentCommand) -> (Tone, &'static str) {
     match command.outcome {
+        Outcome::Running if command.is_unheard() => (Tone::Ink, "Waiting"),
         Outcome::Running => (Tone::Ink, "Running"),
         Outcome::Done => (Tone::Ok, "Completed"),
         Outcome::Unconfirmed => (Tone::Stale, "Not confirmed"),
         Outcome::Failed => (Tone::Alarm, "Failed"),
-        Outcome::TimedOut => (Tone::Warning, "No answer"),
+        Outcome::TimedOut if command.is_unheard() => (Tone::Warning, "No answer"),
+        Outcome::TimedOut => (Tone::Warning, "Not confirmed"),
     }
 }
 
@@ -56,26 +58,26 @@ pub fn after(ground: &Ground, card: &Card) -> Face {
     let Some(command) = newest else {
         return Face { title: "After a command".into(), ..Face::default() }.nothing("No command has been sent yet");
     };
-    let mut changed: Vec<(f64, Param, f64)> = vec![];
+    let mut changed = vec![];
     for param in Param::all() {
         if let Some(effect) = ground.effect_on(param)
             && let Some(after) = effect.after
         {
-            changed.push((after, param, effect.from));
+            changed.push((after, param, effect));
         }
     }
     changed.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let row = |(after, param, from): (f64, Param, f64)| {
-        let now = ground.history.last_received(param).map_or(f64::NAN, |(_, value)| value);
+    let row = |(after, param, effect): (f64, Param, Effect)| {
+        let (from, to) = (effect.from, effect.furthest);
         let change = match param.is_number() {
-            true => signed(param, now - from),
-            false => format!("{} → {}", param.number(from), param.number(now)),
+            true => signed(param, to - from),
+            false => format!("{} → {}", param.number(from), param.number(to)),
         };
         Row {
             name: param.name.into(),
             sub: param.app.subsystem.key.into(),
             value: change,
-            note: format!("after {after:.0} s"),
+            note: format!("after {after:.0} s{}", if effect.is_back { ", and back" } else { "" }),
             tone: Tone::of(ground.health.of(param)),
             opens: Some(param),
             ..Row::default()
@@ -100,13 +102,16 @@ pub fn answer(ground: &Ground, card: &Card) -> Face {
     let window = Window::last(&ground.history, card.minutes);
     let sent = || ground.commands.iter().filter(|c| c.left_the_ground() && window.has(c.t));
     let answers: Vec<(f64, f64)> = sent().filter_map(|c| Some((window.x(c.t), first_answer(c)?))).collect();
-    let silent: Vec<f64> = sent().filter(|c| c.outcome == Outcome::TimedOut).map(|c| window.x(c.t)).collect();
+    let silent: Vec<f64> =
+        sent().filter(|c| c.outcome == Outcome::TimedOut && c.is_unheard()).map(|c| window.x(c.t)).collect();
     let span = format::span(f64::from(card.minutes) * 60.0);
     let face = Face { title: "Time to answer".into(), sub: format!("last {span}"), ..Face::default() };
     let times: Vec<f64> = answers.iter().map(|(_, seconds)| *seconds).collect();
-    let Some([usual, slowest]) = quantiles(&times, [0.5, 1.0]) else {
-        return face.nothing("No command was answered in this time");
-    };
+    if times.is_empty() && silent.is_empty() {
+        return face.nothing("No command was sent in this time");
+    }
+    let found = quantiles(&times, [0.5, 1.0]);
+    let [usual, slowest] = found.unwrap_or([f64::NAN, 1.0]);
     let range = Range { low: 0.0, high: (slowest * 1.25).max(1.0) };
     let mut drawing = Drawing::default();
     drawing.heights(range, &range.ticks(2), |v| format!("{v:.1} s"));
@@ -121,8 +126,8 @@ pub fn answer(ground: &Ground, card: &Card) -> Face {
         names.push((Tone::Alarm, format!("No answer {}", silent.len())));
     }
     Face {
-        value: Some((format!("{usual:.1}"), "s".into())),
-        note: format!("slowest {slowest:.1} s"),
+        value: Some(found.map_or(("—".into(), String::new()), |_| (format!("{usual:.1}"), "s".into()))),
+        note: found.map_or("none was answered".into(), |_| format!("slowest {slowest:.1} s")),
         body: Body::Plot(drawing),
         names,
         ..face

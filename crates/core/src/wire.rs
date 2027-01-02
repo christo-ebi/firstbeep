@@ -2,7 +2,7 @@
 
 use firstbeep_proto::{
     CommandPacket, DecodeError, Direction, EncodeError, EventReport, Field, Integrity, MessageKind, Part, Reading,
-    header_fields,
+    Standard, header_fields,
 };
 
 use crate::format;
@@ -170,8 +170,26 @@ pub fn read_event(packet: &[u8], reading: &Reading) -> Option<EventReport> {
     let defined = mission().event(app_of(&reading.key), event.id);
     if let Some((format, args)) = defined.and_then(|defined| defined.text) {
         event.text = event_text::fill(format, args, packet.get(reading.data.clone()).unwrap_or_default());
+    } else if mission().standard == Standard::Pus {
+        event.text = named(defined.map(|defined| defined.name), &event, packet.get(reading.data.clone())?);
     }
     Some(event)
+}
+
+/// What an event says. PUS leaves it open what follows the number: a text, other data, or
+/// nothing. So the name from the mission file is there in any case, or else the number.
+fn named(name: Option<&str>, event: &EventReport, data: &[u8]) -> String {
+    let is_text = !event.text.is_empty()
+        && std::str::from_utf8(data).is_ok()
+        && !event.text.contains(|c: char| c.is_control() && c != '\n');
+    let name = name.map_or_else(|| format!("Event {}", event.id), str::to_string);
+    match (is_text, data.is_empty()) {
+        // Texts say it themselves. A number alone would only be in the way.
+        (true, _) if name.starts_with("Event ") || event.text.contains(&name) => event.text.clone(),
+        (true, _) => format!("{name}: {}", event.text),
+        (false, true) => name,
+        (false, false) => format!("{name}, with data {}", format::hex(data)),
+    }
 }
 
 /// The values of a report, as the spacecraft builds them.

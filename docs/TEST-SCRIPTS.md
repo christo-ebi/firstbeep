@@ -110,6 +110,7 @@ given once it is closed. Giving the recording another name changes it.
   `firstbeep test --critical`.
 - Scripts cannot read files, reach the network, or use Python packages. There are no classes and no
   `try`. `f"{x}"`, lists, dictionaries, functions and `for` work.
-- A script may use 64 MB of memory and call functions 50 levels deep.
+- A script may use 64 MB of memory for its values and call functions 50 levels deep. Its program ends at 1 GB.
+- After 200 lines, `log` slows down, and a line has at most 2,000 characters.
 - A pass is as good as what the spacecraft reports. cFS only says that a command was accepted, so
   check the value it should change as well.

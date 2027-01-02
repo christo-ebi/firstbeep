@@ -2,14 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use firstbeep_core::proto::packet::{IDLE_APID, is_late, skipped};
-use firstbeep_core::proto::{Direction, PrimaryHeader};
+use firstbeep_core::mission::packets;
+use firstbeep_core::proto::packet::{IDLE_APID, is_late, next_count, skipped};
+use firstbeep_core::proto::{Direction, Integrity, PrimaryHeader};
 
 #[derive(Clone, Default)]
 pub struct PacketCounts {
     pub telemetry: u64,
     /// Bytes that are no packet.
     unreadable: u64,
+    /// Arrived with a wrong checksum.
+    pub damaged: u64,
     counts: BTreeMap<u16, Counts>,
 }
 
@@ -30,6 +33,14 @@ impl PacketCounts {
             return;
         };
         self.telemetry += 1;
+        if packets().read(packet).is_ok_and(|reading| reading.integrity == Integrity::Wrong) {
+            self.damaged += 1;
+            // Its count can be damaged as well, and is believed only if it is the next one.
+            let last = self.counts.get(&header.apid).and_then(|counts| counts.last);
+            if last.map(next_count) != Some(header.count) {
+                return;
+            }
+        }
         // Fills up frames, and has no count that would mean anything.
         if header.apid == IDLE_APID {
             return;

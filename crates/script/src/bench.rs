@@ -35,6 +35,8 @@ pub(crate) struct Bench {
     /// command was sent, or the test began.
     since: Cell<f64>,
     is_stopped: Cell<bool>,
+    /// Lines written so far.
+    told: Cell<u32>,
     /// Why the test ended, if a step ended it. Otherwise it was a mistake in
     /// the script.
     end: RefCell<Option<(Verdict, String)>>,
@@ -49,6 +51,7 @@ impl Bench {
             host,
             since,
             is_stopped: Cell::new(false),
+            told: Cell::new(0),
             end: RefCell::new(None),
         });
         BENCH.set(Some(bench.clone()));
@@ -76,7 +79,21 @@ impl Bench {
     }
 
     pub fn tell(&self, line: TestLine) {
+        self.told.set(self.told.get() + 1);
         self.host.tell(line);
+    }
+
+    /// Something a script writes down. Everything of it is recorded and sent to all
+    /// screens, so a loop that writes without an end has to slow down. Then it can also be
+    /// stopped.
+    pub fn log(&self, line: TestLine) -> anyhow::Result<()> {
+        const AT_ONCE: u32 = 200;
+        self.check()?;
+        if self.told.get() > AT_ONCE {
+            self.host.pause();
+        }
+        self.tell(line);
+        Ok(())
     }
 
     /// Looks at the spacecraft, or does something with it.

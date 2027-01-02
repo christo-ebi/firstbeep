@@ -234,8 +234,11 @@ pub(crate) fn functions(builder: &mut GlobalsBuilder) {
         #[starlark(require = pos)] text: Value<'v>,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> anyhow::Result<NoneType> {
-        let step = TestLine::Step { mark: None, line: line(eval), text: typed(text), note: String::new() };
-        Bench::current()?.tell(step);
+        /// More is not read by anybody, and everybody would get it.
+        const LONGEST: usize = 2_000;
+        let text: String = typed(text).chars().take(LONGEST).collect();
+        let step = TestLine::Step { mark: None, line: line(eval), text, note: String::new() };
+        Bench::current()?.log(step)?;
         Ok(NoneType)
     }
 

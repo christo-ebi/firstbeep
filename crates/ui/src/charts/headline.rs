@@ -1,3 +1,4 @@
+use firstbeep_cards::words;
 use firstbeep_core::format;
 use firstbeep_core::mission::{Param, Subsystem};
 use leptos::prelude::*;
@@ -6,10 +7,6 @@ use super::go_to_time::GoToTime;
 use super::view::ChartView;
 use crate::components::{HealthChip, ParamMenu, go_to_param, icon};
 use crate::state::{Topic, use_ctx};
-
-/// Samples averaged at both ends to work out a trend, so that noise does not
-/// lead.
-const TREND_SAMPLES: usize = 5;
 
 /// Name, value and state of the parameter that a chart is about.
 #[component]
@@ -23,7 +20,7 @@ pub fn Headline(param: Param, view: ChartView, #[prop(into)] subsystems: Signal<
         let window = view.window.get();
         let change = ctx.read(Topic::Values, |ground| {
             let (from, to) = window.edges(ground.history.last_t());
-            change_over(ground.history.between(param, from, to))
+            words::change(ground.history.between(param, from, to))
         });
         let change = change.filter(|_| param.is_number())?;
         let (sign, arrow) = if change >= 0.0 { ("+", "rise") } else { ("", "fall") };
@@ -56,25 +53,5 @@ pub fn Headline(param: Param, view: ChartView, #[prop(into)] subsystems: Signal<
             </div>
             <HealthChip health=health/>
         </header>
-    }
-}
-
-/// Difference between the end and the start of a series.
-fn change_over(values: &[f64]) -> Option<f64> {
-    let mean = |values: &mut dyn Iterator<Item = &f64>| {
-        let known: Vec<f64> = values.take(TREND_SAMPLES).filter(|v| !v.is_nan()).copied().collect();
-        (!known.is_empty()).then(|| known.iter().sum::<f64>() / known.len() as f64)
-    };
-    Some(mean(&mut values.iter().rev())? - mean(&mut values.iter())?)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::change_over;
-
-    #[test]
-    fn a_trend_needs_both_ends() {
-        assert_eq!(change_over(&[1.0, 1.0, 1.0, 1.0, 1.0, 9.0, 4.0, 4.0, 4.0, 4.0, 4.0]), Some(3.0));
-        assert_eq!((change_over(&[f64::NAN; 9]), change_over(&[])), (None, None));
     }
 }

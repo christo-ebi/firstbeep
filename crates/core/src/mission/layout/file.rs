@@ -3,6 +3,7 @@
 use kdl::{KdlDocument, KdlNode};
 
 use super::{Card, Kind, Layout, MOST_CARDS, Size};
+use crate::mission::file::check_depth;
 use crate::mission::{Command, Param, Subsystem};
 
 const HEAD: &str = "\
@@ -16,6 +17,12 @@ const CARD: &str = "card";
 /// Written until 2027: only the tiles, and no card for a subsystem.
 const NO_CARDS: &str = "no-cards";
 const PROPERTIES: [&str; 4] = ["kind", "size", "minutes", "command"];
+
+/// None for what cannot be read, or is nested so deeply that reading it would be risky.
+fn parsed(text: &str) -> Option<KdlDocument> {
+    check_depth(text).ok()?;
+    text.parse().ok()
+}
 
 fn words(node: &KdlNode) -> Vec<&str> {
     node.entries().iter().filter(|e| e.name().is_none()).filter_map(|e| e.value().as_string()).collect()
@@ -68,7 +75,7 @@ impl Layout {
     /// remains, everything is shown: how a page looks must not keep anyone from
     /// working.
     pub fn read(text: &str) -> Layout {
-        let document = text.parse::<KdlDocument>().unwrap_or_default();
+        let document = parsed(text).unwrap_or_default();
         let mut layout = Layout::default();
         let mut is_old = false;
         for node in document.nodes() {
@@ -128,7 +135,7 @@ impl Layout {
 
     /// What is wrong with the file, in words. Each is left out when it is used.
     pub fn problems(text: &str) -> Vec<String> {
-        let Ok(document) = text.parse::<KdlDocument>() else {
+        let Some(document) = parsed(text) else {
             return vec!["This cannot be read, so everything is shown".into()];
         };
         let cards = document.nodes().iter().filter(|node| node.name().value() == CARD).count();
