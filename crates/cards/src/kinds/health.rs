@@ -7,10 +7,10 @@ use crate::drawing::{Drawing, Style, Tone, rect};
 use crate::face::{Body, Face, Lane};
 
 /// The worst that a parameter was in each box of time. None where nothing arrived.
-fn worst(values: &[f32], param: Param, size: usize, boxes: &mut [Option<Health>], skipped: usize) {
+fn worst(values: &[f64], param: Param, size: usize, boxes: &mut [Option<Health>], skipped: usize) {
     for (i, value) in values.iter().enumerate().filter(|(_, v)| !v.is_nan()) {
         if let Some(own) = boxes.get_mut((skipped + i) / size) {
-            *own = (*own).max(Some(param.health_of(f64::from(*value))));
+            *own = (*own).max(Some(param.health_of(*value)));
         }
     }
 }
@@ -63,10 +63,10 @@ mod tests {
     #[test]
     fn a_box_shows_the_worst_moment() {
         let mut boxes = vec![None; 3];
-        let mut values = [28.0f32; 20];
+        let mut values = [28.0f64; 20];
         values[3] = 23.0;
         values[4] = 10.0;
-        values[10..].fill(f32::NAN);
+        values[10..].fill(f64::NAN);
         worst(&values, BUS_V, 10, &mut boxes, 5);
         assert_eq!(boxes, [Some(Health::Alarm), Some(Health::Nominal), None]);
     }

@@ -4,7 +4,7 @@ use web_sys::CanvasGradient;
 
 use super::plot::{Plot, ScaledLine};
 use super::scale::Range;
-use super::smooth::{Pt, curve_at, runs, slopes};
+use super::smooth::{Pt, curve_at, runs, slopes, widen};
 
 /// An unbroken piece of a line.
 pub struct Curve {
@@ -42,7 +42,9 @@ impl Plot<'_> {
             to = (to / size).floor() * size - 1.0;
         }
         let pieces = runs(history.between(param, from, to), from, size, history.usual_pause(param) as usize);
-        pieces.into_iter().map(|buckets| self.curve(param, line.range, buckets)).collect()
+        let whole = |point| widen(point, size, |from, to| history.range(param, from, to));
+        let wide = |buckets: Vec<Pt>| buckets.into_iter().map(whole).collect();
+        pieces.into_iter().map(|buckets| self.curve(param, line.range, wide(buckets))).collect()
     }
 
     fn curve(&self, param: Param, range: Range, buckets: Vec<Pt>) -> Curve {

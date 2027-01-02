@@ -42,7 +42,7 @@ const TOGETHER: usize = 250;
 /// it goes on with what is live.
 const SKIP_AFTER: Duration = Duration::from_secs(20);
 const SKIP_TO: i64 = 5 * SECOND;
-/// Longest part of a past session that a screen can hold.
+/// As much as a screen can hold, and as the cards look back.
 const LONGEST_VIEW: i64 = 4 * HOUR;
 const NO_SESSION: &str = "The recorder is not running yet";
 const NOT_OPENED: &str = "The session cannot be opened";
@@ -133,8 +133,8 @@ async fn live(
     let shown_after = if session == name && after <= seat.last {
         after
     } else {
-        let hour_ago = reader.id_before(now() - HOUR).unwrap_or(seat.last);
-        hour_ago.max(seat.last.saturating_sub(MOST_RECORDS))
+        let oldest = reader.id_before(now() - LONGEST_VIEW).unwrap_or(seat.last);
+        oldest.max(seat.last.saturating_sub(MOST_RECORDS))
     };
     let pushed_after =
         if seat.last - shown_after <= FEW { shown_after } else { recent(&reader, seat.last, RECENT).max(shown_after) };

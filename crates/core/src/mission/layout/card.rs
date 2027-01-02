@@ -57,6 +57,26 @@ impl Card {
         Some(self)
     }
 
+    /// As someone wrote it down. Nothing takes the place of a parameter that is gone or
+    /// does not fit: the card says so instead of showing another one.
+    pub(super) fn written(mut self) -> Option<Card> {
+        let spec = self.kind.spec();
+        let mut params: Vec<Param> = vec![];
+        for param in &self.params {
+            if !params.contains(param) {
+                params.push(*param);
+            }
+        }
+        let fitting: Vec<Param> = params.iter().copied().filter(|param| spec.fits.takes(*param)).collect();
+        if fitting.len() >= spec.params.0.max(1) {
+            return Card { params: fitting, ..self }.completed();
+        }
+        params.truncate(spec.params.1);
+        self.params = params;
+        self.minutes = spec.minutes.map_or(0, |_| self.minutes.clamp(1, MOST_MINUTES));
+        Some(self)
+    }
+
     /// Of a subsystem, as the page has one for each unless someone chose.
     pub fn of_subsystem(subsystem: Subsystem) -> Card {
         let minutes = Kind::Value.spec().minutes.unwrap_or(0);

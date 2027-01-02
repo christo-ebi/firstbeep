@@ -8,10 +8,11 @@ use std::sync::{Arc, Mutex};
 use common::START;
 use firstbeep_core::ground::{Ground, Outcome};
 use firstbeep_core::language::parse;
-use firstbeep_core::mission::demo::params;
-use firstbeep_core::mission::use_standard;
-use firstbeep_core::proto::Standard;
-use firstbeep_core::source::{DataSource, Received};
+use firstbeep_core::mission::demo::{apps, params};
+use firstbeep_core::mission::messages::report_key;
+use firstbeep_core::mission::{Report, packets, use_standard};
+use firstbeep_core::proto::{Standard, TelemetryPacket};
+use firstbeep_core::source::{Crossing, DataSource, Received};
 use firstbeep_sim::Simulator;
 
 /// Does to each packet what a bad network might, the same way in every run.
@@ -90,6 +91,48 @@ fn nothing_wrong_is_shown_whatever_the_link_does() {
         assert!(voltages.iter().filter(|v| !v.is_nan()).all(|v| (27.0..29.5).contains(v)), "{standard:?}");
         assert!(ground.commands.iter().count() >= 90);
     }
+}
+
+/// Sends housekeeping with chosen sequence counts, one a second from the first second on.
+struct Chosen(Vec<u16>, f64);
+
+impl DataSource for Chosen {
+    fn receive(&mut self, now: f64) -> Vec<Received> {
+        let report = Report::all().find(|report| report.app == apps::PCU && report.has_values()).unwrap();
+        let mut due = vec![];
+        while !self.0.is_empty() && self.1 <= now {
+            let data = vec![self.0.len() as u8; report.value_bytes()];
+            let packet =
+                TelemetryPacket { key: report_key(report), count: self.0.remove(0), time: self.1, data: &data };
+            let bytes = packets().encode_telemetry(&packet).unwrap();
+            due.push(Received { t: self.1, what: Crossing::Telemetry, bytes });
+            self.1 += 1.0;
+        }
+        due
+    }
+
+    fn send(&mut self, _: &[u8], _: f64) {}
+}
+
+fn lost_and_received(counts: Vec<u16>) -> (u32, u32) {
+    let seconds = counts.len();
+    let mut ground = Ground::new(Box::new(Chosen(counts, START + 1.0)), START);
+    (1..=seconds * 4).for_each(|i| ground.poll(START + i as f64 * 0.25));
+    let totals = ground.history.recent_packets(apps::PCU, 100);
+    (totals.lost, totals.received)
+}
+
+#[test]
+fn every_lost_packet_is_counted_and_a_count_that_stands_still_loses_none() {
+    use_standard(Standard::Pus);
+    for lost in [1, 2, 8, 300, 3000] {
+        assert_eq!(lost_and_received(vec![10, 11, 12 + lost, 13 + lost]), (lost.into(), 4), "{lost}");
+    }
+    // Around the end of the 14 bits, and after a restart, which loses nothing.
+    assert_eq!(lost_and_received(vec![16_382, 16_383, 0, 1]), (0, 4));
+    assert_eq!(lost_and_received(vec![9_000, 9_001, 0, 1]), (0, 4));
+    // An app that never counts is not one packet that comes again and again.
+    assert_eq!(lost_and_received(vec![0, 0, 0, 0]), (0, 4));
 }
 
 #[test]

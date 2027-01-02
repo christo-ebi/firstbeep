@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 use firstbeep_proto::packet::{is_late, next_count, skipped};
 use firstbeep_proto::{Direction, Integrity, MessageKey, MessageKind, PrimaryHeader, Reading};
@@ -88,11 +89,19 @@ pub(super) enum Turn {
 
 #[derive(Clone, Copy)]
 struct Last {
-    /// The counts before, to recognise a packet that comes again.
-    recent: [Option<u16>; 4],
+    /// The counts before, to recognise a packet that comes again, each with a
+    /// fingerprint: some apps never count, and then only the contents differ.
+    recent: [Option<(u16, u64)>; 4],
     count: u16,
+    print: u64,
     t: f64,
     app: Option<App>,
+}
+
+fn fingerprint(bytes: &[u8]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    hasher.finish()
 }
 
 pub struct PacketLog {
@@ -167,13 +176,17 @@ impl PacketLog {
     }
 
     /// Whether a good packet comes in its turn.
-    pub(super) fn turn(&self, reading: &Reading) -> Turn {
+    pub(super) fn turn(&self, reading: &Reading, bytes: &[u8]) -> Turn {
         let Some(last) = self.last.get(&reading.header.apid) else { return Turn::Usual };
         let count = reading.header.count;
         if reading.kind == MessageKind::Idle || !is_late(last.count, count) {
-            Turn::Usual
-        } else if last.count == count || last.recent.contains(&Some(count)) {
+            return Turn::Usual;
+        }
+        let print = fingerprint(bytes);
+        if (last.count, last.print) == (count, print) || last.recent.contains(&Some((count, print))) {
             Turn::Again
+        } else if last.count == count {
+            Turn::Usual
         } else {
             Turn::Late
         }
@@ -214,6 +227,9 @@ impl PacketLog {
         if let Some(gap) = self.gaps.iter_mut().rev().find(|g| g.app == app && g.until.is_none()) {
             let shared = self.unclaimed.take_if(|m| m.since >= gap.t - 1.0);
             (gap.until, gap.count) = (Some(t), missing.or(shared).map(|m| m.first));
+            if let Some(missing) = missing {
+                history.correct_lost(app, gap.t, t, missing.number);
+            }
         } else if let Some(Missing { first, number, since }) = missing {
             history.count_lost(app, since, number);
             let until = Some(t.max(since + 1.0));
@@ -251,22 +267,22 @@ impl PacketLog {
             // only if it is the expected one.
             let expected = self.last.get(&reading.header.apid).map(|last| next_count(last.count));
             if !is_wrong || expected == Some(reading.header.count) {
-                let count = reading.header.count;
+                let (count, print) = (reading.header.count, fingerprint(&bytes));
                 let before = self.last.get(&reading.header.apid).copied();
                 let mut recent = before.map_or([None; 4], |last| last.recent);
                 recent.rotate_right(1);
                 if let Some(newest) = recent.first_mut() {
-                    *newest = before.map(|last| last.count);
+                    *newest = before.map(|last| (last.count, last.print));
                 }
                 // One that was overtaken does not turn the count back.
                 let next = match before.filter(|last| is_late(last.count, count)) {
                     Some(last) => {
                         if let Some(newest) = recent.first_mut() {
-                            *newest = Some(count);
+                            *newest = Some((count, print));
                         }
                         Last { recent, ..last }
                     }
-                    None => Last { recent, count, t, app },
+                    None => Last { recent, count, print, t, app },
                 };
                 self.last.insert(reading.header.apid, next);
             }

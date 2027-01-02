@@ -74,7 +74,7 @@ pub fn rhythm(ground: &Ground) -> Face {
         // Several reports in one second are one beat.
         let mut beats: Vec<f64> = times.iter().map(|t| t.floor()).collect();
         beats.dedup();
-        let pauses: Vec<f32> = beats.iter().zip(beats.iter().skip(1)).map(|(a, b)| (a - b) as f32).collect();
+        let pauses: Vec<f64> = beats.iter().zip(beats.iter().skip(1)).map(|(a, b)| a - b).collect();
         if let Some((_, noise)) = spread(&pauses).filter(|(_, noise)| *noise > unsteady.map_or(0.3, |(n, _)| n)) {
             unsteady = Some((noise, app));
         }

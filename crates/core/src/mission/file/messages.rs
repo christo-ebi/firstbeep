@@ -263,7 +263,8 @@ fn read_kind(node: Node, encoding: Encoding, is_typed: bool) -> Option<ArgKind> 
     let (lowest, highest) = encoding.range();
     let Some(range) = node.child("range") else {
         if encoding.is_whole_number() {
-            return Some(ArgKind::Whole { low: lowest as i64, high: highest as i64 });
+            let (low, high) = encoding.whole_range();
+            return Some(ArgKind::Whole { low, high });
         }
         if !is_typed {
             return Some(ArgKind::Number { low: lowest, high: highest, eng: "" });
@@ -281,7 +282,10 @@ fn read_kind(node: Node, encoding: Encoding, is_typed: bool) -> Option<ArgKind> 
         range.complain(format!("The range must rise and lie between {lowest} and {highest}"));
     }
     if encoding.is_whole_number() {
-        return Some(ArgKind::Whole { low: low as i64, high: high as i64 });
+        // Exactly as written. As fractions, the largest would be rounded.
+        let whole: Vec<i128> = range.words().filter_map(|entry| entry.value().as_integer()).collect();
+        let (low, high) = if let [low, high] = whole[..] { (low, high) } else { (low as i128, high as i128) };
+        return Some(ArgKind::Whole { low, high });
     }
     Some(ArgKind::Number { low, high, eng: node.property_text("unit").map_or("", keep) })
 }

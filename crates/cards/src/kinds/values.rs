@@ -58,19 +58,20 @@ pub fn watch(ground: &Ground, card: &Card) -> Face {
     }
 }
 
+/// Less than so many times the usual change is noise. One step of a counter is not.
+const WORTH_SAYING: f64 = 4.0;
+
 /// How many times more than usual a value has changed.
-fn surprise(param: Param, values: &[f32]) -> Option<f64> {
+fn surprise(param: Param, values: &[f64]) -> Option<f64> {
     const ENDS: usize = 10;
     let begin = spread(values.get(..ENDS)?)?;
     let end = mean(values.get(values.len().checked_sub(ENDS)?..)?)?;
-    let noise = begin.1.max(param.noise + param.swing).max(10f64.powi(-(param.decimals as i32)));
+    let noise = begin.1.max(param.noise + param.swing).max(10f64.powi(-(param.decimals as i32)) / WORTH_SAYING);
     Some((end - begin.0).abs() / noise)
 }
 
 /// What has changed most, measured against how much each value usually changes.
 pub fn movers(ground: &Ground, card: &Card) -> Face {
-    /// Less is noise.
-    const WORTH_SAYING: f64 = 4.0;
     let window = Window::last(&ground.history, card.minutes);
     let mut moved: Vec<(f64, Param, f64)> = vec![];
     for param in Param::all().filter(|param| param.is_number()) {

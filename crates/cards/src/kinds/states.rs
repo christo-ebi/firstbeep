@@ -23,7 +23,9 @@ pub fn stretches(history: &History, param: Param, window: Window) -> Vec<Stretch
     for (i, value) in values.iter().enumerate() {
         let t = start + i as f64;
         if !value.is_nan() {
-            heard = Some((t, value.round().max(0.0) as usize));
+            // A negative number is no state at all, and not the first one.
+            let state = if value.round() < 0.0 { usize::MAX } else { value.round() as usize };
+            heard = Some((t, state));
         }
         let state = heard.filter(|(at, _)| t - at <= pause).map(|(_, state)| state);
         match all.last_mut() {

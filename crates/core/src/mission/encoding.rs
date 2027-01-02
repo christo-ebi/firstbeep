@@ -49,6 +49,14 @@ impl Encoding {
         self.kind != NumberKind::Float && self.scale == 1.0 && self.offset == 0.0
     }
 
+    /// Lowest and highest whole number that fits, exactly.
+    pub fn whole_range(self) -> (i128, i128) {
+        match self.kind {
+            NumberKind::Signed => (-(1 << (self.bits - 1)), (1 << (self.bits - 1)) - 1),
+            NumberKind::Unsigned | NumberKind::Float => (0, (1 << self.bits) - 1),
+        }
+    }
+
     /// Lowest and highest value that fits.
     pub fn range(self) -> (f64, f64) {
         let (low, high) = match self.kind {
@@ -69,7 +77,7 @@ impl Encoding {
     pub fn read(self, bytes: &[u8], bit: usize) -> Option<f64> {
         let raw = self.read_bits(bytes, bit)?;
         let number = match self.kind {
-            NumberKind::Float if self.bits == 32 => f64::from(f32::from_bits(raw as u32)),
+            NumberKind::Float if self.bits == 32 => shortest(f32::from_bits(raw as u32)),
             NumberKind::Float => f64::from_bits(raw),
             NumberKind::Unsigned => raw as f64,
             NumberKind::Signed => {
@@ -78,6 +86,24 @@ impl Encoding {
             }
         };
         Some(number * self.scale + self.offset)
+    }
+
+    /// The same for a whole number, with all its digits: an `f64` has only 53 bits.
+    pub fn read_whole(self, bytes: &[u8], bit: usize) -> Option<i128> {
+        let raw = self.read_bits(bytes, bit).filter(|_| self.is_whole_number())?;
+        let unused = 64 - u32::from(self.bits);
+        Some(if self.kind == NumberKind::Signed { ((raw << unused) as i64 >> unused).into() } else { raw.into() })
+    }
+
+    /// How far beyond a limit a value can be only because numbers are kept in binary:
+    /// 3 × 0.1 is a little more than 0.3. Much less than one step of the value.
+    pub fn slack(self, limit: f64) -> f64 {
+        let rounding = 4.0 * f64::EPSILON * limit.abs();
+        match self.kind {
+            NumberKind::Float if self.scale == 1.0 && self.offset == 0.0 => 0.0,
+            NumberKind::Float => rounding,
+            NumberKind::Unsigned | NumberKind::Signed => rounding.max(self.scale.abs() * 1e-6),
+        }
     }
 
     fn read_bits(self, bytes: &[u8], bit: usize) -> Option<u64> {
@@ -109,6 +135,16 @@ impl Encoding {
                 (number.round() as i64).clamp(-highest - 1, highest) as u64
             }
         };
+        self.write_bits(raw, bytes, bit);
+    }
+
+    /// Writes a whole number with all its digits. It has to be within
+    /// [`Self::whole_range`].
+    pub fn write_whole(self, value: i128, bytes: &mut Vec<u8>, bit: usize) {
+        self.write_bits(value as u64, bytes, bit);
+    }
+
+    fn write_bits(self, raw: u64, bytes: &mut Vec<u8>, bit: usize) {
         let end = (bit + usize::from(self.bits)).div_ceil(8);
         if bytes.len() < end {
             bytes.resize(end, 0);
@@ -129,6 +165,15 @@ impl Encoding {
     pub fn is_exact(value: f64) -> bool {
         value.abs() <= EXACT
     }
+}
+
+/// The number that someone meant by 32 bits: 4.85, not 4.849999904632568. So it can be
+/// compared with a limit that is written as 4.85.
+fn shortest(value: f32) -> f64 {
+    if value.fract() == 0.0 || !value.is_finite() {
+        return f64::from(value);
+    }
+    value.to_string().parse().unwrap_or(f64::from(value))
 }
 
 #[cfg(test)]

@@ -39,8 +39,10 @@ pub fn pair(ground: &Ground, card: &Card) -> Face {
     for (at, x, y) in &points {
         dot(if *at < 0.75 { &mut older } else { &mut newer }, *x, *y);
     }
-    if let Some((_, x, y)) = points.last() {
-        dot(&mut now, *x, *y);
+    let latest = |param: Param| ground.history.latest(param);
+    let (x, y) = (100.0 - ra.y(latest(*across)), rb.y(latest(*up)));
+    if x.is_finite() && y.is_finite() {
+        dot(&mut now, x.clamp(0.0, 100.0), y.clamp(0.0, 100.0));
     }
     drawing.add(Tone::Quiet, Style::Dots, older);
     drawing.add(Tone::Line(0), Style::Dots, newer);

@@ -139,7 +139,7 @@ fn a_frozen_sensor_and_a_silent_subsystem_can_be_told_apart() {
     bench.play(Effect::Freeze { param: params::BUS_V, seconds: 20.0 });
     bench.play(Effect::Silence { subsystem: subsystems::THM, seconds: 20.0 });
     bench.run(15);
-    let values: Vec<f32> = bench.ground.history.since(params::BUS_V, START + 5.0).to_vec();
+    let values: Vec<f64> = bench.ground.history.since(params::BUS_V, START + 5.0).to_vec();
     assert!(values.len() > 5 && values.windows(2).all(|pair| pair[0] == pair[1]), "{values:?}");
     assert_eq!(bench.ground.subsystem_health(subsystems::THM), Health::Stale);
     bench.run(30);

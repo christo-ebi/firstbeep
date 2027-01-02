@@ -235,7 +235,7 @@ impl Ground {
             return self.traffic.count(t, None, &bytes, &reading);
         }
         let is_damaged = reading.integrity == Integrity::Wrong;
-        let turn = if is_damaged { Turn::Usual } else { self.packets.turn(&reading) };
+        let turn = if is_damaged { Turn::Usual } else { self.packets.turn(&reading, &bytes) };
         if turn == Turn::Again {
             // Shown, but not believed twice: a second report could be taken for
             // the answer to another command.
@@ -305,8 +305,6 @@ impl Ground {
     fn take_values(&mut self, t: f64, bytes: &[u8], reading: &Reading, app: Option<App>) {
         self.revisions.values += 1;
         for value in wire::report_values(bytes, reading) {
-            // Several reports can carry a value in the same second. One is
-            // enough, so that a limit is not counted twice.
             self.take_value(t, value.param, value.value);
         }
         if let (Some(app), Some(counters)) = (app, messages::command_counters(bytes, reading)) {
@@ -315,7 +313,9 @@ impl Ground {
         }
     }
 
-    /// Stores a value, if it is the first of its second, and checks its limits.
+    /// Stores a value and checks its limits. Every one of them, however quickly they
+    /// come. Only the same one again in the same second, from another report, is not
+    /// counted twice.
     fn take_value(&mut self, t: f64, param: Param, value: f64) {
         if self.history.store(param, t, value)
             && let Some(change) = self.health.check(param, value)

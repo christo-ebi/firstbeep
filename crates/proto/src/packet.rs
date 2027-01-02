@@ -84,7 +84,8 @@ pub fn is_late(last: u16, now: u16) -> bool {
     last.wrapping_sub(now) & MAX_COUNT < OVERTAKEN
 }
 
-/// More missing packets than this at once mean that the counter jumped.
+/// More missing packets than this at once, up to a count below it, mean that the
+/// sender has restarted.
 const JUMP: u16 = 1000;
 
 /// How many packets are missing between two received counts. None if the
@@ -92,7 +93,9 @@ const JUMP: u16 = 1000;
 /// restarted, or packets came in another order.
 pub fn skipped(last: u16, now: u16) -> Option<u16> {
     let number = now.wrapping_sub(last).wrapping_sub(1) & MAX_COUNT;
-    (number < JUMP).then_some(number)
+    // After a restart a count begins near zero again. A large jump that ends elsewhere is
+    // a long loss.
+    (now != last && (number < JUMP || now >= JUMP)).then_some(number)
 }
 
 // Checked reads. `None` means the packet ends too early.

@@ -32,12 +32,12 @@ pub(super) fn find(history: &History, commands: &CommandLog, param: Param) -> Op
     let start = (first.t.floor()).max(history.first_t());
     let values = history.since(param, start);
     let from = match values.first() {
-        Some(value) if !value.is_nan() => f64::from(*value),
+        Some(value) if !value.is_nan() => *value,
         _ => value_before(history, param, start)?,
     };
     // Beyond the parameter's own ripple and noise.
     let small = if param.is_number() { param.swing * 2.0 + param.noise * 3.0 } else { 0.5 };
-    let changed = values.iter().skip(1).position(|v| (f64::from(*v) - from).abs() > small);
+    let changed = values.iter().skip(1).position(|v| (*v - from).abs() > small);
     let changed = changed.map(|i| start + 1.0 + i as f64);
 
     let was_before = |c: &&&SentCommand| changed.is_none_or(|t| c.t <= t);
@@ -57,5 +57,5 @@ pub(super) fn find(history: &History, commands: &CommandLog, param: Param) -> Op
 fn value_before(history: &History, param: Param, t: f64) -> Option<f64> {
     let all = history.since(param, history.first_t());
     let earlier = all.get(..(t - history.first_t()) as usize)?;
-    earlier.iter().rev().find(|v| !v.is_nan()).map(|v| f64::from(*v))
+    earlier.iter().rev().find(|v| !v.is_nan()).copied()
 }

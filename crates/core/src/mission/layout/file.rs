@@ -40,14 +40,14 @@ fn read_card(node: &KdlNode) -> Option<Card> {
     };
     let usual = Card::new(Kind::from_key(kind)?)?;
     let minutes = node.get("minutes").and_then(|v| u16::try_from(v.as_integer()?).ok());
-    Card {
+    let card = Card {
         size: text(node, "size").and_then(Size::from_key).unwrap_or(usual.size),
         params: words.iter().filter_map(|path| Param::by_path(path)).collect(),
         minutes: minutes.unwrap_or(usual.minutes),
         command: text(node, "command").and_then(Command::by_path).or(usual.command),
         kind: usual.kind,
-    }
-    .completed()
+    };
+    if words.is_empty() { card.completed() } else { card.written() }
 }
 
 fn write_card(card: &Card) -> String {
@@ -131,7 +131,9 @@ impl Layout {
         let Ok(document) = text.parse::<KdlDocument>() else {
             return vec!["This cannot be read, so everything is shown".into()];
         };
-        document.nodes().iter().flat_map(problems_of).collect()
+        let cards = document.nodes().iter().filter(|node| node.name().value() == CARD).count();
+        let too_many = (cards > MOST_CARDS).then(|| format!("Only the first {MOST_CARDS} of {cards} cards are shown"));
+        document.nodes().iter().flat_map(problems_of).chain(too_many).collect()
     }
 }
 
@@ -155,6 +157,10 @@ fn problems_of(node: &KdlNode) -> Vec<String> {
 fn card_problems(node: &KdlNode, words: &[&str]) -> Vec<String> {
     let mut problems = vec![];
     let named = node.entries().iter().filter_map(|e| Some(e.name()?.value()));
+    let most = text(node, "kind").and_then(Kind::from_key).map_or(usize::MAX, |kind| kind.spec().params.1);
+    if words.len() > most && most > 0 {
+        problems.push(format!("This kind of card has room for {most}, not {}", words.len()));
+    }
     for name in named.filter(|name| !PROPERTIES.contains(name)) {
         problems.push(format!("A card has no \"{name}\". Possible: {}", PROPERTIES.join(", ")));
     }
@@ -230,15 +236,19 @@ mod tests {
         for unreadable in ["show \"", "show \"XYZ\" \"A\"", "card \"XYZ\" kind=\"odd\"", "subsystem {"] {
             assert_eq!(Layout::read(unreadable), Layout::everything(), "{unreadable}");
         }
-        // A switch has no limits, so the card takes something that has.
+        // A switch has no limits. The card stays about it, and says so.
         let odd = "card \"EPS.HEATER\" \"EPS.OLD\" kind=\"limits\" size=\"xl\" minutes=9999 colour=\"red\"";
         let card = Layout::read(odd).cards.remove(0);
-        assert!(Kind::Limits.spec().fits.takes(card.params[0]) && card.minutes == super::super::MOST_MINUTES);
+        assert_eq!((card.params, card.minutes), (vec![params::HEATER], super::super::MOST_MINUTES));
+        assert_eq!(Layout::read("card \"EPS.OLD\" kind=\"trend\"").cards[0].params, []);
+        let pair = Layout::read("card \"EPS.BUS_V\" \"EPS.HEATER\" kind=\"pair\"").cards.remove(0);
+        assert_eq!(pair.params, [params::BUS_V, params::HEATER]);
         let problems = Layout::problems(&format!("show \"EPS\" \"OLD\"\ncard \"XYZ\"\nEPS\n{odd}"));
         let named = [
             "no parameter \"OLD\"",
             "no subsystem \"XYZ\"",
             "\"EPS\" is not known",
+            "has room for 1",
             "no \"colour\"",
             "cannot show EPS.HEATER",
             "no parameter \"EPS.OLD\"",
@@ -248,5 +258,6 @@ mod tests {
         named.iter().zip(&problems).for_each(|(part, problem)| assert!(problem.contains(part), "{problem}"));
         let many = "card kind=\"health\"\n".repeat(200);
         assert_eq!(Layout::read(&many).cards.len(), MOST_CARDS);
+        assert_eq!(Layout::problems(&many), ["Only the first 60 of 200 cards are shown"]);
     }
 }

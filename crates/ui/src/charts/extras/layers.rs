@@ -37,17 +37,13 @@ impl Plot<'_> {
 
     fn draw_extremes(&self, ground: &Ground, param: Param, range: Range) {
         let from = self.time.t0.max(ground.history.first_t()).ceil();
-        let values = ground.history.between(param, from, self.time.t1);
-        let known = || values.iter().enumerate().filter(|(_, v)| !v.is_nan()).map(|(i, v)| (i, f64::from(*v)));
-        let low = known().min_by(|a, b| a.1.total_cmp(&b.1));
-        let high = known().max_by(|a, b| a.1.total_cmp(&b.1));
-        let (Some(low), Some(high)) = (low, high) else { return };
+        let Some([low, high]) = ground.history.extremes(param, from, self.time.t1) else { return };
         // Where nothing moves, there is no lowest value to point out.
         if low.1 == high.1 {
             return;
         }
         for ((at, value), name, above) in [(low, "Low", false), (high, "High", true)] {
-            self.draw_extreme(from + at as f64, value, &format!("{name} {}", param.text(value)), range, above, param);
+            self.draw_extreme(at, value, &format!("{name} {}", param.text(value)), range, above, param);
         }
     }
 

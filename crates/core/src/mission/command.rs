@@ -34,7 +34,7 @@ pub enum ArgKind {
     /// A number that may have a fraction.
     Number { low: f64, high: f64, eng: &'static str },
     /// A whole number.
-    Whole { low: i64, high: i64 },
+    Whole { low: i128, high: i128 },
     /// Characters. Filled up with zeros to so many bytes, or with their length in
     /// front and at most so many.
     Text { bytes: u16, is_sized: bool },
@@ -64,7 +64,7 @@ impl ArgDef {
             },
             ArgKind::Whole { low, high } => {
                 let hex = value.strip_prefix("0x").or(value.strip_prefix("0X"));
-                let number = hex.map_or_else(|| value.parse().ok(), |h| i64::from_str_radix(h, 16).ok());
+                let number = hex.map_or_else(|| value.parse().ok(), |h| i128::from_str_radix(h, 16).ok());
                 number
                     .filter(|n| (low..=high).contains(n))
                     .map(|n| n.to_string())

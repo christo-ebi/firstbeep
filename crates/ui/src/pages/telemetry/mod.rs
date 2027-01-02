@@ -6,7 +6,7 @@ mod peek;
 
 use std::time::Duration;
 
-use firstbeep_cards::{Window, numbers, words};
+use firstbeep_cards::{Window, words};
 use firstbeep_core::format;
 use firstbeep_core::ground::Ground;
 use firstbeep_core::mission::{Health, Param, Scope};
@@ -164,7 +164,7 @@ fn Row(
     let has_change = has(|own| own.has_change);
     let has_reach = has(|own| own.has_reach);
     let minutes = Memo::new(move |_| options.get().minutes);
-    let over_time = move |read: fn(&[f32]) -> Option<(f64, f64)>| {
+    let over_time = move |read: fn(&[f64]) -> Option<(f64, f64)>| {
         moment.get();
         let minutes = minutes.get();
         ctx.peek(|ground| read(Window::last(&ground.history, minutes).values(&ground.history, param).1))
@@ -173,7 +173,12 @@ fn Row(
         let change = over_time(|values| words::change(values).map(|change| (change, 0.0)));
         change.filter(|_| param.is_number()).map(|(change, _)| words::signed(param, change))
     };
-    let reach = Signal::derive(move || over_time(numbers::lowest_and_highest).filter(|_| has_reach.get()));
+    let reach = Signal::derive(move || {
+        moment.get();
+        let minutes = minutes.get();
+        let went = |ground: &Ground| Window::last(&ground.history, minutes).range(&ground.history, param);
+        ctx.peek(went).filter(|_| has_reach.get())
+    });
     let curve = move || {
         moment.get();
         ctx.peek(|ground| firstbeep_cards::spark(ground, param, minutes.get())).as_ref().map(drawing)

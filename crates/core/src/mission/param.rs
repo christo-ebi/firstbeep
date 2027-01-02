@@ -115,13 +115,23 @@ impl Param {
         let [low_alarm, low_warning, high_warning, high_alarm] = self.limits;
         if value.is_nan() {
             Health::Stale
-        } else if value < low_alarm || value > high_alarm {
+        } else if self.is_below(value, low_alarm) || self.is_above(value, high_alarm) {
             Health::Alarm
-        } else if value < low_warning || value > high_warning {
+        } else if self.is_below(value, low_warning) || self.is_above(value, high_warning) {
             Health::Warning
         } else {
             Health::Nominal
         }
+    }
+
+    /// Whether a value is beyond a limit. One that is exactly on it is not, and a limit that
+    /// is not set is never passed.
+    pub fn is_above(self, value: f64, limit: f64) -> bool {
+        value > limit + self.encoding.slack(limit)
+    }
+
+    pub fn is_below(self, value: f64, limit: f64) -> bool {
+        value < limit - self.encoding.slack(limit)
     }
 
     /// The value without its engineering unit.
@@ -130,7 +140,9 @@ impl Param {
             return "—".into();
         }
         if !self.is_number() {
-            return self.states.get(value.round() as usize).copied().unwrap_or("?").into();
+            // Converted without a look, a negative number would be the first state.
+            let position = (value.round() >= 0.0).then_some(value.round() as usize);
+            return position.and_then(|at| self.states.get(at)).copied().unwrap_or("?").into();
         }
         let text = format!("{:.*}", self.decimals, value);
         match text.strip_prefix('-') {
@@ -150,15 +162,27 @@ impl Param {
         }
     }
 
-    /// Position inside the warning band: 0 is centred, 1 is at a warning limit.
+    /// The lowest and highest good value: where warnings begin, or alarms if there are
+    /// no warnings on that side.
+    pub fn good_range(self) -> (Option<f64>, Option<f64>) {
+        let [low_alarm, low_warning, high_warning, high_alarm] = self.limits;
+        let first = |a: f64, b: f64| Some(if a.is_nan() { b } else { a }).filter(|limit| !limit.is_nan());
+        (first(low_warning, low_alarm), first(high_warning, high_alarm))
+    }
+
+    /// How close to a limit: 0 is as far away as can be, 1 is at the limit. With only one
+    /// limit, zero counts as far away. None without any limit.
     pub fn closeness(self, value: f64) -> Option<f64> {
-        let [_, low, high, _] = self.limits;
-        if value.is_nan() || high.is_nan() {
+        if value.is_nan() {
             return None;
         }
-        // With only a high limit, measure from zero.
-        let low = if low.is_nan() { -high } else { low };
-        Some(((value - (low + high) / 2.0) / ((high - low) / 2.0)).abs())
+        let distance = |limit: f64| if limit == 0.0 { 1.0 } else { limit.abs() };
+        match self.good_range() {
+            (Some(low), Some(high)) if high > low => Some(((value - (low + high) / 2.0) / ((high - low) / 2.0)).abs()),
+            (Some(low), None) => Some((1.0 - (value - low) / distance(low)).max(0.0)),
+            (_, Some(high)) => Some((1.0 - (high - value) / distance(high)).max(0.0)),
+            (None, None) => None,
+        }
     }
 }
 
@@ -184,7 +208,10 @@ mod tests {
     #[test]
     fn values_read_well() {
         assert_eq!((WHEEL.text(-0.2), WHEEL.text(-12.0)), ("0 rpm".into(), "−12 rpm".into()));
-        assert_eq!((MODE.text(0.0), MODE.text(9.0), CPU.text(f64::NAN)), ("SAFE".into(), "?".into(), "—".into()));
+        assert_eq!(
+            (MODE.text(0.0), MODE.text(9.0), MODE.text(-1.0), CPU.text(f64::NAN)),
+            ("SAFE".into(), "?".into(), "?".into(), "—".into())
+        );
     }
 
     #[test]

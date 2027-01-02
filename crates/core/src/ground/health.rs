@@ -9,7 +9,7 @@ const HOLD_FOR: u8 = 3;
 #[derive(Clone, Copy)]
 struct State {
     current: Health,
-    /// A different state seen lately, and how often in a row.
+    /// What it becomes if that lasts, and for how many values it has.
     next: Health,
     seen: u8,
 }
@@ -60,15 +60,20 @@ impl HealthMonitor {
             state.seen = 0;
             return None;
         }
-        if now != state.next {
+        // A value can go to and fro between warning and alarm. All of these count, and
+        // it becomes what all of them were at least.
+        let is_worse = now > state.current;
+        if state.seen == 0 || is_worse != (state.next > state.current) {
             (state.next, state.seen) = (now, 0);
         }
+        state.next = if is_worse { state.next.min(now) } else { state.next.max(now) };
         state.seen += 1;
         // The first value after silence counts at once.
         let was_stale = state.current == Health::Stale;
         if state.seen < HOLD_FOR && !was_stale {
             return None;
         }
+        let now = if was_stale { now } else { state.next };
         (state.current, state.seen) = (now, 0);
         let is_event = !was_stale || now != Health::Nominal;
         is_event.then_some(Crossing(now))
@@ -102,6 +107,17 @@ mod tests {
         let mut feed = |values: &[f64]| values.iter().filter_map(|v| monitor.check(BUS_V, *v)).collect::<Vec<_>>();
         assert_eq!(feed(&[28.0, 21.0, 28.0, 21.0, 21.0]), []);
         assert_eq!(feed(&[21.0, 21.0, 21.0]), [Crossing(Health::Alarm)]);
+        assert_eq!(feed(&[28.0, 28.0, 28.0]), [Crossing(Health::Nominal)]);
+    }
+
+    #[test]
+    fn hopping_between_warning_and_alarm_is_not_overlooked() {
+        let mut monitor = HealthMonitor::new();
+        let mut feed = |values: &[f64]| values.iter().filter_map(|v| monitor.check(BUS_V, *v)).collect::<Vec<_>>();
+        assert_eq!(feed(&[28.0, 23.0, 21.0, 23.0]), [Crossing(Health::Warning)]);
+        assert_eq!(feed(&[21.0, 21.0, 21.0]), [Crossing(Health::Alarm)]);
+        // On the way back it stays as bad as the worst of the last three.
+        assert_eq!(feed(&[28.0, 23.0, 28.0]), [Crossing(Health::Warning)]);
         assert_eq!(feed(&[28.0, 28.0, 28.0]), [Crossing(Health::Nominal)]);
     }
 

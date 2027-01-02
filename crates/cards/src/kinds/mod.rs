@@ -24,6 +24,13 @@ use crate::face::Face;
 
 /// What a card shows now.
 pub fn face(ground: &Ground, card: &Card) -> Face {
+    let (least, _) = card.kind.spec().params;
+    if let Some(misfit) = card.params.iter().find(|param| !card.kind.spec().fits.takes(**param)) {
+        return Face::of(*misfit, f64::NAN).nothing(card.kind.spec().fits.refusal());
+    }
+    if card.params.len() < least {
+        return Face::default().nothing("What this card was about is not in the mission file any more");
+    }
     let about = |show: fn(&Ground, &Card, Param) -> Face| match card.params.first() {
         Some(param) => show(ground, card, *param),
         None => Face::default().nothing("Choose a parameter"),

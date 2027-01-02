@@ -31,12 +31,19 @@ pub fn point(t: f64, values: &[f64]) -> Option<Pt> {
 ///
 /// `bridged` is the longest pause that the line crosses, in samples. A lost packet
 /// or two is marked below the chart; a longer silence breaks the line.
-pub fn runs(samples: &[f32], t0: f64, size: f64, bridged: usize) -> Vec<Vec<Pt>> {
+pub fn runs(samples: &[f64], t0: f64, size: f64, bridged: usize) -> Vec<Vec<Pt>> {
     unbroken(samples, bridged).into_iter().map(|(from, run)| average(run, t0 + from as f64, size)).collect()
 }
 
-fn average(run: &[f32], start: f64, size: f64) -> Vec<Pt> {
-    let known = run.iter().enumerate().filter(|(_, v)| !v.is_nan()).map(|(i, v)| (start + i as f64, f64::from(*v)));
+/// Widens a point to what the value really did around it, also within a second.
+pub fn widen(point: Pt, size: f64, range: impl Fn(f64, f64) -> Option<(f64, f64)>) -> Pt {
+    let from = (point.t / size).floor() * size;
+    let (lo, hi) = range(from, from + size - 1.0).unwrap_or((point.lo, point.hi));
+    Pt { lo: point.lo.min(lo), hi: point.hi.max(hi), ..point }
+}
+
+fn average(run: &[f64], start: f64, size: f64) -> Vec<Pt> {
+    let known = run.iter().enumerate().filter(|(_, v)| !v.is_nan()).map(|(i, v)| (start + i as f64, *v));
     let mut points: Vec<Pt> = vec![];
     let mut bucket: Vec<f64> = vec![];
     let mut key = f64::NAN;
@@ -54,7 +61,7 @@ fn average(run: &[f32], start: f64, size: f64) -> Vec<Pt> {
         // Unfinished bucket: use a full trailing window instead, so the end of
         // the line is as smooth as the rest.
         let tail = run.iter().rev().take(size as usize).filter(|v| !v.is_nan());
-        bucket = tail.map(|v| f64::from(*v)).collect();
+        bucket = tail.copied().collect();
         // A run that starts inside a bucket must not draw before its data.
         if let Some(first) = points.first_mut() {
             first.t = first.t.max(start);
@@ -67,7 +74,7 @@ fn average(run: &[f32], start: f64, size: f64) -> Vec<Pt> {
 
 /// Stretches of samples without a longer pause, each with its first position.
 /// They begin and end with a value.
-fn unbroken(samples: &[f32], bridged: usize) -> Vec<(usize, &[f32])> {
+fn unbroken(samples: &[f64], bridged: usize) -> Vec<(usize, &[f64])> {
     let mut found: Vec<(usize, usize)> = vec![];
     for (i, _) in samples.iter().enumerate().filter(|(_, v)| !v.is_nan()) {
         match found.last_mut() {
@@ -129,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_single_spike_survives_smoothing() {
-        let mut s = vec![20.0f32; 100];
+        let mut s = vec![20.0f64; 100];
         s[43] = 90.0;
         let r = runs(&s, 1000.0, 8.0, 2);
         assert_eq!(r.len(), 1);
@@ -140,8 +147,8 @@ mod tests {
 
     #[test]
     fn gaps_split_the_line() {
-        let mut s = vec![1.0f32; 60];
-        s[20..25].fill(f32::NAN);
+        let mut s = vec![1.0f64; 60];
+        s[20..25].fill(f64::NAN);
         let r = runs(&s, 0.0, 8.0, 2);
         assert_eq!(r.len(), 2);
         assert!(r[0].last().unwrap().t <= 19.0);
@@ -154,8 +161,8 @@ mod tests {
 
     #[test]
     fn single_lost_samples_do_not_break_the_line() {
-        let mut s = vec![1.0f32; 60];
-        s[20..22].fill(f32::NAN);
+        let mut s = vec![1.0f64; 60];
+        s[20..22].fill(f64::NAN);
         for size in [1.0, 8.0] {
             let r = runs(&s, 0.0, size, 2);
             assert_eq!(r.len(), 1);
@@ -165,7 +172,7 @@ mod tests {
 
     #[test]
     fn buckets_do_not_move_when_the_window_scrolls() {
-        let s: Vec<f32> = (0..200).map(|i| (i as f32 * 0.3).sin()).collect();
+        let s: Vec<f64> = (0..200).map(|i| (i as f64 * 0.3).sin()).collect();
         let a = runs(&s, 0.0, 8.0, 2);
         let b = runs(&s[8..], 8.0, 8.0, 2);
         assert_eq!(a[0][5], b[0][4]);
@@ -173,7 +180,7 @@ mod tests {
 
     #[test]
     fn size_one_is_the_raw_data() {
-        let s = [3.0f32, 5.0, 4.0];
+        let s = [3.0f64, 5.0, 4.0];
         let r = runs(&s, 7.0, 1.0, 2);
         assert_eq!(r[0].iter().map(|p| (p.t, p.mean)).collect::<Vec<_>>(), [(7.0, 3.0), (8.0, 5.0), (9.0, 4.0)]);
     }

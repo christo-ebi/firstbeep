@@ -11,7 +11,7 @@ use crate::face::{Body, Face, Row};
 fn share_and_times(all: &[Stretch]) -> Option<(f64, usize)> {
     let known: Vec<&Stretch> = all.iter().filter(|stretch| stretch.state.is_some()).collect();
     let total: f64 = known.iter().map(|stretch| stretch.to - stretch.from).sum();
-    let is_on = |stretch: &Stretch| stretch.state.is_some_and(|state| state > 0);
+    let is_on = |stretch: &Stretch| stretch.state.is_some_and(|state| state > 0 && state != usize::MAX);
     let on: f64 = known.iter().filter(|stretch| is_on(stretch)).map(|stretch| stretch.to - stretch.from).sum();
     // What was on already has not been switched on in this time.
     let pairs = known.iter().zip(known.iter().skip(1));

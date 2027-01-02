@@ -93,9 +93,8 @@ pub fn value_range(history: &History, param: Param, (t0, t1): (f64, f64), fit: F
     if !param.is_number() {
         return Range { low: -0.35, high: param.states.len() as f64 - 0.65 };
     }
-    let values = || history.between(param, t0, t1).iter().filter(|v| !v.is_nan()).map(|v| f64::from(*v));
-    let mut low = values().reduce(f64::min).unwrap_or(param.usual - 1.0);
-    let mut high = values().reduce(f64::max).unwrap_or(param.usual + 1.0);
+    let went = history.range(param, t0, t1);
+    let (mut low, mut high) = went.unwrap_or((param.usual - 1.0, param.usual + 1.0));
     let step = 10f64.powi(-(param.decimals as i32));
     let usual = if fit == Fit::Line { 0.0 } else { param.swing * 3.0 + param.noise * 4.0 };
     let smallest = usual.max(step * 4.0);

@@ -1,23 +1,23 @@
 //! The statistics behind the cards. All of them skip what is not a number, which
 //! stands for a second without a value.
 
-fn known(values: &[f32]) -> impl Iterator<Item = f64> + '_ {
-    values.iter().filter(|v| !v.is_nan()).map(|v| f64::from(*v))
+fn known(values: &[f64]) -> impl Iterator<Item = f64> + '_ {
+    values.iter().filter(|v| !v.is_nan()).copied()
 }
 
-pub fn mean(values: &[f32]) -> Option<f64> {
+pub fn mean(values: &[f64]) -> Option<f64> {
     let (sum, count) = known(values).fold((0.0, 0usize), |(sum, n), v| (sum + v, n + 1));
     (count > 0).then(|| sum / count as f64)
 }
 
 /// Mean, and how far the values usually are from it.
-pub fn spread(values: &[f32]) -> Option<(f64, f64)> {
+pub fn spread(values: &[f64]) -> Option<(f64, f64)> {
     let mean = mean(values)?;
     let (sum, count) = known(values).fold((0.0, 0usize), |(sum, n), v| (sum + (v - mean).powi(2), n + 1));
     Some((mean, (sum / count as f64).sqrt()))
 }
 
-pub fn lowest_and_highest(values: &[f32]) -> Option<(f64, f64)> {
+pub fn lowest_and_highest(values: &[f64]) -> Option<(f64, f64)> {
     known(values).fold(None, |range, v| {
         let (low, high) = range.unwrap_or((v, v));
         Some((f64::min(low, v), f64::max(high, v)))
@@ -25,16 +25,16 @@ pub fn lowest_and_highest(values: &[f32]) -> Option<(f64, f64)> {
 }
 
 /// The values below which these parts of all values lie. Parts go from 0 to 1.
-pub fn quantiles<const N: usize>(values: &[f32], parts: [f64; N]) -> Option<[f64; N]> {
-    let mut sorted: Vec<f32> = values.iter().copied().filter(|v| !v.is_nan()).collect();
-    sorted.sort_by(f32::total_cmp);
+pub fn quantiles<const N: usize>(values: &[f64], parts: [f64; N]) -> Option<[f64; N]> {
+    let mut sorted: Vec<f64> = values.iter().copied().filter(|v| !v.is_nan()).collect();
+    sorted.sort_by(f64::total_cmp);
     let last = sorted.len().checked_sub(1)?;
-    let at = |part: f64| sorted.get((part * last as f64).round() as usize).map_or(f64::NAN, |v| f64::from(*v));
+    let at = |part: f64| sorted.get((part * last as f64).round() as usize).map_or(f64::NAN, |v| *v);
     Some(parts.map(at))
 }
 
 /// How many values lie in each of `count` equal parts of a range.
-pub fn histogram(values: &[f32], low: f64, high: f64, count: usize) -> Vec<usize> {
+pub fn histogram(values: &[f64], low: f64, high: f64, count: usize) -> Vec<usize> {
     let mut bins = vec![0; count];
     for value in known(values) {
         let at = ((value - low) / (high - low) * count as f64).floor().clamp(0.0, count as f64 - 1.0);
@@ -57,10 +57,9 @@ pub struct Trend {
 }
 
 /// The line with the least squares. None for fewer than ten values.
-pub fn trend(values: &[f32]) -> Option<Trend> {
+pub fn trend(values: &[f64]) -> Option<Trend> {
     let last = values.len().checked_sub(1)? as f64;
-    let points =
-        || values.iter().enumerate().filter(|(_, v)| !v.is_nan()).map(|(i, v)| (i as f64 - last, f64::from(*v)));
+    let points = || values.iter().enumerate().filter(|(_, v)| !v.is_nan()).map(|(i, v)| (i as f64 - last, *v));
     let count = points().count();
     if count < 10 {
         return None;
@@ -88,7 +87,7 @@ pub fn smooth(values: impl Iterator<Item = f64>, weight: f64) -> Vec<f64> {
 
 /// How often values went beyond a limit. Like the monitor of the limits, it counts
 /// only what stays there for `hold` values in a row, and is back as long in between.
-pub fn crossings(values: &[f32], is_beyond: impl Fn(f64) -> bool, hold: usize) -> usize {
+pub fn crossings(values: &[f64], is_beyond: impl Fn(f64) -> bool, hold: usize) -> usize {
     let (mut count, mut is_out, mut in_a_row) = (0, false, 0);
     for value in known(values) {
         in_a_row = if is_beyond(value) == is_out { 0 } else { in_a_row + 1 };
@@ -101,12 +100,12 @@ pub fn crossings(values: &[f32], is_beyond: impl Fn(f64) -> bool, hold: usize) -
 }
 
 /// Values with their gaps closed by straight lines. None without any value.
-fn closed(values: &[f32]) -> Option<Vec<f64>> {
+fn closed(values: &[f64]) -> Option<Vec<f64>> {
     let first = known(values).next()?;
     let mut all = vec![first; values.len()];
     let mut before: Option<(usize, f64)> = None;
     for (at, value) in values.iter().enumerate().filter(|(_, v)| !v.is_nan()) {
-        let value = f64::from(*value);
+        let value = *value;
         let (from, start) = before.unwrap_or((at, value));
         for (i, slot) in all.iter_mut().enumerate().take(at + 1).skip(from) {
             let part = if at > from { (i - from) as f64 / (at - from) as f64 } else { 1.0 };
@@ -121,7 +120,7 @@ fn closed(values: &[f32]) -> Option<Vec<f64>> {
 
 /// How strongly each rhythm is in values, one a second. The first is once in the
 /// whole time, each next one once more often, and the last every two seconds.
-pub fn spectrum(values: &[f32]) -> Vec<f64> {
+pub fn spectrum(values: &[f64]) -> Vec<f64> {
     let (Some(all), Some(line)) = (closed(values), trend(values)) else { return vec![] };
     let n = all.len();
     let last = n as f64 - 1.0;
@@ -142,7 +141,7 @@ pub fn spectrum(values: &[f32]) -> Vec<f64> {
 mod tests {
     use super::*;
 
-    const GAP: f32 = f32::NAN;
+    const GAP: f64 = f64::NAN;
 
     #[test]
     fn gaps_count_for_nothing() {
@@ -154,7 +153,7 @@ mod tests {
 
     #[test]
     fn quantiles_and_histogram_agree_with_counting() {
-        let values: Vec<f32> = (0..=100).rev().map(|v| v as f32).collect();
+        let values: Vec<f64> = (0..=100).rev().map(|v| v as f64).collect();
         assert_eq!(quantiles(&values, [0.0, 0.5, 0.95, 1.0]), Some([0.0, 50.0, 95.0, 100.0]));
         assert_eq!(histogram(&values, 0.0, 100.0, 4), [25, 25, 25, 26]);
         // What lies outside belongs to the last part on that side.
@@ -165,9 +164,9 @@ mod tests {
     #[test]
     fn a_line_is_found_in_noise_and_gaps() {
         let noisy = |i: usize| {
-            if i.is_multiple_of(7) { GAP } else { 10.0 + 0.5 * i as f32 + if i.is_multiple_of(2) { 0.1 } else { -0.1 } }
+            if i.is_multiple_of(7) { GAP } else { 10.0 + 0.5 * i as f64 + if i.is_multiple_of(2) { 0.1 } else { -0.1 } }
         };
-        let values: Vec<f32> = (0..=60).map(noisy).collect();
+        let values: Vec<f64> = (0..=60).map(noisy).collect();
         let found = trend(&values).unwrap();
         assert!((found.slope - 0.5).abs() < 0.01 && (found.end - 40.0).abs() < 0.1, "{found:?}");
         assert!((found.noise - 0.1).abs() < 0.02, "{found:?}");
@@ -183,8 +182,8 @@ mod tests {
 
     #[test]
     fn a_rhythm_is_found_under_a_slope_and_over_gaps() {
-        let value = |i: usize| (i as f64 * 0.01 + 2.0 * (std::f64::consts::TAU * i as f64 / 8.0).sin()) as f32;
-        let values: Vec<f32> = (0..400).map(|i| if i % 50 == 7 { GAP } else { value(i) }).collect();
+        let value = |i: usize| i as f64 * 0.01 + 2.0 * (std::f64::consts::TAU * i as f64 / 8.0).sin();
+        let values: Vec<f64> = (0..400).map(|i| if i % 50 == 7 { GAP } else { value(i) }).collect();
         let found = spectrum(&values);
         let (at, strength) = found.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap();
         // Fifty times in 400 seconds.

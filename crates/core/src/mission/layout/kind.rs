@@ -28,9 +28,9 @@ impl Size {
 pub enum Fits {
     Anything,
     Numbers,
-    /// Numbers with at least one warning limit.
+    /// Numbers with at least one limit.
     Limited,
-    /// Numbers with a low and a high warning limit.
+    /// Numbers with a low and a high limit.
     Between,
     /// Modes and switches.
     States,
@@ -40,14 +40,26 @@ pub enum Fits {
 
 impl Fits {
     pub fn takes(self, param: Param) -> bool {
-        let [_, low, high, _] = param.limits;
+        let (low, high) = param.good_range();
         match self {
             Fits::Anything => true,
             Fits::Numbers => param.is_number(),
-            Fits::Limited => param.is_number() && !(low.is_nan() && high.is_nan()),
-            Fits::Between => param.is_number() && !low.is_nan() && !high.is_nan(),
+            Fits::Limited => param.is_number() && (low.is_some() || high.is_some()),
+            Fits::Between => param.is_number() && low.is_some() && high.is_some(),
             Fits::States => !param.is_number(),
             Fits::Switches => param.states.len() == 2,
+        }
+    }
+
+    /// Why a card cannot show a parameter.
+    pub fn refusal(self) -> &'static str {
+        match self {
+            Fits::Anything => "",
+            Fits::Numbers => "This card needs a number, not a mode or switch",
+            Fits::Limited => "This card needs a parameter with limits",
+            Fits::Between => "This card needs a low and a high limit",
+            Fits::States => "This card needs a mode or a switch",
+            Fits::Switches => "This card needs a switch with two states",
         }
     }
 }

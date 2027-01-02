@@ -95,7 +95,7 @@ fn reading(param: Param, value: f64) -> String {
     if value.is_nan() {
         "Not a number".into()
     } else if !param.is_number() {
-        let state = param.states.get(value.round().max(0.0) as usize);
+        let state = (value.round() >= 0.0).then_some(value.round() as usize).and_then(|at| param.states.get(at));
         state.map_or(format!("{value:.3e}, no such state"), |s| s.to_string())
     } else if value.abs() >= 1e7 || (value != 0.0 && value.abs() < 1e-7) {
         format!("{value:.2e} {}", param.eng)

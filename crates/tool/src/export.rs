@@ -143,7 +143,13 @@ impl Tables {
         for value in wire::report_values(packet, &reading) {
             let (param, shown) = (value.param, value.param.number(value.value));
             // Numbers in full, states by their name.
-            let shown = if param.is_number() { value.value.to_string() } else { shown };
+            let shown = match value.whole {
+                Some(whole) if param.is_number() => whole.to_string(),
+                None if param.is_number() => value.value.to_string(),
+                // A state without a name: its number says more than a question mark.
+                Some(whole) if shown == "?" => format!("? ({whole})"),
+                _ => shown,
+            };
             self.values.row(&[time, id, &param.path(), &shown, param.eng])?;
         }
         if let Some(event) = wire::read_event(packet, &reading) {

@@ -4,8 +4,8 @@ use leptos::prelude::*;
 use crate::state::{Topic, use_ctx};
 
 const SECONDS: usize = 120;
-const WIDTH: f32 = 96.0;
-const HEIGHT: f32 = 24.0;
+const WIDTH: f64 = 96.0;
+const HEIGHT: f64 = 24.0;
 
 /// The last two minutes as a small line.
 #[component]
@@ -13,7 +13,7 @@ pub fn Spark(param: Param) -> impl IntoView {
     let ctx = use_ctx();
     let path = ctx.memo(Topic::Values, move |ground| {
         let since = ground.history.last_t() - SECONDS as f64;
-        outline(ground.history.since(param, since), (param.swing + param.noise) as f32 * 3.0)
+        outline(ground.history.since(param, since), (param.swing + param.noise) * 3.0)
     });
     view! {
         <svg class="spark" viewBox=format!("0 0 {WIDTH} {HEIGHT}") preserveAspectRatio="none" aria-hidden="true">
@@ -24,9 +24,9 @@ pub fn Spark(param: Param) -> impl IntoView {
 
 /// The line as an SVG path. `usual` is the smallest range shown, so that plain
 /// noise does not look like a change.
-fn outline(values: &[f32], usual: f32) -> String {
+fn outline(values: &[f64], usual: f64) -> String {
     let known = || values.iter().copied().filter(|v| !v.is_nan());
-    let (Some(low), Some(high)) = (known().reduce(f32::min), known().reduce(f32::max)) else {
+    let (Some(low), Some(high)) = (known().reduce(f64::min), known().reduce(f64::max)) else {
         return String::new();
     };
     let range = (high - low).max(usual).max(1e-6);
@@ -38,7 +38,7 @@ fn outline(values: &[f32], usual: f32) -> String {
             is_drawing = false;
             continue;
         }
-        let x = i as f32 * WIDTH / SECONDS as f32;
+        let x = i as f64 * WIDTH / SECONDS as f64;
         let y = HEIGHT / 2.0 - (value - middle) / range * (HEIGHT - 4.0);
         path.push_str(&format!("{}{x:.1} {y:.1}", if is_drawing { 'L' } else { 'M' }));
         is_drawing = true;
@@ -53,8 +53,8 @@ mod tests {
     #[test]
     fn gaps_lift_the_pen() {
         let mut values = vec![1.0; 12];
-        values[3] = f32::NAN;
+        values[3] = f64::NAN;
         assert_eq!(outline(&values, 1.0), "M0.0 12.0M4.8 12.0L7.2 12.0");
-        assert_eq!(outline(&[f32::NAN; 5], 1.0), "");
+        assert_eq!(outline(&[f64::NAN; 5], 1.0), "");
     }
 }

@@ -59,8 +59,9 @@ pub fn Tooltip(
 fn bucket_around(ground: &Ground, param: Param, t: f64, size: f64) -> Option<Pt> {
     let from = (t - (size - 1.0) / 2.0).round();
     let values = ground.history.between(param, from, from + size - 1.0);
-    let values: Vec<f64> = values.iter().filter(|v| !v.is_nan()).map(|v| f64::from(*v)).collect();
-    point(t, &values)
+    let values: Vec<f64> = values.iter().filter(|v| !v.is_nan()).copied().collect();
+    let (lo, hi) = ground.history.range(param, from, from + size - 1.0)?;
+    point(t, &values).map(|point| Pt { lo, hi, ..point })
 }
 
 fn value_rows(ground: &Ground, lines: &[ChartLine], t: f64, bucket: f64) -> AnyView {

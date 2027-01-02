@@ -12,11 +12,19 @@ const FRESH_PERIODS: f64 = 2.5;
 /// Packets of one app in one second.
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub struct PacketCounts {
-    pub received: u8,
+    pub received: u16,
     /// Arrived with a wrong checksum.
-    pub damaged: u8,
+    pub damaged: u16,
     /// Should have arrived and did not.
-    pub lost: u8,
+    pub lost: u16,
+}
+
+/// The lowest and the highest of several values in one second.
+#[derive(Clone, Copy)]
+struct Peak {
+    t: f64,
+    low: f64,
+    high: f64,
 }
 
 /// One entry per second, for as long as the charts reach back.
@@ -25,7 +33,10 @@ pub struct PacketCounts {
 pub struct History {
     first_t: f64,
     seconds: usize,
-    values: Table<Param, Vec<f32>>,
+    /// The last value of each second.
+    values: Table<Param, Vec<f64>>,
+    /// Only for seconds with more than one value, so that no short peak is lost.
+    peaks: Table<Param, VecDeque<Peak>>,
     counts: Table<App, VecDeque<PacketCounts>>,
     /// For how many seconds each value is current. Without end for one that is
     /// only sent when it changes, as long as anything at all is received.
@@ -42,6 +53,7 @@ impl History {
             first_t: start,
             seconds: 0,
             values: Table::filled(|| Vec::with_capacity(HISTORY_SECONDS + 1)),
+            peaks: Table::filled(VecDeque::new),
             counts: Table::filled(VecDeque::new),
             newest: Table::filled(|| None),
             fresh: Table::filled(|| FRESH),
@@ -62,7 +74,7 @@ impl History {
 
     /// Adds the next second, still empty.
     pub(super) fn open_second(&mut self) {
-        self.values.values_mut().for_each(|v| v.push(f32::NAN));
+        self.values.values_mut().for_each(|v| v.push(f64::NAN));
         self.counts.values_mut().for_each(|c| c.push_back(PacketCounts::default()));
         self.seconds += 1;
         if self.seconds > HISTORY_SECONDS {
@@ -70,6 +82,8 @@ impl History {
             self.counts.values_mut().for_each(|c| drop(c.drain(..HISTORY_CUT.min(c.len()))));
             self.seconds -= HISTORY_CUT;
             self.first_t += HISTORY_CUT as f64;
+            let first_t = self.first_t;
+            self.peaks.values_mut().for_each(|peaks| drop(peaks.drain(..peaks.partition_point(|p| p.t < first_t))));
         }
     }
 
@@ -90,17 +104,30 @@ impl History {
         (at >= 0.0 && at < self.seconds as f64).then_some(at as usize)
     }
 
-    /// Records a value. False if its second already has one.
+    /// Records a value. False if it is the one that is there already, because several
+    /// reports carry it.
     pub(super) fn store(&mut self, param: Param, t: f64, value: f64) -> bool {
         self.newest[param] = Some((t, value));
-        let slot = self.position(t).and_then(|at| self.values[param].get_mut(at));
-        match slot {
-            Some(slot) if slot.is_nan() => {
-                *slot = value as f32;
-                true
-            }
-            _ => false,
+        let Some(slot) = self.position(t).and_then(|at| self.values[param].get_mut(at)) else { return false };
+        // Infinity has no place on a chart. It still counts as the present value.
+        if !value.is_finite() {
+            return !value.is_nan();
         }
+        let before = std::mem::replace(slot, value);
+        if before.is_nan() {
+            return true;
+        }
+        let (second, peaks) = (t.floor(), &mut self.peaks[param]);
+        // Seconds are filled in order of time, except for what arrives with an old time.
+        let at = peaks.partition_point(|peak| peak.t < second);
+        match peaks.get_mut(at).filter(|peak| peak.t == second) {
+            Some(peak) => (peak.low, peak.high) = (peak.low.min(value), peak.high.max(value)),
+            None if before != value => {
+                peaks.insert(at, Peak { t: second, low: before.min(value), high: before.max(value) });
+            }
+            None => {}
+        }
+        before != value
     }
 
     fn counts_mut(&mut self, app: App, t: f64) -> Option<&mut PacketCounts> {
@@ -118,7 +145,20 @@ impl History {
 
     pub(super) fn count_lost(&mut self, app: App, t: f64, lost: u16) {
         if let Some(counts) = self.counts_mut(app, t) {
-            counts.lost = counts.lost.saturating_add(lost.min(255) as u8);
+            counts.lost = counts.lost.saturating_add(lost);
+        }
+    }
+
+    /// Now the sequence counts say how many packets a silence has swallowed. Until then
+    /// there was only the guess of one each time that one was due.
+    pub(super) fn correct_lost(&mut self, app: App, from: f64, to: f64, lost: u16) {
+        let seconds = (to.floor() - from.floor()).clamp(1.0, HISTORY_SECONDS as f64) as u32;
+        for i in 0..seconds {
+            // Evenly over the silence, and all of them together.
+            let share = |i: u32| u64::from(lost) * u64::from(i) / u64::from(seconds);
+            if let Some(counts) = self.counts_mut(app, from.floor() + f64::from(i)) {
+                counts.lost = (share(i + 1) - share(i)) as u16;
+            }
         }
     }
 
@@ -161,27 +201,48 @@ impl History {
     pub fn last_received(&self, param: Param) -> Option<(f64, f64)> {
         let values = &self.values[param];
         let (at, value) = values.iter().enumerate().rev().find(|(_, v)| !v.is_nan())?;
-        Some((self.first_t + at as f64, f64::from(*value)))
+        Some((self.first_t + at as f64, *value))
     }
 
     /// Values from `t` to now, one per second. Seconds without a value are not
     /// a number.
-    pub fn since(&self, param: Param, t: f64) -> &[f32] {
+    pub fn since(&self, param: Param, t: f64) -> &[f64] {
         let from = (t - self.first_t).max(0.0) as usize;
         self.values[param].get(from..).unwrap_or_default()
     }
 
     /// Values between two moments, one per second.
-    pub fn between(&self, param: Param, from: f64, to: f64) -> &[f32] {
+    pub fn between(&self, param: Param, from: f64, to: f64) -> &[f64] {
         let from = from.max(self.first_t);
         let values = self.since(param, from);
         let count = (to - from).max(-1.0) as usize + 1;
         values.get(..count).unwrap_or(values)
     }
 
+    /// The true lowest and highest value between two moments, also where several arrived
+    /// within a second, and when that was.
+    pub fn extremes(&self, param: Param, from: f64, to: f64) -> Option<[(f64, f64); 2]> {
+        let from = from.max(self.first_t).floor();
+        let values = self.between(param, from, to);
+        let seconds = values.iter().enumerate().filter(|(_, v)| !v.is_nan()).map(|(i, v)| (from + i as f64, *v, *v));
+        let peaks = &self.peaks[param];
+        let (begin, end) =
+            (peaks.partition_point(|peak| peak.t < from), peaks.partition_point(|peak| peak.t <= to.floor()));
+        let several = peaks.range(begin.min(end)..end).map(|peak| (peak.t, peak.low, peak.high));
+        seconds.chain(several).fold(None, |found, (t, low, high)| {
+            let [lowest, highest] = found.unwrap_or([(t, low), (t, high)]);
+            Some([if low < lowest.1 { (t, low) } else { lowest }, if high > highest.1 { (t, high) } else { highest }])
+        })
+    }
+
+    /// The true lowest and highest value between two moments.
+    pub fn range(&self, param: Param, from: f64, to: f64) -> Option<(f64, f64)> {
+        self.extremes(param, from, to).map(|[(_, low), (_, high)]| (low, high))
+    }
+
     /// The value in one second. Not a number if there is none.
     pub fn at(&self, param: Param, t: f64) -> f64 {
-        self.position(t).and_then(|at| self.values[param].get(at)).map_or(f64::NAN, |v| f64::from(*v))
+        self.position(t).and_then(|at| self.values[param].get(at)).map_or(f64::NAN, |v| *v)
     }
 
     /// Packets of an app in `seconds` seconds from `t` on.
@@ -243,6 +304,23 @@ mod tests {
         assert_eq!(history.last_t(), T + 2.0 * HISTORY_SECONDS as f64);
         assert_eq!(history.last_received(params::BUS_V).unwrap().0, history.last_t() - 1.0);
         assert_eq!(history.since(params::BUS_V, history.last_t() - 10.0)[0] as usize, HISTORY_SECONDS * 2 - 10);
+    }
+
+    #[test]
+    fn a_short_peak_between_two_seconds_is_kept() {
+        let mut history = History::new(T);
+        for (t, value) in [(0.0, 10.0), (0.1, 99.0), (0.2, 11.0), (0.3, 11.0)] {
+            history.store(params::BUS_V, T + t, value);
+        }
+        (0..5).for_each(|_| history.open_second());
+        history.store(params::BUS_V, T + 4.0, 3_000_002_131.0);
+        assert_eq!(history.extremes(params::BUS_V, T, T + 2.0), Some([(T, 10.0), (T, 99.0)]));
+        assert_eq!(history.extremes(params::BUS_V, T + 1.0, T + 3.0), None);
+        // The last of its second, and with all its digits.
+        assert_eq!((history.at(params::BUS_V, T), history.at(params::BUS_V, T + 4.0)), (11.0, 3_000_002_131.0));
+        assert!(history.store(params::BUS_V, T + 5.0, f64::INFINITY));
+        assert_eq!(history.latest(params::BUS_V), f64::INFINITY);
+        assert_eq!(history.extremes(params::BUS_V, T + 5.0, T + 5.0), None);
     }
 
     #[test]

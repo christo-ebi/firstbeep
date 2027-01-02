@@ -4,7 +4,7 @@ use firstbeep_core::mission::{Card, Param, Size};
 use crate::course::{Window, least_range};
 use crate::drawing::{Drawing, Place, Range, Style, Tone, level, rect};
 use crate::face::{Body, Face, health_chip};
-use crate::numbers::{histogram, lowest_and_highest, quantiles};
+use crate::numbers::{histogram, quantiles};
 
 /// How often each value occurred.
 pub fn spread(ground: &Ground, card: &Card, param: Param) -> Face {
@@ -12,7 +12,7 @@ pub fn spread(ground: &Ground, card: &Card, param: Param) -> Face {
     let (_, values) = window.values(&ground.history, param);
     let value = ground.history.latest(param);
     let face = Face { chip: health_chip(ground.health.of(param)), ..Face::of(param, value) };
-    let Some((low, high)) = lowest_and_highest(values) else { return face.nothing("Nothing received yet") };
+    let Some((low, high)) = window.range(&ground.history, param) else { return face.nothing("Nothing received yet") };
     let Some(range) = Range::around([low, high].into_iter(), least_range(param)) else { return face };
     let count = if card.size == Size::S { 14 } else { 28 };
     let bins = histogram(values, range.low, range.high, count);

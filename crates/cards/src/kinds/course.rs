@@ -33,7 +33,9 @@ pub fn trend(ground: &Ground, card: &Card, param: Param) -> Face {
         ..Face::of(param, value)
     };
     let course = Course::of(&ground.history, param, window, room(card.size));
-    let Some(range) = course.range(least_range(param)) else { return face.nothing("Nothing received yet") };
+    let went = course.pieces.iter().flat_map(|piece| [piece.low, piece.high]).chain([value]);
+    let range = Range::around(went, least_range(param)).filter(|_| !course.pieces.is_empty());
+    let Some(range) = range else { return face.nothing("Nothing received yet") };
     let y = |v: f64| range.y(v);
     let tone = Tone::of(ground.health.of(param));
     let mut drawing = Drawing::default();
@@ -43,7 +45,11 @@ pub fn trend(ground: &Ground, card: &Card, param: Param) -> Face {
     drawing.add(tone, Style::Shade, course.band(y));
     limit_lines(&mut drawing, param, range);
     if let Some(first) = course.pieces.first() {
-        drawing.add(Tone::Quiet, Style::Dotted, level(y(first.mean)));
+        drawing.add(
+            Tone::Quiet,
+            Style::Dotted,
+            level(y(values.iter().copied().find(|v| !v.is_nan()).unwrap_or(first.mean))),
+        );
     }
     let sent: Vec<&SentCommand> = commands_in(ground, param, window).collect();
     // Names that would cover each other are left out, the newest stays.
@@ -62,9 +68,9 @@ pub fn trend(ground: &Ground, card: &Card, param: Param) -> Face {
         }
     }
     drawing.add(tone, Style::Line, course.line(y));
-    if let Some(last) = course.pieces.last().filter(|_| !value.is_nan()) {
+    if value.is_finite() {
         let mut path = String::new();
-        dot(&mut path, last.at * 100.0, y(last.mean));
+        dot(&mut path, 100.0, y(value));
         drawing.add(tone, Style::BigDot, path);
     }
     drawing.times(window.from, window.to, time_marks(card.size));

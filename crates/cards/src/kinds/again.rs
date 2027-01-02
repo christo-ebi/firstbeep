@@ -14,7 +14,7 @@ const RUNS: usize = 6;
 
 /// Values around a command, from [`BEFORE`] to [`AFTER`]. They end with the next
 /// command to the same app, which would be taken for a part of this one.
-fn around<'a>(ground: &'a Ground, param: Param, sent: &SentCommand) -> Option<&'a [f32]> {
+fn around<'a>(ground: &'a Ground, param: Param, sent: &SentCommand) -> Option<&'a [f64]> {
     let is_next = |other: &&SentCommand| other.app == sent.app && other.left_the_ground() && other.t > sent.t;
     let next = ground.commands.iter().filter(is_next).map(|other| other.t).fold(f64::INFINITY, f64::min);
     let from = sent.t.floor() - BEFORE;
@@ -22,19 +22,19 @@ fn around<'a>(ground: &'a Ground, param: Param, sent: &SentCommand) -> Option<&'
     (from >= ground.history.first_t() && values.iter().any(|v| !v.is_nan())).then_some(values)
 }
 
-fn line(values: &[f32], range: Range) -> String {
+fn line(values: &[f64], range: Range) -> String {
     let mut path = String::new();
     for (i, value) in values.iter().enumerate().filter(|(_, v)| !v.is_nan()) {
         let x = i as f64 / (BEFORE + AFTER) * 100.0;
-        path += &format!("{}{x:.1} {:.1}", if path.is_empty() { 'M' } else { 'L' }, range.y(f64::from(*value)));
+        path += &format!("{}{x:.1} {:.1}", if path.is_empty() { 'M' } else { 'L' }, range.y(*value));
     }
     path
 }
 
 /// What was different this time, at the end.
-fn difference(param: Param, now: &[f32], before: &[&[f32]]) -> Option<String> {
+fn difference(param: Param, now: &[f64], before: &[&[f64]]) -> Option<String> {
     const END: usize = 5;
-    let end = |values: &[f32]| spread(values.get((BEFORE + AFTER) as usize - END..)?);
+    let end = |values: &[f64]| spread(values.get((BEFORE + AFTER) as usize - END..)?);
     let (now, noise) = end(now)?;
     let ends: Vec<f64> = before.iter().filter_map(|values| Some(end(values)?.0)).collect();
     let usual = ends.iter().sum::<f64>() / ends.len().max(1) as f64;
@@ -59,11 +59,11 @@ pub fn again(ground: &Ground, card: &Card, param: Param) -> Face {
     // ON and OFF do different things, so only the same arguments are compared.
     let is_same = |sent: &&SentCommand| is_ours(sent) && sent.args == last.args;
     let sent: Vec<&SentCommand> = ground.commands.iter().rev().filter(is_same).take(RUNS).collect();
-    let runs: Vec<&[f32]> = sent.iter().filter_map(|sent| around(ground, param, sent)).collect();
+    let runs: Vec<&[f64]> = sent.iter().filter_map(|sent| around(ground, param, sent)).collect();
     let Some((newest, older)) = runs.split_first() else {
         return face.nothing("No values around the last time it was sent");
     };
-    let all = runs.iter().flat_map(|values| values.iter().map(|v| f64::from(*v)));
+    let all = runs.iter().flat_map(|values| values.iter().copied());
     let Some(range) = Range::around(all, least_range(param)) else { return face };
     let mut drawing = Drawing::default();
     drawing.heights(range, &range.ticks(2), |v| param.number(v));
@@ -99,12 +99,12 @@ mod tests {
 
     #[test]
     fn a_different_end_is_told_from_noise() {
-        let run = |end: f32| -> Vec<f32> { (0..36).map(|i| if i < 6 { 1.3 } else { end }).collect() };
+        let run = |end: f64| -> Vec<f64> { (0..36).map(|i| if i < 6 { 1.3 } else { end }).collect() };
         let (usual, other) = (run(2.2), run(2.25));
-        let before: Vec<&[f32]> = vec![&usual, &other];
-        let text = |now: &[f32]| difference(BUS_I, now, &before).unwrap();
+        let before: Vec<&[f64]> = vec![&usual, &other];
+        let text = |now: &[f64]| difference(BUS_I, now, &before).unwrap();
         assert_eq!(text(&run(2.24)), "As before");
-        assert_eq!(text(&run(1.5)), "−0.73 A compared with before");
+        assert_eq!(text(&run(1.5)), "−0.72 A compared with before");
         assert_eq!(difference(BUS_I, &usual, &[]).unwrap(), "First time");
         assert_eq!(difference(BUS_I, &usual[..10], &before), None);
     }

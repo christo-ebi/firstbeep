@@ -7,7 +7,7 @@ use firstbeep_core::ground::History;
 use firstbeep_core::mission::{Param, Size};
 
 use crate::drawing::{Drawing, Range, Style, Tone};
-use crate::numbers::{lowest_and_highest, mean};
+use crate::numbers::mean;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Piece {
@@ -46,9 +46,14 @@ impl Window {
     }
 
     /// The values in it, one a second, and the time of the first.
-    pub fn values(self, history: &History, param: Param) -> (f64, &[f32]) {
+    pub fn values(self, history: &History, param: Param) -> (f64, &[f64]) {
         let from = self.from.max(history.first_t());
         (from, history.between(param, from, self.to))
+    }
+
+    /// The true lowest and highest value in it.
+    pub fn range(self, history: &History, param: Param) -> Option<(f64, f64)> {
+        history.range(param, self.from, self.to)
     }
 }
 
@@ -83,7 +88,7 @@ impl Course {
         let seconds = window.to - window.from + 1.0;
         // Whole seconds, so that a piece does not change while time goes on.
         let size = (seconds / count as f64).ceil().max(1.0);
-        let pieces = pieces(start, values, size, window);
+        let pieces = pieces(start, values, size, window, |from, to| history.range(param, from, to));
         Course { pieces, pause: history.usual_pause(param).max(size * 1.5) / seconds }
     }
 
@@ -140,12 +145,19 @@ impl Course {
     pub fn spark(&self, tone: Tone, least: f64) -> Option<Drawing> {
         let range = self.range(least)?;
         let mut drawing = Drawing::default();
+        drawing.add(tone, Style::Shade, self.band(|v| range.y(v)));
         drawing.add(tone, Style::Line, self.line(|v| range.y(v)));
         Some(drawing)
     }
 }
 
-fn pieces(start: f64, values: &[f32], size: f64, window: Window) -> Vec<Piece> {
+fn pieces(
+    start: f64,
+    values: &[f64],
+    size: f64,
+    window: Window,
+    range: impl Fn(f64, f64) -> Option<(f64, f64)>,
+) -> Vec<Piece> {
     // The first piece can be a part of one, so that all others are whole.
     let first = ((start / size).floor() + 1.0) * size - start;
     let (head, rest) = values.split_at_checked(first as usize).unwrap_or((values, &[]));
@@ -154,8 +166,9 @@ fn pieces(start: f64, values: &[f32], size: f64, window: Window) -> Vec<Piece> {
     let mut all = vec![];
     for chunk in std::iter::once(head).chain(rest.chunks(size as usize)) {
         let at = (t - window.from + chunk.len() as f64 / 2.0) / seconds;
+        let begin = t;
         t += chunk.len() as f64;
-        if let (Some((low, high)), Some(mean)) = (lowest_and_highest(chunk), mean(chunk)) {
+        if let (Some((low, high)), Some(mean)) = (range(begin, t - 1.0), mean(chunk)) {
             all.push(Piece { at, low, high, mean });
         }
     }
@@ -172,19 +185,21 @@ pub fn least_range(param: Param) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::numbers::lowest_and_highest;
 
     #[test]
     fn pieces_keep_peaks_and_stay_where_they_are() {
-        let mut values = vec![1.0f32; 100];
+        let mut values = vec![1.0f64; 100];
         values[37] = 9.0;
-        values[60..80].fill(f32::NAN);
+        values[60..80].fill(f64::NAN);
         let window = Window { from: 1000.0, to: 1099.0 };
-        let all = pieces(1000.0, &values, 10.0, window);
+        let range = |from: f64, to: f64| lowest_and_highest(&values[from as usize - 1000..=to as usize - 1000]);
+        let all = pieces(1000.0, &values, 10.0, window, range);
         assert_eq!(all.len(), 8);
         assert_eq!(all.iter().map(|p| p.high).fold(0.0, f64::max), 9.0);
         // Ten seconds later the same values are in the same pieces.
         let later = Window { from: 1010.0, to: 1109.0 };
-        let moved = pieces(1010.0, &values[10..], 10.0, later);
+        let moved = pieces(1010.0, &values[10..], 10.0, later, range);
         assert_eq!((all[3].mean, all[3].high), (moved[2].mean, moved[2].high));
         let course = Course { pieces: all, pause: 0.15 };
         assert_eq!(course.line(|v| v).matches('M').count(), 2);

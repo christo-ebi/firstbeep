@@ -170,8 +170,14 @@ impl Range {
         value >= self.low && value <= self.high
     }
 
-    /// Round numbers inside, about as many as asked for.
+    /// Round numbers inside, about as many as asked for. At least two, because one alone
+    /// says nothing about heights.
     pub fn ticks(self, count: usize) -> Vec<f64> {
+        let ticks = (count..count + 4).map(|count| self.round_numbers(count));
+        ticks.reduce(|found, finer| if found.len() < 2 { finer } else { found }).unwrap_or_default()
+    }
+
+    fn round_numbers(self, count: usize) -> Vec<f64> {
         let rough = (self.high - self.low) / count.max(1) as f64;
         let size = 10f64.powf(rough.log10().floor());
         let step = [1.0, 2.0, 5.0, 10.0].into_iter().map(|n| n * size).find(|s| *s >= rough * 0.7).unwrap_or(rough);

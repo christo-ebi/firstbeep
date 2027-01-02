@@ -9,7 +9,7 @@ use crate::course::{Course, Window, least_range};
 use crate::drawing::{Drawing, Place, Style, Tone, level, rect};
 use crate::face::Lane;
 use crate::kinds::states;
-use crate::numbers::{crossings, lowest_and_highest, mean, spectrum};
+use crate::numbers::{crossings, mean, spectrum};
 use crate::words::signed;
 
 /// Values that must be beyond a limit in a row, as for the real limits.
@@ -55,7 +55,8 @@ pub fn measured(history: &History, param: Param, a: f64, b: f64) -> Vec<(&'stati
             facts.push(("Per minute", signed(param, change / (to - from) * 60.0)));
         }
     }
-    if let (Some((low, high)), Some(average), true) = (lowest_and_highest(values), mean(values), param.is_number()) {
+    if let (Some((low, high)), Some(average), true) = (history.range(param, from, to), mean(values), param.is_number())
+    {
         facts.push(("Low", param.text(low)));
         facts.push(("Average", param.text(average)));
         facts.push(("High", param.text(high)));
@@ -66,7 +67,7 @@ pub fn measured(history: &History, param: Param, a: f64, b: f64) -> Vec<(&'stati
 /// How often a limit would have warned in all there is on record.
 pub fn would_warn(history: &History, param: Param, limit: f64, is_high: bool) -> usize {
     let values = history.since(param, history.first_t());
-    crossings(values, |v| if is_high { v > limit } else { v < limit }, HOLD)
+    crossings(values, |v| if is_high { param.is_above(v, limit) } else { param.is_below(v, limit) }, HOLD)
 }
 
 /// The rhythms in a value, and the strongest in words, if one stands out.

@@ -103,7 +103,7 @@ pub fn answer(ground: &Ground, card: &Card) -> Face {
     let silent: Vec<f64> = sent().filter(|c| c.outcome == Outcome::TimedOut).map(|c| window.x(c.t)).collect();
     let span = format::span(f64::from(card.minutes) * 60.0);
     let face = Face { title: "Time to answer".into(), sub: format!("last {span}"), ..Face::default() };
-    let times: Vec<f32> = answers.iter().map(|(_, seconds)| *seconds as f32).collect();
+    let times: Vec<f64> = answers.iter().map(|(_, seconds)| *seconds).collect();
     let Some([usual, slowest]) = quantiles(&times, [0.5, 1.0]) else {
         return face.nothing("No command was answered in this time");
     };

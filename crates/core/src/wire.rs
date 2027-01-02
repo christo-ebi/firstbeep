@@ -34,6 +34,10 @@ fn encode_arg(arg: &ArgDef, value: &str, data: &mut Vec<u8>) -> Result<(), Strin
             let position = options.iter().position(|o| *o == value).ok_or_else(wrong)?;
             numbers.get(position).map_or(position as f64, |n| *n as f64)
         }
+        ArgKind::Whole { .. } if arg.encoding.is_whole_number() => {
+            arg.encoding.write_whole(value.parse().map_err(|_| wrong())?, data, data.len() * 8);
+            return Ok(());
+        }
         ArgKind::Number { .. } | ArgKind::Whole { .. } => value.parse().map_err(|_| wrong())?,
         ArgKind::Text { is_sized: true, .. } => {
             packets().write_text(value, data);
@@ -97,13 +101,13 @@ fn decode_arg<'a>(arg: &ArgDef, data: &'a [u8]) -> Option<(String, &'a [u8])> {
     let value = match arg.kind {
         ArgKind::Choice { options, numbers } => {
             let position = if numbers.is_empty() {
-                Some(number as usize)
+                (number >= 0.0).then_some(number as usize)
             } else {
                 numbers.iter().position(|n| *n as f64 == number)
             };
             options.get(position?)?.to_string()
         }
-        _ => number.to_string(),
+        _ => arg.encoding.read_whole(data, 0).map_or_else(|| number.to_string(), |whole| whole.to_string()),
     };
     Some((value, data.get(usize::from(arg.encoding.bits / 8)..)?))
 }
@@ -113,6 +117,8 @@ fn decode_arg<'a>(arg: &ArgDef, data: &'a [u8]) -> Option<(String, &'a [u8])> {
 pub struct ReportValue {
     pub param: Param,
     pub value: f64,
+    /// The same with all its digits, if it is a whole number.
+    pub whole: Option<i128>,
     /// Its first byte in the packet, and how many it touches.
     pub at: usize,
     pub len: usize,
@@ -150,7 +156,8 @@ pub fn report_values(packet: &[u8], reading: &Reading) -> Vec<ReportValue> {
             let (param, bit) = (slot.param, slot.bit as usize);
             let value = param.from_packet(param.encoding.read(values, bit)?);
             let (first, end) = (bit / 8, (bit + usize::from(param.encoding.bits)).div_ceil(8));
-            Some(ReportValue { param, value, at: start + first, len: end - first })
+            let whole = param.encoding.read_whole(values, bit);
+            Some(ReportValue { param, value, whole, at: start + first, len: end - first })
         };
         found.extend(slots.iter().filter_map(read));
     }

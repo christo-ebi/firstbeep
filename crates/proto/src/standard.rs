@@ -123,10 +123,10 @@ impl Ack {
 
     fn bit(stage: Stage) -> u8 {
         match stage {
-            Stage::Accepted => 8,
-            Stage::Started => 4,
-            Stage::Progress => 2,
-            Stage::Completed => 1,
+            Stage::Accepted => 1,
+            Stage::Started => 2,
+            Stage::Progress => 4,
+            Stage::Completed => 8,
         }
     }
 

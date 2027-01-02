@@ -7,6 +7,8 @@ use super::packets;
 /// The value of an argument.
 enum Value {
     Number(f64),
+    /// A whole number, with its bits as they are in the packet.
+    Whole(i128, u8),
     Word(String),
 }
 
@@ -53,17 +55,24 @@ fn read_one<'a>(arg: &ArgDef, data: &'a [u8]) -> Option<(Value, &'a [u8])> {
     }
     let number = arg.encoding.read(data, 0)?;
     let rest = data.get(usize::from(arg.encoding.bits / 8)..)?;
-    let ArgKind::Choice { options, numbers } = arg.kind else { return Some((Value::Number(number), rest)) };
-    let position = numbers.iter().position(|n| *n as f64 == number).or(numbers.is_empty().then_some(number as usize));
+    let ArgKind::Choice { options, numbers } = arg.kind else {
+        let whole = arg.encoding.read_whole(data, 0).map(|whole| Value::Whole(whole, arg.encoding.bits));
+        return Some((whole.unwrap_or(Value::Number(number)), rest));
+    };
+    let position = numbers
+        .iter()
+        .position(|n| *n as f64 == number)
+        .or((numbers.is_empty() && number >= 0.0).then_some(number as usize));
     let word = position.and_then(|position| options.get(position));
     Some((word.map_or(Value::Number(number), |word| Value::Word((*word).into())), rest))
 }
 
 /// Shows a value the way that stands between the braces: `x`, `.3f` and so on.
 fn show(value: &Value, how: &str) -> String {
-    let number = match value {
+    let (number, whole) = match value {
         Value::Word(word) => return word.clone(),
-        Value::Number(number) => *number,
+        Value::Number(number) => (*number, None),
+        Value::Whole(whole, bits) => (*whole as f64, Some((*whole, *bits))),
     };
     let (digits, kind) = match how.strip_prefix('.').and_then(|how| Some((how, how.chars().next_back()?))) {
         Some((how, kind)) => (how.trim_end_matches(char::is_alphabetic).parse().ok(), Some(kind)),
@@ -72,12 +81,21 @@ fn show(value: &Value, how: &str) -> String {
     // Far below the digits a computer has, whatever a dictionary says.
     let digits = digits.map(|digits: usize| digits.min(20));
     match (kind, digits) {
-        (Some('x'), _) => format!("{:x}", number as i64),
-        (Some('o'), _) => format!("{:o}", number as i64),
+        (Some('x' | 'X' | 'o' | 'c'), _) => {
+            let (whole, bits) = whole.unwrap_or((number as i128, 64));
+            // Negative numbers as they stand in the packet, not wider.
+            let raw = whole & ((1 << bits) - 1);
+            match kind {
+                Some('x') => format!("{raw:x}"),
+                Some('X') => format!("{raw:X}"),
+                Some('o') => format!("{raw:o}"),
+                _ => u32::try_from(raw).ok().and_then(char::from_u32).map_or("?".into(), String::from),
+            }
+        }
         (Some('e'), Some(digits)) => format!("{number:.digits$e}"),
         (Some('e'), None) => format!("{number:e}"),
         (_, Some(digits)) => format!("{number:.digits$}"),
-        _ => number.to_string(),
+        _ => whole.map_or_else(|| number.to_string(), |(whole, _)| whole.to_string()),
     }
 }
 
@@ -92,7 +110,7 @@ mod tests {
 
     #[test]
     fn arguments_are_put_where_they_belong() {
-        const FREE: ArgKind = ArgKind::Whole { low: i64::MIN, high: i64::MAX };
+        const FREE: ArgKind = ArgKind::Whole { low: i128::MIN, high: i128::MAX };
         let state = ArgKind::Choice { options: &["OFF", "ON"], numbers: &[0, 255] };
         let args = [arg("i16", FREE), arg("f32", FREE), arg("u8", state), arg("u16", FREE)];
         let mut data = vec![0xFF, 0xFE];

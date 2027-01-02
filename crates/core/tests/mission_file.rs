@@ -46,6 +46,23 @@ fn changed(from: &str, to: &str) -> Vec<String> {
 }
 
 #[test]
+fn whole_numbers_keep_all_their_digits() {
+    let big = SMALL.replace(
+        "command \"DUMP\"",
+        "command \"BIG\" function=9 { arg \"u\" type=\"u64\"; arg \"i\" type=\"i64\"; }; command \"DUMP\"",
+    );
+    install(load(&big).unwrap());
+    for (u, i) in [(u64::MAX, i64::MIN), (9_007_199_254_740_993, 2_195_339_552_552_519_092), (0, i64::MAX)] {
+        let request = parse(&format!("EPS.BIG u={u} i={i}")).unwrap();
+        let packet = wire::encode_command(&request, 1).unwrap();
+        let expected = [u.to_be_bytes(), i.to_be_bytes()].concat();
+        assert_eq!(packet[packet.len() - 18..packet.len() - 2], expected, "{u} {i}");
+        assert_eq!(wire::decode_command(&packet).unwrap().args, [u.to_string(), i.to_string()]);
+    }
+    assert!(parse("EPS.BIG u=18446744073709551616 i=0").is_err());
+}
+
+#[test]
 fn values_are_read_as_the_file_says() {
     install(load(SMALL).unwrap());
     assert_eq!(mission().about, "A bench with one box");

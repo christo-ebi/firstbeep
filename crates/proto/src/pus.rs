@@ -117,11 +117,14 @@ impl PacketStandard for Pus {
             return Err(EncodeError::TooLong);
         }
         let (service, subtype) = service_of(packet.key.code);
+        // Clause 7.4.4.1d gives acceptance bit 3 and completion bit 0, and clause 7.2.2
+        // calls the most significant bit "Bit 0". So acceptance is the lowest bit, 0001.
+        // The library counts from the other end, so its names are the wrong way round.
         let flags = AckFlags::builder()
-            .with_acceptance(packet.ack.asks(Stage::Accepted))
-            .with_start(packet.ack.asks(Stage::Started))
-            .with_progress(packet.ack.asks(Stage::Progress))
-            .with_completion(packet.ack.asks(Stage::Completed))
+            .with_completion(packet.ack.asks(Stage::Accepted))
+            .with_progress(packet.ack.asks(Stage::Started))
+            .with_start(packet.ack.asks(Stage::Progress))
+            .with_acceptance(packet.ack.asks(Stage::Completed))
             .build();
         let data = [self.id_bytes(&packet.key).as_slice(), packet.data].concat();
         let header = PusTcSecondaryHeader::new(MessageTypeId::new(service, subtype), flags, self.format.source_id);
@@ -417,6 +420,10 @@ mod tests {
         assert_eq!(packet.len(), 13);
         let accept_and_complete = Ack::NONE.with(Stage::Accepted).with(Stage::Completed);
         assert_eq!((ping(Ack::NONE)[6], ping(accept_and_complete)[6]), (0x20, 0x29));
+        // One at a time, because 1001 is the same from both ends.
+        let alone = Stage::ALL.map(|stage| ping(Ack::NONE.with(stage))[6]);
+        assert_eq!(alone, [0x21, 0x22, 0x24, 0x28]);
+        assert_eq!(PUS.read(&ping(Ack::NONE.with(Stage::Started))).unwrap().ack, Ack::NONE.with(Stage::Started));
     }
 
     #[test]

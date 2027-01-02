@@ -24,7 +24,7 @@ fn step(param: Param) -> f64 {
 }
 
 /// Where nearly all values were, apart from the newest.
-fn usual_range(param: Param, values: &[f32]) -> Option<(f64, f64)> {
+fn usual_range(param: Param, values: &[f64]) -> Option<(f64, f64)> {
     let learned = values.get(..values.len().checked_sub(NEWEST)?)?;
     if learned.iter().filter(|v| !v.is_nan()).count() < ENOUGH {
         return None;
@@ -35,9 +35,9 @@ fn usual_range(param: Param, values: &[f32]) -> Option<(f64, f64)> {
 }
 
 /// Several in a row, so that one odd value says nothing.
-fn is_outside(values: &[f32], (low, high): (f64, f64)) -> bool {
+fn is_outside(values: &[f64], (low, high): (f64, f64)) -> bool {
     const IN_A_ROW: usize = 5;
-    let mut last = values.iter().rev().filter(|v| !v.is_nan()).take(IN_A_ROW).map(|v| f64::from(*v)).peekable();
+    let mut last = values.iter().rev().filter(|v| !v.is_nan()).take(IN_A_ROW).copied().peekable();
     last.peek().is_some() && last.all(|v| v < low || v > high)
 }
 
@@ -78,7 +78,7 @@ pub fn usual(ground: &Ground, card: &Card, param: Param) -> Face {
 /// How far the smoothed line may go, from where it began. None if there is too
 /// little to say.
 fn start_band(param: Param, means: &[f64], weight: f64) -> Option<(f64, f64)> {
-    let begin: Vec<f32> = means.get(..means.len() / 5)?.iter().map(|v| *v as f32).collect();
+    let begin: Vec<f64> = means.get(..means.len() / 5)?.to_vec();
     let (middle, noise) = spread(&begin).filter(|_| begin.len() >= 8)?;
     // Three times the noise that is left after smoothing, as in control charts.
     let room = (3.0 * noise * (weight / (2.0 - weight)).sqrt()).max(step(param) * 0.5);
@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_new_level_is_unusual_and_one_odd_value_is_not() {
-        let mut values: Vec<f32> = (0..1000).map(|i| (3.3 + 0.01 * noise(i)) as f32).collect();
+        let mut values: Vec<f64> = (0..1000).map(|i| 3.3 + 0.01 * noise(i)).collect();
         let band = usual_range(V3V3, &values).unwrap();
         assert!(!is_outside(&values, band));
         values[999] = 3.5;

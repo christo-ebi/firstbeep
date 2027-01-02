@@ -60,9 +60,9 @@ pub fn Headline(param: Param, view: ChartView, #[prop(into)] subsystems: Signal<
 }
 
 /// Difference between the end and the start of a series.
-fn change_over(values: &[f32]) -> Option<f64> {
-    let mean = |values: &mut dyn Iterator<Item = &f32>| {
-        let known: Vec<f64> = values.take(TREND_SAMPLES).filter(|v| !v.is_nan()).map(|v| f64::from(*v)).collect();
+fn change_over(values: &[f64]) -> Option<f64> {
+    let mean = |values: &mut dyn Iterator<Item = &f64>| {
+        let known: Vec<f64> = values.take(TREND_SAMPLES).filter(|v| !v.is_nan()).copied().collect();
         (!known.is_empty()).then(|| known.iter().sum::<f64>() / known.len() as f64)
     };
     Some(mean(&mut values.iter().rev())? - mean(&mut values.iter())?)
@@ -75,6 +75,6 @@ mod tests {
     #[test]
     fn a_trend_needs_both_ends() {
         assert_eq!(change_over(&[1.0, 1.0, 1.0, 1.0, 1.0, 9.0, 4.0, 4.0, 4.0, 4.0, 4.0]), Some(3.0));
-        assert_eq!((change_over(&[f32::NAN; 9]), change_over(&[])), (None, None));
+        assert_eq!((change_over(&[f64::NAN; 9]), change_over(&[])), (None, None));
     }
 }
