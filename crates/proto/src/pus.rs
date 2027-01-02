@@ -365,9 +365,7 @@ fn describe_schedule(fields: &mut Fields, release: f64, inner: &[u8], time_len: 
     const GROUP: &str = "Scheduled command";
     let inner_at = COMMAND_DATA + 1 + time_len;
     let head = PrimaryHeader::read(inner);
-    let days = (release / 86_400.0).floor() as i64;
-    let (y, m, d) = date(days);
-    let stamp = format!("{y:04}-{m:02}-{d:02}T{}", time::clock_ms(release));
+    let stamp = time::clock_ms(release).replacen(' ', "T", 1);
     fields.add(GROUP, Part::Identifier, "Activities", "1".into(), COMMAND_DATA, 1);
     fields.add(GROUP, Part::Time, "Release time", stamp, COMMAND_DATA + 1, time_len);
     if let Some(head) = head {
@@ -391,18 +389,6 @@ fn asked(ack: Ack) -> String {
             names.collect::<Vec<_>>().join(", ")
         }
     }
-}
-
-/// Calendar date of a day counted from 1970 (Howard Hinnant's algorithm).
-fn date(days: i64) -> (i64, i64, i64) {
-    let days = days + 719_468;
-    let era = days.div_euclid(146_097);
-    let day_of_era = days - era * 146_097;
-    let year = (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year + year / 4 - year / 100);
-    let shifted = (5 * day_of_year + 2) / 153;
-    let month = if shifted < 10 { shifted + 3 } else { shifted - 9 };
-    (year + era * 400 + i64::from(month <= 2), month, day_of_year - (153 * shifted + 2) / 5 + 1)
 }
 
 #[cfg(test)]

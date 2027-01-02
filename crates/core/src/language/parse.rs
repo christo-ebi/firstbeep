@@ -43,7 +43,11 @@ fn ack_option(value: &str) -> Result<Ack, String> {
 
 fn time_option(value: &str, command: Command) -> Result<When, String> {
     if !capabilities().schedule {
-        return Err("The packet standard in use has no time-tagged commands".into());
+        return Err(match packets().capabilities().schedule {
+            true => "No app of this mission keeps time-tagged commands. One that does needs scheduler=#true",
+            false => "The packet standard in use has no time-tagged commands",
+        }
+        .into());
     }
     if command.manages_schedule() {
         return Err("Schedule commands cannot be time-tagged themselves".into());

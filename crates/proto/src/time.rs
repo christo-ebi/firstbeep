@@ -100,10 +100,27 @@ pub fn read_fprime(bytes: &[u8]) -> Option<f64> {
 }
 
 /// `12:30:05.250`, for field values.
+/// With its date: a clock on board that is days off, or counts from another year, looks
+/// right without it.
 pub(crate) fn clock_ms(t: f64) -> String {
-    let ms = (t.rem_euclid(DAY) * 1000.0).round() as u64;
+    let ms = (t * 1000.0).round();
+    let (day, ms) = ((ms / (DAY * 1000.0)).floor(), ms.rem_euclid(DAY * 1000.0) as u64);
     let s = ms / 1000;
-    format!("{:02}:{:02}:{:02}.{:03} UTC", s / 3600, s / 60 % 60, s % 60, ms % 1000)
+    let (year, month, day) = date(day as i64);
+    let clock = format!("{:02}:{:02}:{:02}.{:03}", s / 3600, s / 60 % 60, s % 60, ms % 1000);
+    format!("{year:04}-{month:02}-{day:02} {clock} UTC")
+}
+
+/// Year, month and day of a day since 1970, in the calendar of today.
+fn date(days: i64) -> (i64, i64, i64) {
+    // Years begin in March here, so that the day of a leap year comes last.
+    let days = days + 719_468;
+    let (era, day) = (days.div_euclid(146_097), days.rem_euclid(146_097));
+    let year = (day - day / 1_460 + day / 36_524 - day / 146_096) / 365;
+    let day = day - (365 * year + year / 4 - year / 100);
+    let month = (5 * day + 2) / 153;
+    let number = if month < 10 { month + 3 } else { month - 9 };
+    (year + era * 400 + i64::from(number <= 2), number, day - (153 * month + 2) / 5 + 1)
 }
 
 #[cfg(test)]
@@ -111,11 +128,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_moment_is_shown_with_its_date() {
+        // Compared with GNU date.
+        for (t, text) in [
+            (1_798_588_799.999_6, "2026-12-30 00:00:00.000 UTC"),
+            (951_782_400.5, "2000-02-29 00:00:00.500 UTC"),
+            (4_107_542_400.0, "2100-03-01 00:00:00.000 UTC"),
+            (-378_691_200.0, "1958-01-01 00:00:00.000 UTC"),
+        ] {
+            assert_eq!(clock_ms(t), text);
+        }
+    }
+
+    #[test]
     fn times_round_trip() {
         let t = 1_798_621_200.5;
         assert_eq!(read_cfe(&cfe(t, EPOCH_1980), EPOCH_1980), Some(t));
         assert_eq!(read_fprime(&fprime(t)), Some(t));
-        assert_eq!(clock_ms(t), "09:00:00.500 UTC");
+        assert_eq!(clock_ms(t), "2026-12-30 09:00:00.500 UTC");
         assert_eq!((read_cfe(&[0; 5], 0.0), read_fprime(&[0xFF; 11])), (None, None));
         let formats = [
             TimeFormat::DEFAULT,
