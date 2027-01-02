@@ -1,7 +1,8 @@
 # FirstBeep
 
 **The open ground segment.** A modern, friendly ground system for testing and operating spacecraft, from a single
-subsystem on a desk to a FlatSat, and later to orbit.
+subsystem on a desk to a FlatSat, and later to orbit. When something looks odd, its specialised graphs help you find
+the root cause: what changed, when it began, which command came just before, and how it differs from the last time.
 
 **Live demo: <https://christo-ebi.github.io/firstbeep/>** It runs in your browser with a small simulated
 satellite. Nothing to install.
