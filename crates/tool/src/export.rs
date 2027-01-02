@@ -29,6 +29,9 @@ pub fn run(session: &Path, folder: &Path, mission: Option<PathBuf>) -> Result<()
             check::read(&String::from_utf8_lossy(&kept), "the kept mission file")?
         }
     });
+    if reader.is_cut().map_err(explain)? {
+        eprintln!("The end of the recording is missing, so the last records are not in the tables");
+    }
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     let mut tables = Tables::create(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     let mut after = 0;

@@ -415,6 +415,11 @@ impl Ground {
     fn expire_commands(&mut self, now: f64) {
         for id in self.commands.expire(now) {
             let Some(sent) = self.commands.get(id).cloned() else { continue };
+            // The connection broke before the server could say anything. The command may have
+            // been sent and done, so nothing has timed out.
+            if sent.is_ordered {
+                continue;
+            }
             let text = format!("TC {} {} timed out", sent.count, sent.path());
             self.raise_about(now, sent.app, sent.shows(), Severity::Medium, text);
             if let Kind::Schedule(activity) = sent.kind {

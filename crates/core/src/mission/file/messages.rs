@@ -205,6 +205,9 @@ impl Place<'_, '_> {
         }
         let text = node.property_text("type").filter(|name| ["text", "string"].contains(name));
         let (kind, encoding) = if let Some(text) = text {
+            if text == "string" && self.header.standard != firstbeep_proto::Standard::FPrime {
+                node.complain("type=\"string\" is for F´. Here a text has a fixed length: type=\"text\"");
+            }
             node.needs("bytes");
             let bytes = node.property_whole("bytes", 2..=1024)? as u16;
             // Not used for text.

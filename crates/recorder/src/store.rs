@@ -259,7 +259,8 @@ impl Store {
     /// The recording was removed while it was written. What was in it is lost, but the rest
     /// must not be lost too, and people have to hear of it.
     fn replace_removed(&mut self) {
-        let path = self.parts.recording.writer.path().display().to_string();
+        let writer = &self.parts.recording.writer;
+        let (path, count) = (writer.path().display().to_string(), writer.next_id() - 1);
         say!("{path} was removed while it was written");
         if let Err(problem) = self.start_new("") {
             if std::mem::replace(&mut self.can_store, false) {
@@ -267,7 +268,8 @@ impl Store {
             }
             return;
         }
-        let text = format!("The recording {path} was removed while it was written. A new one has begun");
+        let text =
+            format!("The recording {path} was removed while it was written, with {count} records. A new one has begun");
         let mut records = [Record { id: 0, t: now(), kind: RecordKind::Note, bytes: text.into_bytes() }];
         self.write(&mut records, Safety::Program);
         self.publish(&records);

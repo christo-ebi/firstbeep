@@ -1,8 +1,8 @@
 use crate::language::{Condition, Entry, read_entry};
 
-/// Samples a condition must be false before it can raise the alert again, so
-/// that noise raises it only once.
-const CLEAR_AFTER: u8 = 5;
+/// Seconds a condition must be false before it can raise the alert again, so that noise
+/// raises it only once. Together with the second in which it ended, five.
+const CLEAR_AFTER: u8 = 4;
 
 /// A standing condition that reports once each time it becomes true.
 #[derive(Clone, PartialEq, Debug)]

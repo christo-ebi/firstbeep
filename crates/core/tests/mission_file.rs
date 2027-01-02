@@ -63,6 +63,17 @@ fn whole_numbers_keep_all_their_digits() {
 }
 
 #[test]
+fn numbers_that_do_not_fit_and_endless_nesting_are_refused() {
+    // With one byte for its number, function 257 would be sent as function 1.
+    let found = changed("command \"DUMP\"", "command \"BIG\" function=257; command \"DUMP\"");
+    assert!(found.iter().any(|problem| problem.contains("function-id-bytes")), "{found:?}");
+    let found = changed("event 3 \"Undervoltage\"", "event 3 \"Other\"; event 3 \"Undervoltage\"");
+    assert!(found.iter().any(|problem| problem.contains("number 3 too")), "{found:?}");
+    assert!(!problems(&"/*".repeat(50_000)).is_empty());
+    assert!(!problems(&("/*/".repeat(50_000))).is_empty());
+}
+
+#[test]
 fn values_are_read_as_the_file_says() {
     install(load(SMALL).unwrap());
     assert_eq!(mission().about, "A bench with one box");

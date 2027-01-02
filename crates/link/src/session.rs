@@ -385,13 +385,18 @@ impl Reader {
         let found: Vec<String> = query.query_map([], |row| row.get(0))?.collect::<Result<_>>()?;
         let mut found: Vec<String> = found.into_iter().filter(|line| line != "ok").collect();
         // SQLite does not mind if the end of the file is gone.
-        let number = |name| self.database.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
-        let expected = number("page_count")? * number("page_size")?;
-        let size = self.database.path().and_then(|path| std::fs::metadata(path).ok()).map(|file| file.len());
-        if size.is_some_and(|size| size < as_unsigned(expected) && !self.has_journal()) {
+        if self.is_cut()? {
             found.push("The end of the file is missing. The last records are lost".into());
         }
         Ok(found)
+    }
+
+    /// Whether the file is shorter than it says itself. Quick, however long it is.
+    pub fn is_cut(&self) -> Result<bool> {
+        let number = |name| self.database.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
+        let expected = number("page_count")? * number("page_size")?;
+        let size = self.database.path().and_then(|path| std::fs::metadata(path).ok()).map(|file| file.len());
+        Ok(size.is_some_and(|size| size < as_unsigned(expected)) && !self.has_journal())
     }
 }
 

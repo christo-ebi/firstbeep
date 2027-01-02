@@ -67,13 +67,15 @@ pub(super) fn check_depth(text: &str) -> Result<(), usize> {
         return Err(LONGEST);
     }
     let mut depth = 0usize;
-    let next = text.bytes().skip(1).chain([0]);
-    for (at, pair) in text.bytes().zip(next).enumerate() {
-        match pair {
-            // Comments can stand in comments too.
-            (b'{' | b'(', _) | (b'/', b'*') => depth += 1,
-            (b'}' | b')', _) | (b'*', b'/') => depth = depth.saturating_sub(1),
-            _ => {}
+    let mut before = 0;
+    for (at, byte) in text.bytes().enumerate() {
+        match (before, byte) {
+            // Comments can stand in comments too. A sign belongs to only one of them.
+            (b'/', b'*') => (depth, before) = (depth + 1, 0),
+            (b'*', b'/') => (depth, before) = (depth.saturating_sub(1), 0),
+            (_, b'{' | b'(') => (depth, before) = (depth + 1, byte),
+            (_, b'}' | b')') => (depth, before) = (depth.saturating_sub(1), byte),
+            _ => before = byte,
         }
         if depth > DEEPEST {
             return Err(at);

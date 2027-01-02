@@ -11,8 +11,8 @@ use crate::mission::{App, Command, Param, ScheduleOperation, packets};
 
 /// Seconds a command may go unanswered, since it was sent or last reported on.
 pub const TIMEOUT: f64 = 10.0;
-/// First sequence count of a session.
-const FIRST_COUNT: u16 = 41;
+/// First sequence count of a session, as for the server.
+const FIRST_COUNT: u16 = 0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Outcome {
@@ -72,7 +72,7 @@ pub struct SentCommand {
     request: [u8; 4],
     opcode: u32,
     /// Given to the server. Whether it was sent is not known yet.
-    is_ordered: bool,
+    pub(super) is_ordered: bool,
     /// cFS: reports since it was sent in which no counter had moved.
     unmoved: u8,
 }

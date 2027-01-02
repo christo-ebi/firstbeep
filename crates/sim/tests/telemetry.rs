@@ -181,7 +181,7 @@ fn packets_are_named_for_people() {
     let mut packets = bench.ground.packets.iter();
     let command = packets.find(|p| p.is_command()).unwrap();
     assert_eq!((direction_label(command.direction), command.name.as_str()), ("TC", "OBC.PING"));
-    assert!(packets.any(|p| p.kind == MessageKind::CommandReport && p.name == "TC 41 completed"));
+    assert!(packets.any(|p| p.kind == MessageKind::CommandReport && p.name == "TC 0 completed"));
 }
 
 #[test]

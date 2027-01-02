@@ -77,7 +77,11 @@ impl Encoding {
     pub fn read(self, bytes: &[u8], bit: usize) -> Option<f64> {
         let raw = self.read_bits(bytes, bit)?;
         let number = match self.kind {
-            NumberKind::Float if self.bits == 32 => shortest(f32::from_bits(raw as u32)),
+            // With a scale, the exact number is what counts.
+            NumberKind::Float if self.bits == 32 && self.scale == 1.0 && self.offset == 0.0 => {
+                shortest(f32::from_bits(raw as u32))
+            }
+            NumberKind::Float if self.bits == 32 => f64::from(f32::from_bits(raw as u32)),
             NumberKind::Float => f64::from_bits(raw),
             NumberKind::Unsigned => raw as f64,
             NumberKind::Signed => {
