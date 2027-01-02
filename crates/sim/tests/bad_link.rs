@@ -136,6 +136,15 @@ fn every_lost_packet_is_counted_and_a_count_that_stands_still_loses_none() {
 }
 
 #[test]
+fn a_clock_that_jumps_by_centuries_stops_nothing() {
+    use_standard(Standard::Pus);
+    let mut ground = Ground::new(Box::new(Chosen(vec![1, 2, 3], START + 1.0)), START);
+    (1..=5).for_each(|i| ground.poll(START + f64::from(i)));
+    ground.poll(START + 9e9);
+    assert!(ground.history.last_t() >= START + 9e9 - 1.0 && ground.history.latest(params::BUS_V).is_nan());
+}
+
+#[test]
 fn a_datagram_that_comes_twice_is_believed_once() {
     for standard in Standard::ALL {
         let (ground, done) = run(standard, [0, 30, 0]);

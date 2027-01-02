@@ -198,7 +198,15 @@ impl Ground {
 
     /// Starts every second up to `t`, and closes the ones before it.
     fn open_seconds(&mut self, t: f64) {
+        /// After so much silence everything is stale and every stop is reported. Going on
+        /// second by second would only take time, for years if a clock has jumped.
+        const SILENCE: f64 = 2.0 * crate::limits::HISTORY_SECONDS as f64;
+        let begin = self.history.last_t();
         while self.history.last_t() + 1.0 <= t {
+            if self.history.last_t() - begin > SILENCE && t - self.history.last_t() > SILENCE {
+                self.history.skip_to(t);
+                return;
+            }
             self.close_second(self.history.last_t());
             self.history.open_second();
             self.lose_old();
