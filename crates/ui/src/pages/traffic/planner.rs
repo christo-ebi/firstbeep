@@ -107,8 +107,12 @@ fn ReportRow(report: Report, plan: Memo<DownlinkPlan>, on_edit: Callback<Edit>) 
     };
     let type_period = move |e| {
         // Anything that is not a number leaves the plan as it is.
-        if let Ok(period) = event_target_value(&e).trim().parse::<u32>() {
-            on_edit.run(Edit::Period(report, period));
+        match event_target_value(&e).trim().parse::<u32>() {
+            Ok(period) => on_edit.run(Edit::Period(report, period)),
+            // What does not count must not stay in the field.
+            Err(_) => {
+                event_target::<web_sys::HtmlInputElement>(&e).set_value(&planned.get_untracked().period.to_string())
+            }
         }
     };
     let content = match report.contents {

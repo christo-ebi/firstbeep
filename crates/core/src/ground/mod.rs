@@ -99,6 +99,8 @@ pub struct Ground {
     pub raised: (u64, Option<(f64, Raised)>),
     /// Seconds between two reports, as far as the ground knows.
     pub report_periods: Table<Report, u32>,
+    /// From which report, and in which second, the limits of a value were checked last.
+    checked: Table<Param, Option<(f64, Option<Report>)>>,
     /// Bytes on the link, by message.
     pub traffic: TrafficMeter,
     pub revisions: Revisions,
@@ -148,6 +150,7 @@ impl Ground {
             raised: (0, None),
             next_by: None,
             report_periods,
+            checked: Table::filled(|| None),
             traffic: TrafficMeter::new(start.floor()),
             revisions: Revisions::default(),
             links: Links::new(),
@@ -305,7 +308,7 @@ impl Ground {
     fn take_values(&mut self, t: f64, bytes: &[u8], reading: &Reading, app: Option<App>) {
         self.revisions.values += 1;
         for value in wire::report_values(bytes, reading) {
-            self.take_value(t, value.param, value.value);
+            self.take_value(t, value.param, value.value, Some(value.report));
         }
         if let (Some(app), Some(counters)) = (app, messages::command_counters(bytes, reading)) {
             let decided = self.commands.count_changed(app, counters, t);
@@ -313,13 +316,20 @@ impl Ground {
         }
     }
 
-    /// Stores a value and checks its limits. Every one of them, however quickly they
-    /// come. Only the same one again in the same second, from another report, is not
-    /// counted twice.
-    fn take_value(&mut self, t: f64, param: Param, value: f64) {
-        if self.history.store(param, t, value)
-            && let Some(change) = self.health.check(param, value)
-        {
+    /// Stores a value and checks its limits. Every one of them, however quickly they come.
+    /// Only if several reports carry it in the same second, those after the first are not
+    /// counted again.
+    fn take_value(&mut self, t: f64, param: Param, value: f64, report: Option<Report>) {
+        self.history.store(param, t, value);
+        let source = (t.floor(), report);
+        let before = self.checked[param].filter(|(second, _)| *second == source.0);
+        if value.is_nan() || before.is_some_and(|before| before != source) {
+            return;
+        }
+        self.checked[param] = Some(source);
+        // What is only sent when it changes does not come three times.
+        let comes_again = self.history.usual_step(param).is_some();
+        if let Some(change) = self.health.check(param, value, comes_again) {
             self.raise(t, param, change.severity(), change.text(param, value));
         }
     }
@@ -331,7 +341,7 @@ impl Ground {
             if let Some(formula) = &param.formula {
                 let value = formula.result(|other| self.history.latest(other));
                 if !value.is_nan() {
-                    self.take_value(second, param, value);
+                    self.take_value(second, param, value, None);
                 }
             }
         }

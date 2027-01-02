@@ -46,7 +46,10 @@ fn a_day(standard: Standard) {
     let ground = &bench.ground;
     assert!(ground.packets.len() <= limits::PACKETS && ground.events.len() <= limits::EVENTS);
     assert!(ground.commands.iter().count() <= limits::COMMANDS && ground.notes.len() <= limits::NOTES);
-    assert!(ground.history.since(firstbeep_core::mission::demo::params::BUS_V, 0.0).len() <= limits::HISTORY_SECONDS);
+    assert!(
+        ground.history.since(firstbeep_core::mission::demo::params::BUS_V, 0.0).len()
+            <= limits::HISTORY_SECONDS + limits::HISTORY_CUT
+    );
     // The lists are full after a few hours. From then on it must stay level.
     let (half, whole) = (after[1], after[3]);
     assert!(whole <= half + 3.0, "{standard:?} grew from {half:.1} to {whole:.1} MB");

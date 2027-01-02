@@ -20,7 +20,9 @@ pub fn Headline(param: Param, view: ChartView, #[prop(into)] subsystems: Signal<
         let window = view.window.get();
         let change = ctx.read(Topic::Values, |ground| {
             let (from, to) = window.edges(ground.history.last_t());
-            words::change(ground.history.between(param, from, to))
+            // The value beside it is live, so it has to be the end, unless the past is in view.
+            let latest = if window.end.is_none() { ground.history.latest(param) } else { f64::NAN };
+            words::change(ground.history.between(param, from, to), latest)
         });
         let change = change.filter(|_| param.is_number())?;
         let (sign, arrow) = if change >= 0.0 { ("+", "rise") } else { ("", "fall") };

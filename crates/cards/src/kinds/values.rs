@@ -17,7 +17,7 @@ pub fn value(ground: &Ground, card: &Card, param: Param) -> Face {
     let row = Row {
         name: param.name.into(),
         value: param.text(ground.history.latest(param)),
-        note: change_text(param, values, card.minutes),
+        note: change_text(param, values, ground.history.latest(param), card.minutes),
         spark: Course::of(&ground.history, param, window, 60).spark(tone, least_range(param)),
         opens: Some(param),
         ..Row::default()
@@ -37,7 +37,7 @@ pub fn watch(ground: &Ground, card: &Card) -> Face {
     let window = Window::last(&ground.history, card.minutes);
     let row = |param: &Param| {
         let (_, values) = window.values(&ground.history, *param);
-        let change = change(values).filter(|_| param.is_number());
+        let change = change(values, ground.history.latest(*param)).filter(|_| param.is_number());
         let tone = Tone::of(ground.health.of(*param));
         Row {
             name: param.name.into(),
@@ -76,7 +76,7 @@ pub fn movers(ground: &Ground, card: &Card) -> Face {
     let mut moved: Vec<(f64, Param, f64)> = vec![];
     for param in Param::all().filter(|param| param.is_number()) {
         let (_, values) = window.values(&ground.history, param);
-        if let (Some(surprise), Some(change)) = (surprise(param, values), change(values))
+        if let (Some(surprise), Some(change)) = (surprise(param, values), change(values, ground.history.latest(param)))
             && surprise >= WORTH_SAYING
         {
             moved.push((surprise, param, change));

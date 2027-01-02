@@ -119,10 +119,17 @@ impl Runner {
             self.active.take_if(|run| run.is_over());
         }
         let second = ground.history.last_t();
-        if std::mem::replace(&mut self.seen, second) != second {
+        /// Seconds. After a longer pause, only the newest values are looked at.
+        const MOST_AT_ONCE: f64 = 5.0;
+        let before = std::mem::replace(&mut self.seen, second);
+        if before != second {
             let mut has_changed = false;
             for alert in &mut self.alerts {
-                let value = ground.history.latest(alert.condition.param);
+                // Several values can have come since. One that holds is enough.
+                let (param, latest) = (alert.condition.param, ground.history.latest(alert.condition.param));
+                let since = ground.history.range(param, before.max(second - MOST_AT_ONCE), second);
+                let went = since.map_or([f64::NAN; 2], |(low, high)| [low, high]);
+                let value = went.into_iter().find(|value| alert.condition.holds(*value)).unwrap_or(latest);
                 let was_active = alert.is_active;
                 if alert.feed(value, now) {
                     news.push(News::Raised(Raised { condition: alert.condition, value }));

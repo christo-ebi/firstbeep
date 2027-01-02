@@ -116,6 +116,8 @@ fn decode_arg<'a>(arg: &ArgDef, data: &'a [u8]) -> Option<(String, &'a [u8])> {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct ReportValue {
     pub param: Param,
+    /// The report it stands in. Others can carry it too.
+    pub report: Report,
     pub value: f64,
     /// The same with all its digits, if it is a whole number.
     pub whole: Option<i128>,
@@ -157,7 +159,7 @@ pub fn report_values(packet: &[u8], reading: &Reading) -> Vec<ReportValue> {
             let value = param.from_packet(param.encoding.read(values, bit)?);
             let (first, end) = (bit / 8, (bit + usize::from(param.encoding.bits)).div_ceil(8));
             let whole = param.encoding.read_whole(values, bit);
-            Some(ReportValue { param, value, whole, at: start + first, len: end - first })
+            Some(ReportValue { param, report, value, whole, at: start + first, len: end - first })
         };
         found.extend(slots.iter().filter_map(read));
     }

@@ -52,8 +52,9 @@ impl HealthMonitor {
         self.states[param].current
     }
 
-    /// Takes a new value. Returns a crossing if the state changed.
-    pub(super) fn check(&mut self, param: Param, value: f64) -> Option<Crossing> {
+    /// Takes a new value. Returns a crossing if the state changed. One that does not come
+    /// again by itself counts at once.
+    pub(super) fn check(&mut self, param: Param, value: f64, comes_again: bool) -> Option<Crossing> {
         let state = &mut self.states[param];
         let now = param.health_of(value);
         if now == state.current {
@@ -70,7 +71,7 @@ impl HealthMonitor {
         state.seen += 1;
         // The first value after silence counts at once.
         let was_stale = state.current == Health::Stale;
-        if state.seen < HOLD_FOR && !was_stale {
+        if state.seen < HOLD_FOR && !was_stale && comes_again {
             return None;
         }
         let now = if was_stale { now } else { state.next };
@@ -104,30 +105,34 @@ mod tests {
     #[test]
     fn a_crossing_must_last_and_is_reported_once() {
         let mut monitor = HealthMonitor::new();
-        let mut feed = |values: &[f64]| values.iter().filter_map(|v| monitor.check(BUS_V, *v)).collect::<Vec<_>>();
+        let mut feed =
+            |values: &[f64]| values.iter().filter_map(|v| monitor.check(BUS_V, *v, true)).collect::<Vec<_>>();
         assert_eq!(feed(&[28.0, 21.0, 28.0, 21.0, 21.0]), []);
         assert_eq!(feed(&[21.0, 21.0, 21.0]), [Crossing(Health::Alarm)]);
         assert_eq!(feed(&[28.0, 28.0, 28.0]), [Crossing(Health::Nominal)]);
+        assert_eq!(monitor.check(BUS_V, 21.0, false), Some(Crossing(Health::Alarm)));
     }
 
     #[test]
     fn hopping_between_warning_and_alarm_is_not_overlooked() {
         let mut monitor = HealthMonitor::new();
-        let mut feed = |values: &[f64]| values.iter().filter_map(|v| monitor.check(BUS_V, *v)).collect::<Vec<_>>();
+        let mut feed =
+            |values: &[f64]| values.iter().filter_map(|v| monitor.check(BUS_V, *v, true)).collect::<Vec<_>>();
         assert_eq!(feed(&[28.0, 23.0, 21.0, 23.0]), [Crossing(Health::Warning)]);
         assert_eq!(feed(&[21.0, 21.0, 21.0]), [Crossing(Health::Alarm)]);
         // On the way back it stays as bad as the worst of the last three.
         assert_eq!(feed(&[28.0, 23.0, 28.0]), [Crossing(Health::Warning)]);
         assert_eq!(feed(&[28.0, 28.0, 28.0]), [Crossing(Health::Nominal)]);
+        assert_eq!(monitor.check(BUS_V, 21.0, false), Some(Crossing(Health::Alarm)));
     }
 
     #[test]
     fn silence_is_stale_and_bad_news_afterwards_is_not_delayed() {
         let mut monitor = HealthMonitor::new();
         assert_eq!(monitor.of(BUS_V), Health::Stale);
-        monitor.check(BUS_V, 28.0);
+        monitor.check(BUS_V, 28.0, true);
         monitor.lose(BUS_V);
         assert_eq!(monitor.of(BUS_V), Health::Stale);
-        assert_eq!(monitor.check(BUS_V, 10.0), Some(Crossing(Health::Alarm)));
+        assert_eq!(monitor.check(BUS_V, 10.0, true), Some(Crossing(Health::Alarm)));
     }
 }

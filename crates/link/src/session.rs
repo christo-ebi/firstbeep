@@ -234,7 +234,19 @@ impl Reader {
         if application != APPLICATION || version > VERSION {
             return Err(Error::InvalidPath(path.into()));
         }
+        // A view could give records without an end.
+        let query =
+            "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name IN ('record', 'incident', 'file')";
+        if database.query_row(query, [], |row| row.get::<_, i64>(0))? != 3 {
+            return Err(Error::InvalidPath(path.into()));
+        }
         Ok(Reader { database })
+    }
+
+    /// While it is being written, the newest records are in a file beside it.
+    fn has_journal(&self) -> bool {
+        let beside = self.database.path().map(|path| format!("{path}-wal"));
+        beside.and_then(|path| std::fs::metadata(path).ok()).is_some_and(|file| file.len() > 0)
     }
 
     /// Numbers of the first and the last record, both 0 if there is none. Quick,
@@ -363,8 +375,20 @@ impl Reader {
     pub fn damage(&self) -> Result<Vec<String>> {
         let mut query = self.database.prepare("PRAGMA integrity_check")?;
         let found: Vec<String> = query.query_map([], |row| row.get(0))?.collect::<Result<_>>()?;
-        Ok(found.into_iter().filter(|line| line != "ok").collect())
+        let mut found: Vec<String> = found.into_iter().filter(|line| line != "ok").collect();
+        // SQLite does not mind if the end of the file is gone.
+        let number = |name| self.database.pragma_query_value(None, name, |row| row.get::<_, i64>(0));
+        let expected = number("page_count")? * number("page_size")?;
+        let size = self.database.path().and_then(|path| std::fs::metadata(path).ok()).map(|file| file.len());
+        if size.is_some_and(|size| size < as_unsigned(expected) && !self.has_journal()) {
+            found.push("The end of the file is missing. The last records are lost".into());
+        }
+        Ok(found)
     }
+}
+
+fn as_unsigned(number: i64) -> u64 {
+    number.unsigned_abs()
 }
 
 /// SQLite's whole numbers have a sign. Ours stay far below the limit.

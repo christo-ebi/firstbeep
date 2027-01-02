@@ -92,11 +92,32 @@ fn show(value: &Value, how: &str) -> String {
                 _ => u32::try_from(raw).ok().and_then(char::from_u32).map_or("?".into(), String::from),
             }
         }
+        (Some('g'), _) => shortest(number, digits.unwrap_or(6).max(1)),
         (Some('e'), Some(digits)) => format!("{number:.digits$e}"),
         (Some('e'), None) => format!("{number:e}"),
         (_, Some(digits)) => format!("{number:.digits$}"),
         _ => whole.map_or_else(|| number.to_string(), |(whole, _)| whole.to_string()),
     }
+}
+
+/// Like `%g` in C: so many digits that count, without zeros at the end, and with an
+/// exponent where that is shorter.
+fn shortest(number: f64, digits: usize) -> String {
+    if number == 0.0 || !number.is_finite() {
+        return number.to_string();
+    }
+    let trim = |text: &str| match text.contains('.') {
+        true => text.trim_end_matches('0').trim_end_matches('.').to_string(),
+        false => text.to_string(),
+    };
+    let text = format!("{number:.*e}", digits - 1);
+    let Some((front, exponent)) = text.split_once('e') else { return text };
+    let power: i32 = exponent.parse().unwrap_or(0);
+    if power < -4 || power >= digits as i32 {
+        let sign = if power < 0 { '-' } else { '+' };
+        return format!("{}e{sign}{:02}", trim(front), power.abs());
+    }
+    trim(&format!("{number:.*}", (digits as i32 - 1 - power).max(0) as usize))
 }
 
 #[cfg(test)]
@@ -123,6 +144,19 @@ mod tests {
     }
 
     #[test]
+    fn short_numbers_look_as_in_c() {
+        for (number, digits, text) in [
+            (1e10, 6, "1e+10"),
+            (1234.5, 3, "1.23e+03"),
+            (0.1, 6, "0.1"),
+            (0.00001234, 6, "1.234e-05"),
+            (100.0, 6, "100"),
+        ] {
+            assert_eq!(shortest(number, digits), text);
+        }
+    }
+
+    #[test]
     fn a_text_that_makes_no_sense_is_shown_as_far_as_possible() {
         let args = [arg("u16", ArgKind::Whole { low: 0, high: 9 })];
         for (format, expected) in [
@@ -131,6 +165,7 @@ mod tests {
             ("} alone", "} alone"),
             ("{.999999999f}", "5.00000000000000000000"),
             ("{odd}", "5"),
+            ("{g}", "5"),
         ] {
             assert_eq!(fill(format, &args, &[0, 5]), expected, "{format}");
         }

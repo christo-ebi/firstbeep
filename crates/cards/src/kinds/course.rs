@@ -29,7 +29,7 @@ pub fn trend(ground: &Ground, card: &Card, param: Param) -> Face {
     let value = ground.history.latest(param);
     let face = Face {
         chip: health_chip(ground.health.of(param)),
-        note: change_text(param, values, card.minutes),
+        note: change_text(param, values, value, card.minutes),
         ..Face::of(param, value)
     };
     let course = Course::of(&ground.history, param, window, room(card.size));

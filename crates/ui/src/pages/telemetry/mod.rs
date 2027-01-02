@@ -134,7 +134,8 @@ fn sorted(ground: &Ground, mut params: Vec<Param>, order: Order, minutes: u16) -
         Order::Room => param.closeness(ground.history.latest(*param)),
         Order::Change => {
             let window = Window::last(&ground.history, minutes);
-            let change = words::change(window.values(&ground.history, *param).1).filter(|_| param.is_number())?;
+            let change = words::change(window.values(&ground.history, *param).1, ground.history.latest(*param))
+                .filter(|_| param.is_number())?;
             // Volts and degrees are compared by the room that each has.
             let [_, low, high, _] = param.limits;
             let room = [high - low, high, low].into_iter().find(|room| !room.is_nan() && *room != 0.0);
@@ -164,14 +165,14 @@ fn Row(
     let has_change = has(|own| own.has_change);
     let has_reach = has(|own| own.has_reach);
     let minutes = Memo::new(move |_| options.get().minutes);
-    let over_time = move |read: fn(&[f64]) -> Option<(f64, f64)>| {
+    let change = move || {
         moment.get();
         let minutes = minutes.get();
-        ctx.peek(|ground| read(Window::last(&ground.history, minutes).values(&ground.history, param).1))
-    };
-    let change = move || {
-        let change = over_time(|values| words::change(values).map(|change| (change, 0.0)));
-        change.filter(|_| param.is_number()).map(|(change, _)| words::signed(param, change))
+        let went = |ground: &Ground| {
+            let (_, values) = Window::last(&ground.history, minutes).values(&ground.history, param);
+            words::change(values, ground.history.latest(param))
+        };
+        ctx.peek(went).filter(|_| param.is_number()).map(|change| words::signed(param, change))
     };
     let reach = Signal::derive(move || {
         moment.get();

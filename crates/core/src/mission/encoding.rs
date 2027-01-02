@@ -170,7 +170,8 @@ impl Encoding {
 /// The number that someone meant by 32 bits: 4.85, not 4.849999904632568. So it can be
 /// compared with a limit that is written as 4.85.
 fn shortest(value: f32) -> f64 {
-    if value.fract() == 0.0 || !value.is_finite() {
+    // The very smallest have less than a digit, and would be changed.
+    if value.fract() == 0.0 || !value.is_normal() {
         return f64::from(value);
     }
     value.to_string().parse().unwrap_or(f64::from(value))

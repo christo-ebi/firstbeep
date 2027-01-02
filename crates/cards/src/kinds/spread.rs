@@ -9,13 +9,16 @@ use crate::numbers::{histogram, quantiles};
 /// How often each value occurred.
 pub fn spread(ground: &Ground, card: &Card, param: Param) -> Face {
     let window = Window::last(&ground.history, card.minutes);
-    let (_, values) = window.values(&ground.history, param);
+    // With the lowest and highest of each second, where several values came.
+    let (_, seconds) = window.values(&ground.history, param);
+    let within = ground.history.within_seconds(param, window.from, window.to);
+    let values: Vec<f64> = seconds.iter().copied().chain(within.flat_map(|(low, high)| [low, high])).collect();
     let value = ground.history.latest(param);
     let face = Face { chip: health_chip(ground.health.of(param)), ..Face::of(param, value) };
     let Some((low, high)) = window.range(&ground.history, param) else { return face.nothing("Nothing received yet") };
     let Some(range) = Range::around([low, high].into_iter(), least_range(param)) else { return face };
     let count = if card.size == Size::S { 14 } else { 28 };
-    let bins = histogram(values, range.low, range.high, count);
+    let bins = histogram(&values, range.low, range.high, count);
     let most = bins.iter().copied().max().unwrap_or(1).max(1) as f64;
     let width = 100.0 / count as f64;
     let middle = |i: usize| range.low + (range.high - range.low) * (i as f64 + 0.5) / count as f64;
@@ -33,7 +36,7 @@ pub fn spread(ground: &Ground, card: &Card, param: Param) -> Face {
     for tick in range.ticks(3) {
         drawing.label(Place::Below, 100.0 - range.y(tick), 100.0, param.number(tick));
     }
-    let usual = quantiles(values, [0.025, 0.975])
+    let usual = quantiles(&values, [0.025, 0.975])
         .map(|[low, high]| format!("95 % of the time {} to {}", param.number(low), param.text(high)));
     Face { body: Body::Plot(drawing), foot: usual.into_iter().collect(), ..face }
 }
