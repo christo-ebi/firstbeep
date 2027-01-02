@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use firstbeep_core::mission::messages::is_foreign;
 use firstbeep_core::mission::packets;
 use firstbeep_core::proto::packet::{IDLE_APID, Sequence, Turn};
 use firstbeep_core::proto::{Direction, Integrity, PrimaryHeader};
@@ -41,7 +42,9 @@ impl PacketCounts {
         }
         let reading = packets().read(packet).ok();
         let counts = self.counts.entry(header.apid).or_default();
-        if reading.as_ref().is_some_and(|reading| reading.integrity == Integrity::Wrong) {
+        // Of an app that is not in the mission file, nobody knows what its checksum is.
+        let is_wrong = reading.as_ref().is_some_and(|reading| reading.integrity == Integrity::Wrong);
+        if is_wrong && !is_foreign(packet) {
             self.damaged += 1;
             counts.sequence.take_damaged(header.count);
             return;
@@ -95,4 +98,38 @@ impl PacketCounts {
 /// A number with its noun, such as `1 packet` or `3 packets`.
 pub fn many(count: u64, noun: &str) -> String {
     format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
+}
+
+#[cfg(test)]
+mod tests {
+    use firstbeep_core::mission::use_standard;
+    use firstbeep_core::proto::Standard;
+
+    use super::*;
+
+    #[test]
+    fn only_packets_of_known_apps_can_be_damaged() {
+        use_standard(Standard::Pus);
+        // Long enough for PUS, with a checksum that does not fit.
+        let packet = |apid: u16| {
+            let mut bytes = PrimaryHeader {
+                version: 0,
+                direction: Direction::Telemetry,
+                secondary: true,
+                apid,
+                count: 0,
+                length: 40,
+            }
+            .bytes()
+            .to_vec();
+            bytes.resize(40, 0xA5);
+            bytes
+        };
+        let mut counts = PacketCounts::default();
+        // Packets of F´ itself, on the link of a mission whose apps speak PUS.
+        counts.add(&packet(0x001));
+        assert_eq!((counts.telemetry, counts.damaged), (1, 0));
+        counts.add(&packet(0x101));
+        assert_eq!((counts.telemetry, counts.damaged), (2, 1));
+    }
 }
