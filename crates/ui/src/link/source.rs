@@ -34,6 +34,10 @@ impl DataSource for Server {
         true
     }
 
+    fn connections(&self) -> u32 {
+        LINK.with_borrow(|link| link.connections)
+    }
+
     fn answers(&mut self) -> Vec<Answer> {
         LINK.with_borrow_mut(|link| {
             // Orders are given by whoever looks at the session on the screen.

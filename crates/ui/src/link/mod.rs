@@ -166,6 +166,8 @@ struct Link {
     next_try: f64,
     /// The first answer of the server.
     welcome: Option<Welcome>,
+    /// How often the server has said hello.
+    connections: u32,
     interfaces: Vec<Interface>,
     control: Control,
     /// This screen asks for control.

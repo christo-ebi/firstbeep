@@ -69,4 +69,10 @@ pub trait DataSource: Send + Sync {
     fn answers(&mut self) -> Vec<Answer> {
         vec![]
     }
+
+    /// How often the connection to the server has been made. What was ordered on an earlier
+    /// one gets no answer any more.
+    fn connections(&self) -> u32 {
+        0
+    }
 }

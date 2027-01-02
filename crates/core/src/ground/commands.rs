@@ -73,6 +73,8 @@ pub struct SentCommand {
     opcode: u32,
     /// Given to the server. Whether it was sent is not known yet.
     pub(super) is_ordered: bool,
+    /// Ordered on a connection that broke before the answer came.
+    is_cut_off: bool,
     /// cFS: reports since it was sent in which no counter had moved.
     unmoved: u8,
 }
@@ -275,6 +277,7 @@ impl CommandLog {
             request: request_id(packet),
             opcode: reading.map_or(0, |r| r.key.code),
             is_ordered: false,
+            is_cut_off: false,
             unmoved: 0,
         });
     }
@@ -288,15 +291,19 @@ impl CommandLog {
         }
     }
 
-    /// An order with the same contents that the server never answered.
-    pub(super) fn unanswered_like(&self, request: &CommandRequest, t: f64, now: f64) -> Option<u32> {
-        /// Seconds after which an answer would have come, if the connection still stood.
-        const ANSWERED: f64 = 2.0;
+    /// The connection was made anew. What was ordered before gets no answer any more, but may
+    /// have been sent.
+    pub(super) fn lose_answers(&mut self) {
+        self.commands.iter_mut().filter(|c| c.is_ordered).for_each(|c| c.is_cut_off = true);
+    }
+
+    /// An order with the same contents that the server could not answer any more.
+    pub(super) fn unanswered_like(&self, request: &CommandRequest, t: f64) -> Option<u32> {
         /// The packet was sent at about the time of the order.
         const SENT: std::ops::Range<f64> = -2.0..10.0;
         let same = |c: &&SentCommand| {
             c.is_ordered
-                && now - c.t > ANSWERED
+                && c.is_cut_off
                 && c.command == Some(request.command)
                 && c.args == request.args
                 && SENT.contains(&(t - c.t))

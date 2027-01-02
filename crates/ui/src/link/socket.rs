@@ -317,6 +317,7 @@ impl Link {
 
     /// The server answers on the new connection, which takes the place of the old.
     fn greet(&mut self, welcome: Welcome, now: f64) {
+        self.connections += 1;
         if let Some(before) = &self.welcome {
             // Numbers and names mean something else now, so start from nothing.
             if (&before.session, &before.mission) != (&welcome.session, &welcome.mission) {

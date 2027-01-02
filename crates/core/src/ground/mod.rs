@@ -101,6 +101,8 @@ pub struct Ground {
     pub report_periods: Table<Report, u32>,
     /// From which report, and in which second, the limits of a value were checked last.
     checked: Table<Param, Option<(f64, Option<Report>)>>,
+    /// See [`DataSource::connections`].
+    connections: u32,
     /// Bytes on the link, by message.
     pub traffic: TrafficMeter,
     pub revisions: Revisions,
@@ -151,6 +153,7 @@ impl Ground {
             next_by: None,
             report_periods,
             checked: Table::filled(|| None),
+            connections: 0,
             traffic: TrafficMeter::new(start.floor()),
             revisions: Revisions::default(),
             links: Links::new(),
@@ -169,6 +172,10 @@ impl Ground {
     /// Takes in everything that happened up to `now`. What changed can be seen
     /// from [`Ground::revisions`].
     pub fn poll(&mut self, now: f64) {
+        let connections = self.source.connections();
+        if std::mem::replace(&mut self.connections, connections) != connections {
+            self.commands.lose_answers();
+        }
         let answers = self.source.answers();
         answers.into_iter().for_each(|answer| self.take_answer(answer));
         let received = self.source.receive(now);
@@ -426,6 +433,7 @@ impl Ground {
             // The connection broke before the server could say anything. The command may have
             // been sent and done, so nothing has timed out.
             if sent.is_ordered {
+                self.revisions.activity += 1;
                 continue;
             }
             let text = format!("TC {} {} timed out", sent.count, sent.path());
@@ -621,7 +629,7 @@ impl Ground {
         let position = self.expected.iter().position(|(_, packet)| *packet == bytes);
         // If the connection broke before the answer came, the order is still open. It is this
         // command, and not a second one.
-        let same = |raw: &RawPacket| self.commands.unanswered_like(raw.request.as_ref()?, t, self.history.last_t());
+        let same = |raw: &RawPacket| self.commands.unanswered_like(raw.request.as_ref()?, t);
         let id = position.map(|i| self.expected.remove(i).0);
         let id = id.or_else(|| RawPacket::from_bytes(bytes.clone()).ok().as_ref().and_then(same));
         let raw = RawPacket::from_bytes(bytes.clone()).ok();
